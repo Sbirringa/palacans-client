@@ -1,5 +1,5 @@
 (* =====================================================================================================================
-   Palacan - modello formale 6: rinnovo delle chiavi ML-KEM usa e getta e furto dello stato     [palacan-cl2d]
+   Palacans - modello formale 6: rinnovo delle chiavi ML-KEM usa e getta e furto dello stato     [palacan-cl2d]
 
    Cosa modella (frontend src/utils/chiaviPq.js, CL2c; bustePq.js; crypto/palacan-crypto/src/pq.rs):
      - le chiavi di stanza viaggiano in una busta ML-KEM-768 verso una chiave usa e getta del dispositivo di Bob,

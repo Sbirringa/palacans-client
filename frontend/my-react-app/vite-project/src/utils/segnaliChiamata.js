@@ -28,7 +28,9 @@ import { bloccatoAdesso } from './bloccati';  // [palacan-m6e]
 
 export const VERSIONE_SEGNALE = 'palacan-chiamata-v1';
 export const TIPO_CONTENUTO = 'segnale_chiamata';
-export const SEGNALI_CIFRATI = Object.freeze(['invite', 'answer', 'ice_candidate']);
+// [palacan-riconn1] eccezione approvata: anche la nuova offerta/risposta del cambio di rete ('offer', 'sdp_answer') si
+// cifra, con le stesse regole dell'invito: chiave della chat, creata dal contatto, stessa chat, mai vista prima.
+export const SEGNALI_CIFRATI = Object.freeze(['invite', 'answer', 'ice_candidate', 'offer', 'sdp_answer']);
 // Tolleranza per gli orologi dei telefoni non perfettamente allineati; i doppioni si scartano comunque per indice.
 export const VALIDITA_MS = 5 * 60 * 1000;
 export const TENTATIVI_ATTESA = 20;

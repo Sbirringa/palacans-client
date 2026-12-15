@@ -9,6 +9,7 @@ import { chiediContatto, accettaRichiesta, rifiutaRichiesta, richiesteRicevute, 
 import { registraStanzaSegreto } from './utils/segretiStanze';  // [palacan-metadati-a4.1b]
 import { ricordaNumeri } from './utils/bloccati';  // [palacan-m3b]
 import { ordinaStanze } from './utils/ultimaAttivita';  // [palacan-m3b]
+import { erroreDispositivoRevocato } from './utils/statoDispositivo';  // [palacan-disp2]
 // src/apiService.js
 //
 // v1.5 rispetto alla v1.4: AGGIUNTA searchContacts(), mancante rispetto
@@ -152,6 +153,10 @@ function notifyTokenRefreshed(newAccessToken, newRefreshToken) {
    tranne il primo, causando un logout non necessario anche se il
    rinnovo vero e proprio e' riuscito. */
 let refreshInFlight = null;
+/* [palacan-sessione2] refresh token gia' rifiutato dal server (sessione finita: logout altrove, revoca, scadenza).
+   Prima ogni 401 riprovava il rinnovo con lo stesso token morto: decine di "Refresh token non valido" al minuto.
+   Ora si riprova solo con un token diverso (nuovo accesso o sblocco); il primo rifiuto ha gia' avvisato l'app. */
+let refreshRifiutato = null;
 
 export async function refreshAccessToken() {
   // FIX (cifratura dati di sessione, audit sicurezza): token e
@@ -160,6 +165,12 @@ export async function refreshAccessToken() {
   const storedRefreshToken = await getSecureItem('refresh_token');
   if (!storedRefreshToken) {
     throw new Error('Nessun refresh token disponibile');
+  }
+  if (refreshRifiutato !== null && refreshRifiutato === storedRefreshToken) {  // [palacan-sessione2]
+    const finita = new Error('Sessione terminata: serve un nuovo accesso');
+    finita.status = 401;
+    finita.isAuthExpired = true;
+    throw finita;
   }
 
   if (!refreshInFlight) {
@@ -180,6 +191,9 @@ export async function refreshAccessToken() {
         notifyTokenRefreshed(data.access_token, data.refresh_token);
 
         return data.access_token;
+      } catch (errore) {
+        if (errore?.status === 401) refreshRifiutato = storedRefreshToken;  // [palacan-sessione2] solo un vero rifiuto
+        throw errore;
       } finally {
         refreshInFlight = null;
       }
@@ -338,6 +352,9 @@ async function handleResponse(response, { suppressAuthExpiredNotify = false } = 
     const error = new Error(errorMsg);
     error.status = response.status;
     error.data = data;
+    // [palacan-disp2] 403 "dispositivo_revocato" da qualunque chiamata: questo dispositivo e' stato scollegato. App si
+    // scollega da sola (utils/statoDispositivo.js); il chiamante riceve comunque l'errore, come prima.
+    if (response.status === 403) erroreDispositivoRevocato(error);
 
     if (response.status === 401) {
       // v1.3: marcato esplicitamente come scadenza/invalidità sessione,
@@ -825,6 +842,15 @@ export const getWorkspaceColleagues = async (token) => {
 // currentUserForcePasswordChange in App.jsx) leggendo questo campo,
 // invece di assumere semplicemente che l'operazione sia andata a buon
 // fine.
+// [palacan-dic21] elimina il proprio account (solo account personali): password e nome utente per conferma.
+// Password sbagliata = 403 (non 401: non fa uscire), nome sbagliato = 400, troppi tentativi = 429.
+export const eliminaAccount = async (password, confermaNome, token) => {
+  return fetchWithAuth('/auth/elimina-account', token, {
+    method: 'POST',
+    body: JSON.stringify({ password, conferma_nome: confermaNome }),
+  });
+};
+
 export const changePassword = async (currentPassword, newPassword, token) => {
   return fetchWithAuth('/auth/change-password', token, {
     method: 'POST',
@@ -863,7 +889,7 @@ export const resetPasswordWithRecoveryCode = async (username, recoveryCode, newP
    ========================================================================== */
 
 // [palacan-m6a1] chat private: elenco e preferenze sul dispositivo (utils/elencoStanze.js)
-import { applicaElenco, impostaPreferenza, segnaLetta, dimenticaStanza } from './utils/elencoStanze';
+import { applicaElenco, impostaPreferenza, segnaLetta, dimenticaStanza, rientraStanza } from './utils/elencoStanze';  // [palacan-rifiniture1] rientraStanza
 
 // [palacan-m6a5b] Chat private con il gettone di stanza al posto delle iscrizioni sul server. Il gettone lo conoscono solo
 // i membri (viene dal segreto di stanza) e non dice chi chiede: scheda, non letti, timer, "elimina per tutti" e segnali
@@ -916,6 +942,9 @@ async function nonLettiPrivata(id, gettone, ultimo) {
 export const getSchedaStanza = async (roomId, gettone) =>
   conGettone(`/rooms/${encodeURIComponent(normalizeRoomId(roomId))}/scheda`, gettone, { method: 'GET' });
 import { riprovaCandidato } from './utils/segretiStanze';  // [palacan-m6a5d1]
+import { statoSegreto } from './utils/segretiStanze';  // [palacan-ripr1]
+import { diagnostica } from './utils/diagnostica';  // [palacan-diag1]
+import { aPiuMani } from './utils/aPiuMani';  // [palacan-vel1]
 
 // Chat privata che il server non mette nell'elenco: scheda con il gettone, membri dallo stato firmato del gruppo.
 // Stato valido in cui non ci sei piu' (uscito da un altro dispositivo): la chat esce dall'elenco del dispositivo.
@@ -944,23 +973,77 @@ async function stanzaDaScheda(id, gettone) {
   return normalizeRoom({ ...scheda, id, name: '', participant_usernames: altri });
 }
 
+// [palacan-ripr1] Conferma di un segreto conservato ma non confermato: al massimo una prova al minuto per chat (e' una
+// richiesta al server).
+const ultimaProvaConferma = new Map();
+function provaConfermaOra(id) {
+  const adesso = Date.now();
+  if (adesso - (ultimaProvaConferma.get(id) || 0) < 60000) return false;
+  ultimaProvaConferma.set(id, adesso);
+  return true;
+}
+
+// [palacan-ripr1] Diagnostica dell'elenco delle chat private (pannello ?debug=1 e console): solo quanti, mai id, nomi o
+// segreti; si scrive solo quando cambia, per non riempire il registro a ogni aggiornamento dell'elenco.
+let ultimaDiagnosticaElenco = '';
+function diagnosticaElenco(c) {
+  const riga = `nel_dispositivo=${c.nel_dispositivo} dal_server=${c.dal_server} da_cercare=${c.da_cercare} aggiunte=${c.aggiunte} `
+    + `senza_segreto=${c.senza_segreto} da_confermare=${c.da_confermare} rifiutate=${c.rifiutate} tolte=${c.tolte}`
+    + (c.rifiutate ? ` motivi_rifiuto=${Object.entries(c.motivi_rifiuto || {}).map(([k, n]) => `${k}:${n}`).join(',')}` : '');  // [palacan-ripr2]
+  if (riga === ultimaDiagnosticaElenco) return;
+  ultimaDiagnosticaElenco = riga;
+  diagnostica(`[DIAG] chat private del dispositivo: ${riga}`);  // [palacan-diag1] visibile anche nel sito pubblicato (?debug=1)
+}
+
 // Elenco del server + chat private note solo al dispositivo; non letti delle chat private con il gettone.
 async function conChatPrivate(elenco) {
   try {
     const presenti = new Set(elenco.map((s) => String(s && s.id)));
-    const mancanti = (await stanzePrivateNote()).filter((id) => !presenti.has(id));
+    const note = await stanzePrivateNote();  // [palacan-ripr1]
+    const mancanti = note.filter((id) => !presenti.has(id));
     const aggiunte = [];
-    for (const id of mancanti) {
-      const gettone = await gettonePrivata(id);
-      if (!gettone) continue;
+    const conteggi = {  // [palacan-ripr1] diagnostica: solo quanti
+      nel_dispositivo: note.length, dal_server: elenco.length, da_cercare: mancanti.length,
+      aggiunte: 0, senza_segreto: 0, da_confermare: 0, rifiutate: 0, tolte: 0,
+      motivi_rifiuto: {},  // [palacan-ripr2] codice di risposta del server per ogni chat rifiutata (solo numeri)
+    };
+    /* [palacan-vel1] le chat private (che il server non elenca) si cercano fino a 6 INSIEME: prima una alla volta,
+       una richiesta al server ciascuna, e con tante chat l'elenco compariva dopo molti secondi. */
+    const inizioElenco = performance.now();
+    const trovate = [];
+    await aPiuMani(mancanti, 6, async (id, posto) => {
+      let gettone = await gettonePrivata(id);
+      // [palacan-ripr1] segreto conservato ma mai confermato (ripristinato dal backup, invito appena accettato): per le
+      // chat che il server non elenca nessuno lo confermava piu' (il verificatore arrivava solo dall'elenco del server) e
+      // la chat restava nascosta per sempre. Si conferma con la scheda, come un segreto appena arrivato.
+      if (!gettone && statoSegreto(id) === 'da_confermare' && provaConfermaOra(id)
+        && (await confermaSegretoStanza(id).catch(() => false))) {
+        gettone = await gettonePrivata(id);
+      }
+      if (!gettone) {
+        conteggi[statoSegreto(id) === 'assente' ? 'senza_segreto' : 'da_confermare'] += 1;
+        return;
+      }
       try {
         const stanza = await stanzaDaScheda(id, gettone);
-        if (stanza) aggiunte.push(stanza);
-      } catch (_) {
+        if (stanza) {
+          trovate[posto] = stanza;
+          conteggi.aggiunte += 1;
+        } else {
+          conteggi.tolte += 1;
+        }
+      } catch (errore) {
+        conteggi.rifiutate += 1;  // [palacan-ripr1]
+        const codice = errore && Number.isInteger(errore.status) ? String(errore.status) : 'senza_codice';  // [palacan-ripr2]
+        conteggi.motivi_rifiuto[codice] = (conteggi.motivi_rifiuto[codice] || 0) + 1;
+        diagnostica(`[DIAG] chat privata rifiutata: ...${String(id).slice(-4)} codice=${codice}`);  // [palacan-diag4] quale chat (solo le ultime 4 cifre)
         riprovaCandidato(id);  // [palacan-m6a5d1] segreto cambiato: se il nuovo e' gia' arrivato, vale quello
         /* 403: gettone non piu' valido (segreto cambiato); rete: si riprova al prossimo elenco */
       }
-    }
+    });
+    for (const stanza of trovate) if (stanza) aggiunte.push(stanza);
+    if (mancanti.length) diagnostica(`[DIAG] elenco delle chat: ${mancanti.length} private cercate in ${Math.round(performance.now() - inizioElenco)} ms`);  // [palacan-vel1]
+    diagnosticaElenco(conteggi);  // [palacan-ripr1]
     const tutte = aggiunte.length ? elenco.concat(await applicaElenco(aggiunte)) : elenco;
     const conNonLetti = await Promise.all(tutte.map(async (stanza) => {
       const privata = stanza && !stanza.workspace_id && !stanza.workspaceId && !stanza.is_corporate && !stanza.isCorporate;
@@ -1020,7 +1103,19 @@ async function membriDalloStato(id, token) {
   return conStato;
 }
 
-export const getRooms = async (token) => {
+// [palacan-notifiche2] all'avvio l'elenco partiva due volte insieme (due richieste e due giri di chat private): chi lo
+// chiede mentre un caricamento e' gia' in corso per lo stesso accesso riceve lo stesso risultato
+let elencoInCorso = null;
+export const getRooms = (token) => {
+  if (elencoInCorso && elencoInCorso.token === token) return elencoInCorso.promessa;
+  const promessa = caricaElencoStanze(token);
+  elencoInCorso = { token, promessa };
+  const libera = () => { if (elencoInCorso && elencoInCorso.promessa === promessa) elencoInCorso = null; };
+  promessa.then(libera, libera);
+  return promessa;
+};
+
+const caricaElencoStanze = async (token) => {
   const res = await fetchWithAuth('/rooms/', token, {
     method: 'GET',
   });
@@ -1056,6 +1151,7 @@ export const joinRoom = async (roomId, password, token) => {
     }),
   });
 
+  await rientraStanza(safeRoomId).catch(() => false);  // [palacan-rifiniture1] entrata con la password: torna anche se lasciata prima
   return normalizeRoom(res);
 };
 
@@ -1232,7 +1328,7 @@ export const getIceServers = async (token) => {
   return Array.isArray(res?.iceServers) ? res.iceServers : [];
 };
 
-export const signalCall = async (roomId, targetUserId, type, data, token) => {
+export const signalCall = async (roomId, targetUserId, type, data, token, opzioni = null) => {  // [palacan-chiamate2] opzioni.recapito
   const gettone = await gettonePrivata(roomId);  // [palacan-m6a5b] chat privata: si dimostra di esserci con il gettone
   // [palacan-m6c] chat privata: il segnale parte SENZA token, con il solo gettone di stanza (il server non sa chi
   // chiama). Un destinatario "nome:<utente>" (chi ci ha chiamato senza dire il suo id) si indica per nome.
@@ -1246,6 +1342,7 @@ export const signalCall = async (roomId, targetUserId, type, data, token) => {
         ...(perNome ? { target_username: targetUserId.slice(5) } : { target_user_id: targetUserId }),
         type,
         data: data ?? null,
+        ...(opzioni && opzioni.recapito ? { recapito: opzioni.recapito } : {}),  // [palacan-chiamate2] per la sveglia push
       }),
     });
     if (risposta.ok) return risposta.json();
@@ -1615,7 +1712,7 @@ export const acceptRoomInvite = async (inviteId, token) => {
   if (soloBusta) {
     if (!(await accettaInvitoPrivato(soloBusta, { token }).catch(() => false))) throw new Error('Invito non piu\' disponibile');
     await confermaSegretoStanza(soloBusta).catch(() => false);
-    await applicaElenco([{ id: soloBusta, room_kind: 'consumer', workspace_id: null, is_corporate: false }]);
+    await applicaElenco([{ id: soloBusta, room_kind: 'consumer', workspace_id: null, is_corporate: false }], { rientro: true });  // [palacan-rifiniture1] invito accettato: anche se lasciata prima
     await segnaSenzaIscrizioni(soloBusta).catch(() => false);
     return { ok: true, room_id: soloBusta };
   }
@@ -1631,6 +1728,7 @@ export const acceptRoomInvite = async (inviteId, token) => {
     throw errore;
   }
   if (stanza) await accettaInvitoPrivato(stanza, { token }).catch(() => false);  // [palacan-m6a3] segreto e nome dalla busta [palacan-m6a5d1] e avviso a chi ha invitato
+  await rientraStanza(stanza || esito?.room_id || esito?.id).catch(() => false);  // [palacan-rifiniture1] invito accettato: la chat torna anche se lasciata prima
   return esito;
 };
 
@@ -1895,7 +1993,13 @@ export const getMyDevices = async (token) => {
   return Array.isArray(res?.devices) ? res.devices : [];
 };
 
-export const revokeDevice = async (deviceRowId, token) => {
+// [palacan-disp2] questo dispositivo e' ancora collegato all'account? { stato: 'attivo' | 'revocato' | 'sconosciuto' }
+export const getStatoDispositivo = async (deviceId, token) => {
+  if (!deviceId) throw new Error('deviceId mancante');
+  return fetchWithAuth('/keys/devices/stato', token, { method: 'GET' }, { device_id: deviceId });
+};
+
+export const revokeDevice = async (deviceRowId, token, password = null) => {  // [palacan-r1sessioni] con la password dell'account
   if (!deviceRowId) {
     throw new Error('deviceRowId mancante');
   }
@@ -1905,6 +2009,7 @@ export const revokeDevice = async (deviceRowId, token) => {
     token,
     {
       method: 'POST',
+      ...(password ? { body: JSON.stringify({ password }) } : {}),  // [palacan-r1sessioni] R1c: il server la chiede per revocare
     }
   );
 };
@@ -1925,6 +2030,7 @@ export const getDeviceBundles = async (username, token) => {
 
   const bundles = Array.isArray(res?.bundles) ? res.bundles : [];
   bundles.principale = res && res.principale ? res.principale : null;  // [palacan-l4c3] chiave principale (firma incrociata)
+  bundles.elenco = res && res.elenco ? res.elenco : null;  // [palacan-t22elenco] T2-2 elenco firmato dei dispositivi
 
   console.log('[apiService.getDeviceBundles] bundles ricevuti', {
     username,
@@ -1934,6 +2040,61 @@ export const getDeviceBundles = async (username, token) => {
   return bundles;
 };
 
+
+// [palacan-sigillo1] Dispositivi attivi di un utente (device_id, identity_key, firma_principale) con .principale, SENZA
+// consumare chiavi usa e getta: per i soli controlli ("e' un mio dispositivo?", avvisi di identita'). getDeviceBundles
+// resta solo dove serve davvero aprire una sessione Olm (consuma una chiave usa e getta per dispositivo).
+// [palacan-king1] Un account eliminato (es. "king" nella lista delle chat) faceva chiedere i suoi dispositivi 2-3 volte a ogni
+// apertura, sempre 404: carico inutile sul server ed errori in console. Ora: richieste uguali contemporanee ne fanno UNA
+// sola, e un 404 (utente che non esiste piu') si ricorda per ASSENTE_MS senza richiederlo (come gia' faceva
+// garanziaDispositivi, [palacan-t8assente]). Stesso errore di prima (status 404) per chi chiama.
+export const ASSENTE_DISPOSITIVI_MS = 10 * 60 * 1000;
+const dispositiviAssenti = new Map();  // utente -> fino a quando non richiederlo
+const dispositiviInCorso = new Map();  // utente|accesso -> richiesta in corso
+
+function copiaDispositivi(origine) {
+  const copia = [...origine];
+  copia.principale = origine.principale;
+  copia.elenco = origine.elenco;
+  return copia;
+}
+
+export function _azzeraDispositiviDi() {
+  dispositiviAssenti.clear();
+  dispositiviInCorso.clear();
+}
+
+export const getDispositiviDi = async (username, token) => {
+  if (!username) {
+    throw new Error('username mancante');
+  }
+  const chi = String(username).trim().toLowerCase();
+  const fino = dispositiviAssenti.get(chi);
+  if (fino && fino > Date.now()) {
+    throw Object.assign(new Error('Utente non trovato'), { status: 404, assente: true });
+  }
+  if (fino) dispositiviAssenti.delete(chi);
+  const chiave = `${chi}|${token ? 'accesso' : 'anonimo'}`;
+  let richiesta = dispositiviInCorso.get(chiave);
+  if (!richiesta) {
+    richiesta = (async () => {
+      try {
+        const res = await leggiSenzaAccesso(`/keys/${encodeURIComponent(username)}/dispositivi`, token, { method: 'GET' });
+        const dispositivi = Array.isArray(res?.dispositivi) ? res.dispositivi : [];
+        dispositivi.principale = res && res.principale ? res.principale : null;
+        dispositivi.elenco = res && res.elenco ? res.elenco : null;  // [palacan-t22elenco] T2-2 elenco firmato dei dispositivi
+        return dispositivi;
+      } catch (errore) {
+        if (errore && errore.status === 404) dispositiviAssenti.set(chi, Date.now() + ASSENTE_DISPOSITIVI_MS);
+        throw errore;
+      } finally {
+        dispositiviInCorso.delete(chiave);
+      }
+    })();
+    dispositiviInCorso.set(chiave, richiesta);
+  }
+  return copiaDispositivi(await richiesta);
+};
 
 // [palacan-m6c] Chiavi pubbliche di un altro utente lette SENZA dire al server chi le chiede (niente token): con il
 // token il server vedeva "A ha preso le chiavi di B", cioe' A sta per scrivere a B. Si riprova con il token solo se
@@ -2577,12 +2738,12 @@ export const setRoomVerifier = async (roomId, verificatore, token) => {
 };
 
 // [palacan-m6a4] cambio del verificatore dopo un'uscita: con il gettone ATTUALE, senza accesso utente
-export const cambiaVerificatore = async (roomId, gettone, verificatore) => {
+export const cambiaVerificatore = async (roomId, gettone, verificatore, conStato = null) => {  // [palacan-grp1] conStato: { stato, versione_attesa }
   const safeRoomId = normalizeRoomId(roomId);
   const risposta = await fetch(`${API_URL}/rooms/${encodeURIComponent(safeRoomId)}/verificatore/cambia`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Palacan-Room-Token': gettone },
-    body: JSON.stringify({ verificatore }),
+    body: JSON.stringify(conStato ? { verificatore, stato: conStato.stato, versione_attesa: conStato.versione_attesa } : { verificatore }),  // [palacan-grp1]
   });
   if (!risposta.ok) {
     const errore = new Error('Cambio del segreto di stanza non riuscito');
@@ -2637,16 +2798,27 @@ export const sendAvvisoRecapito = async (destinatario, chiave) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ destinatario, chiave }),
   });
-  return risposta.ok;
+  if (!risposta.ok) return false;
+  // [palacan-notifiche7] il server ora dice quando la chiave di recapito non vale (prima "ok" sempre: l'avviso spariva)
+  const dati = await risposta.json().catch(() => null);
+  return dati && dati.ok === false ? 'chiave_non_valida' : true;
+};
+
+// [palacan-notifiche8] Sveglia di RISERVA, con l'accesso di chi scrive: quando non conosciamo (o il server ha rifiutato) la
+// chiave di recapito di chi deve ricevere, la notifica parte lo stesso. Il server vede per un istante "chi sveglia chi"
+// (come quando una busta passa dal canale di presenza) e non lo salva. true se il server l'ha presa.
+export const sendSvegliaRiserva = async (destinatario, token) => {
+  const esito = await fetchWithAuth('/recapito/sveglia', token, { method: 'POST', body: JSON.stringify({ destinatario }) });
+  return Boolean(esito && esito.ok !== false);
 };
 
 // [palacan-m6c] busta sigillata SENZA accesso utente: autorizzata dalla chiave di recapito del destinatario (il server ne
 // conosce solo l'impronta) e non sa chi la manda. true se il server l'ha presa (risponde sempre allo stesso modo).
-export const mandaBustaAnonima = async (destinatario, chiave, busta) => {
+export const mandaBustaAnonima = async (destinatario, chiave, busta, dispositivo = null) => {
   const risposta = await fetch(`${API_URL}/recapito/busta`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ destinatario, chiave, busta }),
+    body: JSON.stringify(dispositivo ? { destinatario, chiave, busta, dispositivo } : { destinatario, chiave, busta }),  // [palacan-p6]
   });
   if (!risposta.ok) return false;
   try {
@@ -2697,22 +2869,49 @@ export const putChiavePrincipale = async ({ ed, pq, firma_ed, firma_pq, sostitui
   body: JSON.stringify({ ed, pq, firma_ed, firma_pq, sostituisci }),
 });
 
-export const putFirmaDispositivo = async (deviceId, { impronta_principale, firma_ed, firma_pq }, token) => fetchWithAuth(
+export const putFirmaDispositivo = async (deviceId, { impronta_principale, firma_ed, firma_pq, ed = null, firma_ed_v2 = null, firma_pq_v2 = null }, token) => fetchWithAuth(  // [palacan-g2firmav2]
   `/keys/principale/dispositivi/${encodeURIComponent(deviceId)}`, token, {
     method: 'PUT',
-    body: JSON.stringify({ impronta_principale, firma_ed, firma_pq }),
+    body: JSON.stringify(ed ? { impronta_principale, firma_ed, firma_pq, ed, firma_ed_v2, firma_pq_v2 } : { impronta_principale, firma_ed, firma_pq }),  // [palacan-g2firmav2]
   },
 );
 
 // [palacan-cl2f] Busta IBRIDA: chiave X25519 + chiave ML-KEM-768 (1184 byte) della busta. Senza ML-KEM si pubblica solo
 // la X25519 e il server toglie quella ML-KEM vecchia.
 // [palacan-cl2g] firma = { impronta, firma_ed, firma_pq } della chiave principale, oppure null
-export const publishBustaKeys = async (publicKey, publicKeyPq, token, firma = null) => {
+// [palacan-dic33b2] dispositivo = { deviceId, firmaDispositivo }: la busta si salva anche sulla riga di QUESTO dispositivo
+export const publishBustaKeys = async (publicKey, publicKeyPq, token, firma = null, dispositivo = null) => {
   return fetchWithAuth('/keys/busta', token, {
     method: 'PUT',
-    body: JSON.stringify({ public_key: publicKey, ...(publicKeyPq ? { public_key_pq: publicKeyPq } : {}), ...(firma ? { firma } : {}) }),
+    body: JSON.stringify({
+      public_key: publicKey,
+      ...(publicKeyPq ? { public_key_pq: publicKeyPq } : {}),
+      ...(firma ? { firma } : {}),
+      ...(dispositivo && dispositivo.deviceId ? { device_id: dispositivo.deviceId } : {}),  // [palacan-dic33b2]
+      ...(dispositivo && dispositivo.firmaDispositivo ? { firma_dispositivo: dispositivo.firmaDispositivo } : {}),
+    }),
   });
 };
+
+// [palacan-dic33b2] buste dei dispositivi attivi di un utente: { buste: [...], principale } oppure null (server vecchio,
+// errore). Le firme le verifica chi scrive (utils/bustaFirmata.js, valutaBustaDispositivo).
+export const getBusteDispositivi = async (username, token) => {
+  try {
+    const res = await leggiSenzaAccesso(`/keys/${encodeURIComponent(username)}/buste`, token, { method: 'GET' });
+    return res && Array.isArray(res.buste) ? { buste: res.buste, principale: res.principale || null } : null;
+  } catch (_) {
+    return null;
+  }
+};
+
+// [palacan-dic33b2] approvazione (L4c4): la busta di un ALTRO proprio dispositivo firmata da questo. Il server la salva solo
+// se busta_key e busta_pq sono ancora quelle del dispositivo (altrimenti 409).
+export const putFirmaBustaDispositivo = async (deviceId, { firma, busta_key, busta_pq }, token) => fetchWithAuth(
+  `/keys/busta/dispositivi/${encodeURIComponent(deviceId)}/firma`, token, {
+    method: 'PUT',
+    body: JSON.stringify({ firma, busta_key, ...(busta_pq ? { busta_pq } : {}) }),
+  },
+);
 
 // [palacan-cl2f] { chiave (X25519), pq (ML-KEM-768 o null) } oppure null se l'utente non ha una busta.
 export const getBustaKeys = async (username, token) => {
@@ -2752,3 +2951,10 @@ export const creatoreGruppoNoto = (roomId) => {
 };
 
 import { listeSulDispositivo, creaLista, rinominaLista, eliminaLista, aggiungiAllaLista, togliDallaLista, importaListeDalServer, listeImportate, segnaListeImportate } from './utils/listeLocali';  // [palacan-liste_locali]
+
+
+// [palacan-t22elenco] T2-2: elenco firmato dei PROPRI dispositivi attivi (chiavePrincipale.pubblicaElencoDispositivi)
+export const putElencoDispositivi = async ({ impronta, versione, dispositivi, firma_ed, firma_pq }, token) => fetchWithAuth('/keys/principale/elenco', token, {
+  method: 'PUT',
+  body: JSON.stringify({ impronta, versione, dispositivi, firma_ed, firma_pq }),
+});

@@ -164,7 +164,7 @@ describe('PQ4 - doppia busta delle chiavi di stanza', () => {
       'await apriSeBusta({',
       'chiudiPerDispositivo({',
     ]) expect(svc).toContain(pezzo);
-    expect(svc.split('chiudiPerDispositivo({').length - 1).toBe(3);
+    expect(svc.split('chiudiPerDispositivo({').length - 1).toBe(4);  // [palacan-olm1] + il segnale "sessione rotta" (cifraSegnaleSessioneRotta)
     const app = readFileSync('src/App.jsx', 'utf8');
     expect(app).toContain('curva: olmService.getCurve25519Key(olmAccountRef.current || olmAccount),');
     expect(app).toContain('token,  // [palacan-pq4]');

@@ -144,12 +144,12 @@ describe('CL2g - busta firmata dalla chiave principale', () => {
     expect(await chiaviBustaDi('bob', 't', 'alice')).toEqual(b);
   });
 
-  it('chiave di stanza: busta rifiutata -> parte nel modo di sempre; busta firmata -> sigillata', async () => {
+  it('chiave di stanza: busta rifiutata -> non parte niente [palacan-dic33a]; busta firmata -> sigillata', async () => {
     const principale = await creaPrincipale('bob');
     const b = await bustaDi('bob');
     apiService.getBustaKeys.mockResolvedValue({ ...b, firma: null, principale });
-    await inviaChiaveDiStanza('alice', 't', PARAMETRI);
-    expect(ws.sendToDevice).toHaveBeenCalledTimes(1);
+    expect(await inviaChiaveDiStanza('alice', 't', PARAMETRI)).toBe(false);
+    expect(ws.sendToDevice).not.toHaveBeenCalled();
     expect(ws.sendMessage).not.toHaveBeenCalled();
     _azzeraCache();
     apiService.getBustaKeys.mockResolvedValue({ ...b, firma: firmaBusta('bob', b.chiave, b.pq), principale });

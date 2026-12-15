@@ -22,6 +22,10 @@
 // molti messaggi, il backup si sarebbe fermato per qualche minuto.
 
 import { chiaveBackupSalvata, conservaChiaveBackup, dimenticaChiaveBackup, saleDelBackup } from './chiaveBackup';
+import { VOCE_LASCIATE, unisciLasciate } from './stanzeLasciate';  // [palacan-rifiniture1]
+import { VOCE_NOMI_DISPOSITIVI, unisciNomiDispositivi } from './nomiDispositivi';  // [palacan-disp1]
+import { unisciRecapitoMio, unisciScartate } from './unioneRecapito';  // [palacan-notifiche8]
+import { VOCE_STATI_GRUPPI, unisciStatiGruppi } from './unioneStatiGruppi';  // [palacan-g6stato]
 
 const comeOggetto = (v) => {
   if (!v) return null;
@@ -76,7 +80,12 @@ export function unisciBundle(remoto, locale) {
     for (const voce of Object.keys(dati)) {
       const a = dr && dr[voce];
       const b = dl && dl[voce];
-      if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) dati[voce] = { ...a, ...b };
+      if (voce === VOCE_LASCIATE) dati[voce] = unisciLasciate(a, b);  // [palacan-rifiniture1] uscite e rientri piu' recenti
+      else if (voce === VOCE_NOMI_DISPOSITIVI) dati[voce] = unisciNomiDispositivi(a, b);  // [palacan-disp1] nome piu' recente
+      else if (voce === 'recapito_mia') dati[voce] = unisciRecapitoMio(a, b);  // [palacan-notifiche8] a parita' vince il backup
+      else if (voce === 'recapito_scartate') dati[voce] = unisciScartate(a, b);  // [palacan-notifiche8]
+      else if (voce === VOCE_STATI_GRUPPI) dati[voce] = unisciStatiGruppi(a, b);  // [palacan-g6stato] per gruppo il piu' recente
+      else if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) dati[voce] = { ...a, ...b };
     }
     unito.datiPersonali = dati;
   }

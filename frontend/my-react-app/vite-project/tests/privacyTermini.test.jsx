@@ -1,7 +1,7 @@
 // tests/privacyTermini.test.jsx  [palacan-dic12]
 //
 // Privacy e Termini in 5 lingue, con le stesse voci; le pagine si disegnano con tutte le sezioni; i testi dicono le
-// cose vere di oggi (niente email/telefono, niente IP e orari salvati, notifiche push spente, dati nell'UE, eta'
+// cose vere di oggi (niente email/telefono, niente IP e orari salvati, notifiche push facoltative e senza contenuto [palacan-pushprivacy], dati nell'UE, eta'
 // minima 16); finche' manca l'email del titolare la Privacy lo dice, invece di inventare un contatto.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -62,8 +62,8 @@ describe('Privacy e Termini', () => {
     expect(DATA_TESTI_LEGALI).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const it_ = testi(TESTI_LEGALI.it).join('\n');
     expect(it_).toMatch(/almeno 16 anni/);
-    expect(it_).toMatch(/notifiche push sono disattivate/);
-    expect(it_).toMatch(/Parigi.*Francoforte/);
+    expect(it_).toMatch(/notifiche push sono facoltative/);  // [palacan-pushprivacy] prima: disattivate (non era piu' vero)
+    expect(it_).toMatch(/Fly\.io e il database.*entrambi a Francoforte/);  // [palacan-fra1]
     expect(it_).toMatch(/Garante per la protezione dei dati personali/);
     expect(it_).toMatch(/non usa cookie/);
     expect(it_).toMatch(/Data Privacy Framework/);
@@ -73,7 +73,7 @@ describe('Privacy e Termini', () => {
   });
 
   it('il contatto del titolare: o un indirizzo vero o la frase "in arrivo", mai un segnaposto', () => {
-    expect(TITOLARE.nome).toBe('Palacan');
+    expect(TITOLARE.nome).toBe('Palacans');
     expect(TITOLARE.email === '' || /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(TITOLARE.email)).toBe(true);
     expect(testi(TESTI_LEGALI).join('\n')).not.toMatch(/\[(EMAIL|NOME|TITOLARE)/);
   });

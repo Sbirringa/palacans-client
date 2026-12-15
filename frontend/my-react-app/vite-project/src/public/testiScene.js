@@ -26,9 +26,9 @@ const en = {
     toServer: "server",
     neverLeaves: "the passphrase never leaves",
     chatKeyRow: "chat key",
-    chatKeyWhen: "50 messages · 24 h",
+    chatKeyWhen: "often",  // [palacan-dic30] niente numeri esatti nelle pagine: stanno nel codice e nei documenti tecnici
     pqKeys: "post-quantum keys",
-    pqWhen: "every week",
+    pqWhen: "regularly",
     deviceLeaves: "a device leaves",
     newKey: "new key",
     proofs: ["ProVerif", "Kani", "Tests with real browsers", "Reproducible build", "Signed releases", "Public code"],
@@ -49,7 +49,7 @@ const en = {
       "copy it elsewhere",
       "run it as a service"
     ],
-    "verifyOk": "Palacan Verifica: everything matches",
+    "verifyOk": "Palacans Verifica: everything matches",
     "filesChecked": "files checked",
     "allFiles": "all",
     "signature": "signature",
@@ -58,7 +58,7 @@ const en = {
   about: {
     "title": "Communicating should not cost you",
     "glow": "who you are.",
-    "intro": "Palacan starts from a simple question: why should sending a message mean handing over your phone number, your email and your habits? We tried to build the opposite.",
+    "intro": "Palacans starts from a simple question: why should sending a message mean handing over your phone number, your email and your habits? We tried to build the opposite.",
     "principles": [
       {
         "title": "Nothing more",
@@ -73,12 +73,12 @@ const en = {
       {
         "title": "Honest",
         "dim": "about the limits.",
-        "text": "We write clearly what the server can still see and what Palacan cannot protect you from. A security promise without limits is not a serious promise."
+        "text": "We write clearly what the server can still see and what Palacans cannot protect you from. A security promise without limits is not a serious promise."
       },
       {
         "title": "Growing,",
         "dim": "in the open.",
-        "text": "Palacan changes all the time, and every change to the public code can be followed on GitHub. Security reports are welcome and always get an answer."
+        "text": "Palacans changes all the time, and every change to the public code can be followed on GitHub. Security reports are welcome and always get an answer."
       }
     ],
     "close": {
@@ -94,7 +94,7 @@ const en = {
     forCompany: 'For your company',
     name: {
       title: 'No number.', dim: 'Just a name.',
-      text: "You sign up with a username and a password. No email, no phone number: nothing in your account leads back to you.",
+      text: "You sign up with a username and a password. No email, no phone number: nothing that says who you are.",
       label: 'USERNAME', example: 'maya.nord', crossed: ['email', 'phone', 'ID documents'],
     },
     chats: {
@@ -109,7 +109,7 @@ const en = {
     },
     verify: {
       title: 'You always know', dim: 'who you are talking to.',
-      text: "Compare the safety number or scan the QR code. A new device only joins if you approve it from one you already have. If a key changes, Palacan stops and tells you.",
+      text: "Compare the safety number or scan the QR code. A new device joins only with your backup or if you approve it from one you already have. If a key changes, Palacans stops and tells you.",
       label: 'SAFETY NUMBER · YOU AND LEO', ok: 'Same on both phones: it is really you two.',
     },
     server: {
@@ -135,22 +135,23 @@ const en = {
       { title: 'PRIVACY', items: [
         { q: 'Can the server read my messages?', a: 'No. Messages are encrypted on your device and the server has no keys. It cannot change them either: every message is signed by its author, so a change would be detected.' },
         { q: 'Why do you not ask for an email or a phone number?', a: 'Because they are not needed. Data we do not collect cannot be lost, sold or requested by anyone. A username and a password are enough.' },
-        { q: 'What does the server know about me?', a: 'The minimum needed to deliver: your username, your devices with their public keys and when they are connected. For personal accounts it does not know who you talk to and stores no times.' },
+        { q: 'What does the server know about me?', a: 'The minimum needed to deliver: your username (stored encrypted: only someone who types it exactly can find you), your devices with their public keys and when they are connected. For personal accounts it does not know who you talk to and stores no times.' },
         { q: 'Are calls encrypted?', a: 'Yes. Voice and video are encrypted between devices and never stored. Calls always go through a relay, so the other person does not see your IP address.' },
       ] },
       { title: 'ACCOUNT AND DEVICES', items: [
         { q: 'I forgot my password.', a: 'Use the recovery code you generated in the settings: it lets you choose a new password and closes every open session. The code is shown only once, so keep it safe.' },
         { q: 'What if I forget my backup passphrase?', a: 'It cannot be recovered: we do not know it. You can still get your chats back from a device that already has your keys.' },
-        { q: 'Can I use Palacan on several devices?', a: 'Yes. A new device has to be approved from one you already have, and you can remove any device from the settings at any time.' },
-        { q: 'How do I know I am talking to the right person?', a: 'Compare the safety number or scan your contact\'s QR code. If their key changes after you verified it, Palacan warns you and blocks messages and calls until you check.' },
+        { q: 'Can I use Palacans on several devices?', a: 'Yes. A new device joins with your backup or when you approve it from one you already have, and you can remove any device from the settings at any time.' },
+        { q: 'How do I know I am talking to the right person?', a: 'Compare the safety number or scan your contact\'s QR code. If their key changes after you verified it, Palacans warns you and blocks messages and calls until you check.' },
+        { q: "How do I delete my account?", a: "From the app: account menu, then \"Delete account\". You confirm with your username and password, and everything the server keeps about you is deleted at once. Messages you already sent stay with the people who received them, and your username stays reserved so that nobody can pretend to be you. Company accounts are closed by the company." },  // [palacan-dic21]
       ] },
       { title: 'COMPANIES', items: [
         { q: 'Can the admin read employees\' messages?', a: 'No. The admin can see who sent each message, but not what it says: the keys stay on the employees\' devices.' },
         { q: 'What should I do after my first sign-in as an employee?', a: 'Choose your own password, then compare safety numbers with your colleagues: the first password was chosen by the admin.' },
       ] },
       { title: 'THE PROJECT', items: [
-        { q: 'Is Palacan free?', a: 'Yes, personal accounts are free.' },
-        { q: 'How can I check that the site runs the public code?', a: 'With the Palacan Verifica browser extension, which checks every file of the site each time you open it. Or by hand, following the guide in the documents.' },
+        { q: 'Is Palacans free?', a: 'Yes, personal accounts are free.' },
+        { q: 'How can I check that the site runs the public code?', a: 'With the Palacans Verifica browser extension, which checks every file of the site each time you open it. Or by hand, following the guide in the documents.' },
         { q: 'What is post-quantum protection?', a: 'A second layer of encryption (ML-KEM-768) around every chat key, designed to hold even against the quantum computers of the future. Reading a message would mean breaking both.' },
       ] },
     ],
@@ -177,9 +178,9 @@ const it = {
     toServer: "server",
     neverLeaves: "la passphrase non parte mai",
     chatKeyRow: "chiave della chat",
-    chatKeyWhen: "50 messaggi · 24 h",
+    chatKeyWhen: "spesso",
     pqKeys: "chiavi post-quantum",
-    pqWhen: "ogni settimana",
+    pqWhen: "regolarmente",
     deviceLeaves: "esce un dispositivo",
     newKey: "chiave nuova",
     proofs: ["ProVerif", "Kani", "Test con browser veri", "Build riproducibile", "Versioni firmate", "Codice pubblico"],
@@ -200,7 +201,7 @@ const it = {
       "copiarlo altrove",
       "offrirlo come servizio"
     ],
-    "verifyOk": "Palacan Verifica: tutto corrisponde",
+    "verifyOk": "Palacans Verifica: tutto corrisponde",
     "filesChecked": "file controllati",
     "allFiles": "tutti",
     "signature": "firma",
@@ -209,7 +210,7 @@ const it = {
   about: {
     "title": "Comunicare non dovrebbe costarti",
     "glow": "chi sei.",
-    "intro": "Palacan nasce da una domanda semplice: perché per mandare un messaggio bisogna consegnare il proprio numero, la propria email, le proprie abitudini? Abbiamo provato a costruire il contrario.",
+    "intro": "Palacans nasce da una domanda semplice: perché per mandare un messaggio bisogna consegnare il proprio numero, la propria email, le proprie abitudini? Abbiamo provato a costruire il contrario.",
     "principles": [
       {
         "title": "Niente",
@@ -224,12 +225,12 @@ const it = {
       {
         "title": "Onesti",
         "dim": "sui limiti.",
-        "text": "Scriviamo chiaramente cosa il server vede ancora e da cosa Palacan non può proteggerti. Una promessa di sicurezza senza limiti non è una promessa seria."
+        "text": "Scriviamo chiaramente cosa il server vede ancora e da cosa Palacans non può proteggerti. Una promessa di sicurezza senza limiti non è una promessa seria."
       },
       {
         "title": "In crescita,",
         "dim": "all'aperto.",
-        "text": "Palacan cambia di continuo, e ogni cambiamento del codice pubblico si può seguire su GitHub. Le segnalazioni di sicurezza sono benvenute e ricevono sempre una risposta."
+        "text": "Palacans cambia di continuo, e ogni cambiamento del codice pubblico si può seguire su GitHub. Le segnalazioni di sicurezza sono benvenute e ricevono sempre una risposta."
       }
     ],
     "close": {
@@ -245,7 +246,7 @@ const it = {
     forCompany: 'Per la tua azienda',
     name: {
       title: 'Nessun numero.', dim: 'Solo un nome.',
-      text: "Ti iscrivi con un nome utente e una password. Niente email, niente telefono: nel tuo account non c'è niente che porti a te.",
+      text: "Ti iscrivi con un nome utente e una password. Niente email, niente telefono: niente che dica chi sei.",
       label: 'NOME UTENTE', example: 'maya.nord', crossed: ['email', 'telefono', 'documenti'],
     },
     chats: {
@@ -255,12 +256,12 @@ const it = {
     },
     calls: {
       title: 'Chiamate e video,', dim: 'tra voi e basta.',
-      text: "Voce e video sono cifrati tra i dispositivi e non vengono mai salvati. La chiamata passa sempre da un relay, così l'altra persona non vede il tuo indirizzo IP.",
+      text: "Voce e video sono cifrati tra i dispositivi e non vengono mai salvati. La chiamata passa sempre da un server di inoltro, così l'altra persona non vede il tuo indirizzo IP.",
       who: 'Leo', status: '02:14 · cifrata', mute: 'Microfono', video: 'Videocamera', end: 'Chiudi la chiamata',
     },
     verify: {
       title: 'Sai sempre', dim: 'con chi parli.',
-      text: "Confronta il numero di sicurezza o inquadra il QR. Un nuovo dispositivo entra solo se lo approvi da uno che hai già. Se una chiave cambia, Palacan si ferma e te lo dice.",
+      text: "Confronta il numero di sicurezza o inquadra il QR. Un nuovo dispositivo entra solo con il tuo backup o se lo approvi da uno che hai già. Se una chiave cambia, Palacans si ferma e te lo dice.",
       label: 'NUMERO DI SICUREZZA · TU E LEO', ok: 'Uguale sui due telefoni: siete voi.',
     },
     server: {
@@ -286,22 +287,23 @@ const it = {
       { title: 'PRIVACY', items: [
         { q: 'Il server può leggere i miei messaggi?', a: 'No. I messaggi si cifrano sul tuo dispositivo e il server non ha le chiavi. Non può nemmeno modificarli: ogni messaggio è firmato da chi lo scrive, e una modifica verrebbe scoperta.' },
         { q: 'Perché non chiedete email o numero di telefono?', a: 'Perché non servono. Un dato che non raccogliamo non può essere perso, venduto o chiesto da qualcuno. Bastano un nome utente e una password.' },
-        { q: 'Cosa sa il server di me?', a: 'Il minimo per consegnare: il tuo nome utente, i tuoi dispositivi con le loro chiavi pubbliche e quando sono collegati. Per gli account personali non sa con chi parli e non conserva gli orari.' },
-        { q: 'Le chiamate sono cifrate?', a: "Sì. Voce e video sono cifrati tra i dispositivi e non vengono salvati. Le chiamate passano sempre da un relay, così l'altra persona non vede il tuo indirizzo IP." },
+        { q: 'Cosa sa il server di me?', a: 'Il minimo per consegnare: il tuo nome utente (conservato cifrato: ti trova solo chi lo scrive esatto), i tuoi dispositivi con le loro chiavi pubbliche e quando sono collegati. Per gli account personali non sa con chi parli e non conserva gli orari.' },
+        { q: 'Le chiamate sono cifrate?', a: "Sì. Voce e video sono cifrati tra i dispositivi e non vengono salvati. Le chiamate passano sempre da un server di inoltro, così l'altra persona non vede il tuo indirizzo IP." },
       ] },
       { title: 'ACCOUNT E DISPOSITIVI', items: [
         { q: 'Ho dimenticato la password.', a: 'Usa il codice di recupero che hai generato nelle impostazioni: ti permette di sceglierne una nuova e chiude tutte le sessioni aperte. Il codice viene mostrato una sola volta, conservalo bene.' },
         { q: 'E se dimentico la passphrase del backup?', a: 'Non si può recuperare: non la conosciamo. Puoi ancora ritrovare le chat da un dispositivo che ha già le tue chiavi.' },
-        { q: 'Posso usare Palacan su più dispositivi?', a: 'Sì. Un nuovo dispositivo va approvato da uno che hai già, e dalle impostazioni puoi toglierne uno quando vuoi.' },
-        { q: 'Come so che sto parlando con la persona giusta?', a: "Confronta il numero di sicurezza o inquadra il QR del contatto. Se la sua chiave cambia dopo che l'hai verificato, Palacan ti avvisa e blocca invii e chiamate finché non controlli." },
+        { q: 'Posso usare Palacans su più dispositivi?', a: 'Sì. Un nuovo dispositivo entra con il tuo backup o se lo approvi da uno che hai già, e dalle impostazioni puoi toglierne uno quando vuoi.' },
+        { q: 'Come so che sto parlando con la persona giusta?', a: "Confronta il numero di sicurezza o inquadra il QR del contatto. Se la sua chiave cambia dopo che l'hai verificato, Palacans ti avvisa e blocca invii e chiamate finché non controlli." },
+        { q: "Come elimino il mio account?", a: "Dall'app: menu dell'account, poi \"Elimina account\". Confermi con nome utente e password, e tutto ciò che il server conserva di te viene cancellato subito. I messaggi che hai già inviato restano a chi li ha ricevuti, e il tuo nome utente resta riservato perché nessuno possa farsi passare per te. Gli account aziendali li chiude l'azienda." },  // [palacan-dic21]
       ] },
       { title: 'AZIENDE', items: [
         { q: "L'amministratore può leggere i messaggi dei dipendenti?", a: "No. Vede chi ha inviato ogni messaggio, ma non cosa c'è scritto: le chiavi restano sui dispositivi dei dipendenti." },
         { q: 'Cosa devo fare dopo il primo accesso come dipendente?', a: "Scegli una password tua, poi confronta il numero di sicurezza con i colleghi: la prima password l'ha scelta l'amministratore." },
       ] },
       { title: 'IL PROGETTO', items: [
-        { q: 'Palacan è gratis?', a: "Sì, l'account personale è gratuito." },
-        { q: 'Come verifico che il sito esegua il codice pubblico?', a: "Con l'estensione Palacan Verifica, che controlla ogni file del sito a ogni apertura. Oppure a mano, seguendo la guida nei documenti." },
+        { q: 'Palacans è gratis?', a: "Sì, l'account personale è gratuito." },
+        { q: 'Come verifico che il sito esegua il codice pubblico?', a: "Con l'estensione Palacans Verifica, che controlla ogni file del sito a ogni apertura. Oppure a mano, seguendo la guida nei documenti." },
         { q: "Cos'è la protezione post-quantum?", a: 'Una seconda cifratura (ML-KEM-768) attorno a ogni chiave di chat, pensata per reggere anche ai computer quantistici di domani. Per leggere un messaggio bisognerebbe romperle entrambe.' },
       ] },
     ],
@@ -328,9 +330,9 @@ const fr = {
     toServer: "serveur",
     neverLeaves: "la phrase secrète ne part jamais",
     chatKeyRow: "clé de la discussion",
-    chatKeyWhen: "50 messages · 24 h",
+    chatKeyWhen: "souvent",
     pqKeys: "clés post-quantiques",
-    pqWhen: "chaque semaine",
+    pqWhen: "régulièrement",
     deviceLeaves: "un appareil part",
     newKey: "nouvelle clé",
     proofs: ["ProVerif", "Kani", "Tests avec de vrais navigateurs", "Build reproductible", "Versions signées", "Code public"],
@@ -351,7 +353,7 @@ const fr = {
       "le copier ailleurs",
       "le proposer comme service"
     ],
-    "verifyOk": "Palacan Verifica : tout correspond",
+    "verifyOk": "Palacans Verifica : tout correspond",
     "filesChecked": "fichiers vérifiés",
     "allFiles": "tous",
     "signature": "signature",
@@ -360,7 +362,7 @@ const fr = {
   about: {
     "title": "Communiquer ne devrait pas te coûter",
     "glow": "qui tu es.",
-    "intro": "Palacan part d'une question simple : pourquoi envoyer un message obligerait-il à donner son numéro, son e-mail, ses habitudes ? Nous avons essayé de construire le contraire.",
+    "intro": "Palacans part d'une question simple : pourquoi envoyer un message obligerait-il à donner son numéro, son e-mail, ses habitudes ? Nous avons essayé de construire le contraire.",
     "principles": [
       {
         "title": "Rien",
@@ -375,12 +377,12 @@ const fr = {
       {
         "title": "Honnêtes",
         "dim": "sur les limites.",
-        "text": "Nous écrivons clairement ce que le serveur voit encore et ce contre quoi Palacan ne peut pas te protéger. Une promesse de sécurité sans limites n'est pas une promesse sérieuse."
+        "text": "Nous écrivons clairement ce que le serveur voit encore et ce contre quoi Palacans ne peut pas te protéger. Une promesse de sécurité sans limites n'est pas une promesse sérieuse."
       },
       {
         "title": "En évolution,",
         "dim": "au grand jour.",
-        "text": "Palacan évolue sans cesse, et chaque changement du code public peut être suivi sur GitHub. Les signalements de sécurité sont bienvenus et reçoivent toujours une réponse."
+        "text": "Palacans évolue sans cesse, et chaque changement du code public peut être suivi sur GitHub. Les signalements de sécurité sont bienvenus et reçoivent toujours une réponse."
       }
     ],
     "close": {
@@ -396,7 +398,7 @@ const fr = {
     forCompany: 'Pour ton entreprise',
     name: {
       title: 'Pas de numéro.', dim: 'Juste un nom.',
-      text: "Tu t'inscris avec un nom d'utilisateur et un mot de passe. Pas d'e-mail, pas de téléphone : rien dans ton compte ne remonte jusqu'à toi.",
+      text: "Tu t'inscris avec un nom d'utilisateur et un mot de passe. Pas d'e-mail, pas de téléphone : rien qui dise qui tu es.",
       label: "NOM D'UTILISATEUR", example: 'maya.nord', crossed: ['e-mail', 'téléphone', "pièce d'identité"],
     },
     chats: {
@@ -411,7 +413,7 @@ const fr = {
     },
     verify: {
       title: 'Tu sais toujours', dim: 'à qui tu parles.',
-      text: "Compare le numéro de sécurité ou scanne le code QR. Un nouvel appareil n'entre que si tu l'approuves depuis un appareil que tu as déjà. Si une clé change, Palacan s'arrête et te prévient.",
+      text: "Compare le numéro de sécurité ou scanne le code QR. Un nouvel appareil n'entre qu'avec ta sauvegarde ou si tu l'approuves depuis un appareil que tu as déjà. Si une clé change, Palacans s'arrête et te prévient.",
       label: 'NUMÉRO DE SÉCURITÉ · TOI ET LEO', ok: "Identique sur les deux téléphones : c'est bien vous.",
     },
     server: {
@@ -437,22 +439,23 @@ const fr = {
       { title: 'CONFIDENTIALITÉ', items: [
         { q: 'Le serveur peut-il lire mes messages ?', a: "Non. Les messages sont chiffrés sur ton appareil et le serveur n'a pas les clés. Il ne peut pas non plus les modifier : chaque message est signé par son auteur, une modification serait détectée." },
         { q: 'Pourquoi ne demandez-vous ni e-mail ni numéro de téléphone ?', a: "Parce qu'ils ne servent à rien. Une donnée que nous ne collectons pas ne peut être ni perdue, ni vendue, ni demandée par quelqu'un. Un nom d'utilisateur et un mot de passe suffisent." },
-        { q: 'Que sait le serveur de moi ?', a: "Le minimum pour distribuer : ton nom d'utilisateur, tes appareils avec leurs clés publiques et le moment où ils sont connectés. Pour les comptes personnels, il ne sait pas à qui tu parles et ne conserve aucune heure." },
+        { q: 'Que sait le serveur de moi ?', a: "Le minimum pour distribuer : ton nom d'utilisateur (conservé chiffré : seul quelqu'un qui le tape exactement peut te trouver), tes appareils avec leurs clés publiques et le moment où ils sont connectés. Pour les comptes personnels, il ne sait pas à qui tu parles et ne conserve aucune heure." },
         { q: 'Les appels sont-ils chiffrés ?', a: "Oui. La voix et la vidéo sont chiffrées entre les appareils et jamais enregistrées. Les appels passent toujours par un relais : l'autre personne ne voit pas ton adresse IP." },
       ] },
       { title: 'COMPTE ET APPAREILS', items: [
         { q: "J'ai oublié mon mot de passe.", a: "Utilise le code de récupération généré dans les réglages : il permet d'en choisir un nouveau et ferme toutes les sessions ouvertes. Le code n'est affiché qu'une fois, garde-le bien." },
         { q: "Et si j'oublie la phrase secrète de la sauvegarde ?", a: "Elle ne peut pas être récupérée : nous ne la connaissons pas. Tu peux encore retrouver tes discussions depuis un appareil qui a déjà tes clés." },
-        { q: 'Puis-je utiliser Palacan sur plusieurs appareils ?', a: "Oui. Un nouvel appareil doit être approuvé depuis un appareil que tu as déjà, et tu peux en retirer un à tout moment dans les réglages." },
-        { q: 'Comment savoir que je parle à la bonne personne ?', a: "Compare le numéro de sécurité ou scanne le code QR de ton contact. Si sa clé change après vérification, Palacan te prévient et bloque messages et appels jusqu'à ce que tu vérifies." },
+        { q: 'Puis-je utiliser Palacans sur plusieurs appareils ?', a: "Oui. Un nouvel appareil entre avec ta sauvegarde ou si tu l'approuves depuis un appareil que tu as déjà, et tu peux en retirer un à tout moment dans les réglages." },
+        { q: 'Comment savoir que je parle à la bonne personne ?', a: "Compare le numéro de sécurité ou scanne le code QR de ton contact. Si sa clé change après vérification, Palacans te prévient et bloque messages et appels jusqu'à ce que tu vérifies." },
+        { q: "Comment supprimer mon compte ?", a: "Depuis l'app : menu du compte, puis « Supprimer le compte ». Tu confirmes avec ton nom d'utilisateur et ton mot de passe, et tout ce que le serveur garde sur toi est supprimé aussitôt. Les messages déjà envoyés restent chez les personnes qui les ont reçus, et ton nom d'utilisateur reste réservé pour que personne ne puisse se faire passer pour toi. Les comptes d'entreprise sont fermés par l'entreprise." },  // [palacan-dic21]
       ] },
       { title: 'ENTREPRISES', items: [
         { q: "L'administrateur peut-il lire les messages des employés ?", a: "Non. Il voit qui a envoyé chaque message, mais pas ce qu'il contient : les clés restent sur les appareils des employés." },
         { q: 'Que faire après ma première connexion en tant qu\'employé ?', a: "Choisis ton propre mot de passe, puis compare ton numéro de sécurité avec tes collègues : le premier mot de passe a été choisi par l'administrateur." },
       ] },
       { title: 'LE PROJET', items: [
-        { q: 'Palacan est-il gratuit ?', a: 'Oui, les comptes personnels sont gratuits.' },
-        { q: 'Comment vérifier que le site exécute le code public ?', a: "Avec l'extension Palacan Verifica, qui vérifie chaque fichier du site à chaque ouverture. Ou à la main, en suivant le guide dans les documents." },
+        { q: 'Palacans est-il gratuit ?', a: 'Oui, les comptes personnels sont gratuits.' },
+        { q: 'Comment vérifier que le site exécute le code public ?', a: "Avec l'extension Palacans Verifica, qui vérifie chaque fichier du site à chaque ouverture. Ou à la main, en suivant le guide dans les documents." },
         { q: "Qu'est-ce que la protection post-quantique ?", a: "Une deuxième couche de chiffrement (ML-KEM-768) autour de chaque clé de discussion, conçue pour résister même aux ordinateurs quantiques de demain. Pour lire un message, il faudrait casser les deux." },
       ] },
     ],
@@ -479,9 +482,9 @@ const es = {
     toServer: "servidor",
     neverLeaves: "la frase nunca sale",
     chatKeyRow: "clave del chat",
-    chatKeyWhen: "50 mensajes · 24 h",
+    chatKeyWhen: "a menudo",
     pqKeys: "claves poscuánticas",
-    pqWhen: "cada semana",
+    pqWhen: "con regularidad",
     deviceLeaves: "sale un dispositivo",
     newKey: "clave nueva",
     proofs: ["ProVerif", "Kani", "Pruebas con navegadores reales", "Build reproducible", "Versiones firmadas", "Código público"],
@@ -502,7 +505,7 @@ const es = {
       "copiarlo en otro sitio",
       "ofrecerlo como servicio"
     ],
-    "verifyOk": "Palacan Verifica: todo coincide",
+    "verifyOk": "Palacans Verifica: todo coincide",
     "filesChecked": "archivos comprobados",
     "allFiles": "todos",
     "signature": "firma",
@@ -511,7 +514,7 @@ const es = {
   about: {
     "title": "Comunicar no debería costarte",
     "glow": "quién eres.",
-    "intro": "Palacan nace de una pregunta sencilla: ¿por qué para enviar un mensaje hay que entregar tu número, tu correo y tus costumbres? Intentamos construir lo contrario.",
+    "intro": "Palacans nace de una pregunta sencilla: ¿por qué para enviar un mensaje hay que entregar tu número, tu correo y tus costumbres? Intentamos construir lo contrario.",
     "principles": [
       {
         "title": "Nada",
@@ -526,12 +529,12 @@ const es = {
       {
         "title": "Honestos",
         "dim": "con los límites.",
-        "text": "Escribimos claramente lo que el servidor sigue viendo y de qué no puede protegerte Palacan. Una promesa de seguridad sin límites no es una promesa seria."
+        "text": "Escribimos claramente lo que el servidor sigue viendo y de qué no puede protegerte Palacans. Una promesa de seguridad sin límites no es una promesa seria."
       },
       {
         "title": "Creciendo,",
         "dim": "a la vista.",
-        "text": "Palacan cambia continuamente, y cada cambio del código público se puede seguir en GitHub. Los avisos de seguridad son bienvenidos y siempre reciben respuesta."
+        "text": "Palacans cambia continuamente, y cada cambio del código público se puede seguir en GitHub. Los avisos de seguridad son bienvenidos y siempre reciben respuesta."
       }
     ],
     "close": {
@@ -547,7 +550,7 @@ const es = {
     forCompany: 'Para tu empresa',
     name: {
       title: 'Sin número.', dim: 'Solo un nombre.',
-      text: 'Te registras con un nombre de usuario y una contraseña. Sin correo, sin teléfono: en tu cuenta no hay nada que lleve hasta ti.',
+      text: 'Te registras con un nombre de usuario y una contraseña. Sin correo, sin teléfono: nada que diga quién eres.',
       label: 'NOMBRE DE USUARIO', example: 'maya.nord', crossed: ['correo', 'teléfono', 'documentos'],
     },
     chats: {
@@ -557,12 +560,12 @@ const es = {
     },
     calls: {
       title: 'Llamadas y vídeo,', dim: 'solo entre vosotros.',
-      text: 'La voz y el vídeo se cifran entre los dispositivos y nunca se guardan. Las llamadas pasan siempre por un relay, así la otra persona no ve tu dirección IP.',
+      text: 'La voz y el vídeo se cifran entre los dispositivos y nunca se guardan. Las llamadas pasan siempre por un servidor de retransmisión, así la otra persona no ve tu dirección IP.',
       who: 'Leo', status: '02:14 · cifrada', mute: 'Micrófono', video: 'Cámara', end: 'Colgar',
     },
     verify: {
       title: 'Siempre sabes', dim: 'con quién hablas.',
-      text: 'Compara el número de seguridad o escanea el código QR. Un dispositivo nuevo solo entra si lo apruebas desde uno que ya tienes. Si una clave cambia, Palacan se detiene y te avisa.',
+      text: 'Compara el número de seguridad o escanea el código QR. Un dispositivo nuevo solo entra con tu copia de seguridad o si lo apruebas desde uno que ya tienes. Si una clave cambia, Palacans se detiene y te avisa.',
       label: 'NÚMERO DE SEGURIDAD · TÚ Y LEO', ok: 'Igual en los dos teléfonos: sois vosotros.',
     },
     server: {
@@ -588,22 +591,23 @@ const es = {
       { title: 'PRIVACIDAD', items: [
         { q: '¿Puede el servidor leer mis mensajes?', a: 'No. Los mensajes se cifran en tu dispositivo y el servidor no tiene las claves. Tampoco puede modificarlos: cada mensaje lo firma su autor, y un cambio se detectaría.' },
         { q: '¿Por qué no pedís correo ni número de teléfono?', a: 'Porque no hacen falta. Un dato que no recogemos no se puede perder, vender ni solicitar. Basta con un nombre de usuario y una contraseña.' },
-        { q: '¿Qué sabe el servidor de mí?', a: 'Lo mínimo para entregar: tu nombre de usuario, tus dispositivos con sus claves públicas y cuándo están conectados. En las cuentas personales no sabe con quién hablas y no guarda horas.' },
-        { q: '¿Las llamadas están cifradas?', a: 'Sí. La voz y el vídeo se cifran entre los dispositivos y no se guardan. Las llamadas pasan siempre por un relay, así la otra persona no ve tu dirección IP.' },
+        { q: '¿Qué sabe el servidor de mí?', a: 'Lo mínimo para entregar: tu nombre de usuario (guardado cifrado: solo te encuentra quien lo escribe exacto), tus dispositivos con sus claves públicas y cuándo están conectados. En las cuentas personales no sabe con quién hablas y no guarda horas.' },
+        { q: '¿Las llamadas están cifradas?', a: 'Sí. La voz y el vídeo se cifran entre los dispositivos y no se guardan. Las llamadas pasan siempre por un servidor de retransmisión, así la otra persona no ve tu dirección IP.' },
       ] },
       { title: 'CUENTA Y DISPOSITIVOS', items: [
         { q: 'He olvidado la contraseña.', a: 'Usa el código de recuperación que generaste en los ajustes: te permite elegir una nueva y cierra todas las sesiones abiertas. El código se muestra una sola vez, guárdalo bien.' },
         { q: '¿Y si olvido la frase de contraseña de la copia?', a: 'No se puede recuperar: no la conocemos. Aún puedes recuperar tus chats desde un dispositivo que ya tenga tus claves.' },
-        { q: '¿Puedo usar Palacan en varios dispositivos?', a: 'Sí. Un dispositivo nuevo debe aprobarse desde uno que ya tienes, y desde los ajustes puedes quitar cualquiera cuando quieras.' },
-        { q: '¿Cómo sé que hablo con la persona correcta?', a: 'Compara el número de seguridad o escanea el código QR del contacto. Si su clave cambia después de verificarla, Palacan te avisa y bloquea mensajes y llamadas hasta que lo compruebes.' },
+        { q: '¿Puedo usar Palacans en varios dispositivos?', a: 'Sí. Un dispositivo nuevo entra con tu copia de seguridad o si lo apruebas desde uno que ya tienes, y desde los ajustes puedes quitar cualquiera cuando quieras.' },
+        { q: '¿Cómo sé que hablo con la persona correcta?', a: 'Compara el número de seguridad o escanea el código QR del contacto. Si su clave cambia después de verificarla, Palacans te avisa y bloquea mensajes y llamadas hasta que lo compruebes.' },
+        { q: "¿Cómo elimino mi cuenta?", a: "Desde la app: menú de la cuenta y luego \"Eliminar cuenta\". Confirmas con tu nombre de usuario y tu contraseña, y todo lo que el servidor guarda de ti se borra al momento. Los mensajes que ya enviaste se quedan con quien los recibió, y tu nombre de usuario queda reservado para que nadie pueda hacerse pasar por ti. Las cuentas de empresa las cierra la empresa." },  // [palacan-dic21]
       ] },
       { title: 'EMPRESAS', items: [
         { q: '¿Puede el administrador leer los mensajes de los empleados?', a: 'No. Ve quién envió cada mensaje, pero no lo que dice: las claves se quedan en los dispositivos de los empleados.' },
         { q: '¿Qué debo hacer tras mi primer acceso como empleado?', a: 'Elige tu propia contraseña y compara el número de seguridad con tus compañeros: la primera contraseña la eligió el administrador.' },
       ] },
       { title: 'EL PROYECTO', items: [
-        { q: '¿Palacan es gratis?', a: 'Sí, las cuentas personales son gratuitas.' },
-        { q: '¿Cómo compruebo que el sitio ejecuta el código público?', a: 'Con la extensión Palacan Verifica, que comprueba cada archivo del sitio cada vez que lo abres. O a mano, siguiendo la guía de los documentos.' },
+        { q: '¿Palacans es gratis?', a: 'Sí, las cuentas personales son gratuitas.' },
+        { q: '¿Cómo compruebo que el sitio ejecuta el código público?', a: 'Con la extensión Palacans Verifica, que comprueba cada archivo del sitio cada vez que lo abres. O a mano, siguiendo la guía de los documentos.' },
         { q: '¿Qué es la protección poscuántica?', a: 'Una segunda capa de cifrado (ML-KEM-768) alrededor de cada clave de chat, pensada para resistir incluso a los ordenadores cuánticos del futuro. Para leer un mensaje habría que romper las dos.' },
       ] },
     ],
@@ -630,9 +634,9 @@ const de = {
     toServer: "Server",
     neverLeaves: "die Passphrase verlässt nie dein Gerät",
     chatKeyRow: "Chat-Schlüssel",
-    chatKeyWhen: "50 Nachrichten · 24 h",
+    chatKeyWhen: "häufig",
     pqKeys: "Post-Quanten-Schlüssel",
-    pqWhen: "jede Woche",
+    pqWhen: "regelmäßig",
     deviceLeaves: "ein Gerät geht",
     newKey: "neuer Schlüssel",
     proofs: ["ProVerif", "Kani", "Tests mit echten Browsern", "Reproduzierbarer Build", "Signierte Versionen", "Öffentlicher Code"],
@@ -653,7 +657,7 @@ const de = {
       "ihn anderswo verwenden",
       "ihn als Dienst anbieten"
     ],
-    "verifyOk": "Palacan Verifica: alles stimmt",
+    "verifyOk": "Palacans Verifica: alles stimmt",
     "filesChecked": "geprüfte Dateien",
     "allFiles": "alle",
     "signature": "Signatur",
@@ -662,7 +666,7 @@ const de = {
   about: {
     "title": "Kommunizieren sollte dich nicht kosten,",
     "glow": "wer du bist.",
-    "intro": "Palacan beginnt mit einer einfachen Frage: Warum muss man für eine Nachricht seine Nummer, seine E-Mail und seine Gewohnheiten hergeben? Wir haben versucht, das Gegenteil zu bauen.",
+    "intro": "Palacans beginnt mit einer einfachen Frage: Warum muss man für eine Nachricht seine Nummer, seine E-Mail und seine Gewohnheiten hergeben? Wir haben versucht, das Gegenteil zu bauen.",
     "principles": [
       {
         "title": "Nichts,",
@@ -677,12 +681,12 @@ const de = {
       {
         "title": "Ehrlich",
         "dim": "bei den Grenzen.",
-        "text": "Wir schreiben klar, was der Server noch sieht und wovor Palacan dich nicht schützen kann. Ein Sicherheitsversprechen ohne Grenzen ist kein ernsthaftes Versprechen."
+        "text": "Wir schreiben klar, was der Server noch sieht und wovor Palacans dich nicht schützen kann. Ein Sicherheitsversprechen ohne Grenzen ist kein ernsthaftes Versprechen."
       },
       {
         "title": "Wachsend,",
         "dim": "in aller Offenheit.",
-        "text": "Palacan verändert sich ständig, und jede Änderung am öffentlichen Code lässt sich auf GitHub verfolgen. Sicherheitsmeldungen sind willkommen und bekommen immer eine Antwort."
+        "text": "Palacans verändert sich ständig, und jede Änderung am öffentlichen Code lässt sich auf GitHub verfolgen. Sicherheitsmeldungen sind willkommen und bekommen immer eine Antwort."
       }
     ],
     "close": {
@@ -698,7 +702,7 @@ const de = {
     forCompany: 'Für dein Unternehmen',
     name: {
       title: 'Keine Nummer.', dim: 'Nur ein Name.',
-      text: 'Du registrierst dich mit Benutzername und Passwort. Keine E-Mail, keine Telefonnummer: Nichts in deinem Konto führt zu dir.',
+      text: 'Du registrierst dich mit Benutzername und Passwort. Keine E-Mail, keine Telefonnummer: nichts, was verrät, wer du bist.',
       label: 'BENUTZERNAME', example: 'maya.nord', crossed: ['E-Mail', 'Telefon', 'Ausweis'],
     },
     chats: {
@@ -713,7 +717,7 @@ const de = {
     },
     verify: {
       title: 'Du weißt immer,', dim: 'mit wem du sprichst.',
-      text: 'Vergleiche die Sicherheitsnummer oder scanne den QR-Code. Ein neues Gerät kommt nur hinzu, wenn du es von einem vorhandenen aus bestätigst. Ändert sich ein Schlüssel, hält Palacan an und sagt es dir.',
+      text: 'Vergleiche die Sicherheitsnummer oder scanne den QR-Code. Ein neues Gerät kommt nur mit deinem Backup hinzu oder wenn du es von einem vorhandenen aus bestätigst. Ändert sich ein Schlüssel, hält Palacans an und sagt es dir.',
       label: 'SICHERHEITSNUMMER · DU UND LEO', ok: 'Auf beiden Telefonen gleich: Ihr seid es wirklich.',
     },
     server: {
@@ -739,22 +743,23 @@ const de = {
       { title: 'DATENSCHUTZ', items: [
         { q: 'Kann der Server meine Nachrichten lesen?', a: 'Nein. Nachrichten werden auf deinem Gerät verschlüsselt, und der Server hat keine Schlüssel. Er kann sie auch nicht verändern: Jede Nachricht ist von ihrem Absender signiert, eine Änderung würde auffallen.' },
         { q: 'Warum fragt ihr nicht nach E-Mail oder Telefonnummer?', a: 'Weil sie nicht nötig sind. Daten, die wir nicht sammeln, können weder verloren gehen noch verkauft oder angefordert werden. Benutzername und Passwort reichen.' },
-        { q: 'Was weiß der Server über mich?', a: 'Das Minimum für die Zustellung: deinen Benutzernamen, deine Geräte mit ihren öffentlichen Schlüsseln und wann sie verbunden sind. Bei privaten Konten weiß er nicht, mit wem du sprichst, und speichert keine Uhrzeiten.' },
+        { q: 'Was weiß der Server über mich?', a: 'Das Minimum für die Zustellung: deinen Benutzernamen (verschlüsselt gespeichert: Dich findet nur, wer ihn genau eintippt), deine Geräte mit ihren öffentlichen Schlüsseln und wann sie verbunden sind. Bei privaten Konten weiß er nicht, mit wem du sprichst, und speichert keine Uhrzeiten.' },
         { q: 'Sind Anrufe verschlüsselt?', a: 'Ja. Sprache und Video werden zwischen den Geräten verschlüsselt und nicht gespeichert. Anrufe laufen immer über ein Relay, so sieht die andere Person deine IP-Adresse nicht.' },
       ] },
       { title: 'KONTO UND GERÄTE', items: [
         { q: 'Ich habe mein Passwort vergessen.', a: 'Nutze den Wiederherstellungscode, den du in den Einstellungen erzeugt hast: Damit wählst du ein neues Passwort, und alle offenen Sitzungen werden beendet. Der Code wird nur einmal angezeigt, bewahre ihn gut auf.' },
         { q: 'Und wenn ich die Passphrase des Backups vergesse?', a: 'Sie lässt sich nicht wiederherstellen: Wir kennen sie nicht. Deine Chats bekommst du aber von einem Gerät zurück, das deine Schlüssel schon hat.' },
-        { q: 'Kann ich Palacan auf mehreren Geräten nutzen?', a: 'Ja. Ein neues Gerät muss von einem vorhandenen aus bestätigt werden, und in den Einstellungen kannst du jedes Gerät jederzeit entfernen.' },
-        { q: 'Woher weiß ich, dass ich mit der richtigen Person spreche?', a: 'Vergleiche die Sicherheitsnummer oder scanne den QR-Code des Kontakts. Ändert sich sein Schlüssel nach der Überprüfung, warnt dich Palacan und sperrt Nachrichten und Anrufe, bis du nachsiehst.' },
+        { q: 'Kann ich Palacans auf mehreren Geräten nutzen?', a: 'Ja. Ein neues Gerät kommt mit deinem Backup hinzu oder wird von einem vorhandenen aus bestätigt, und in den Einstellungen kannst du jedes Gerät jederzeit entfernen.' },
+        { q: 'Woher weiß ich, dass ich mit der richtigen Person spreche?', a: 'Vergleiche die Sicherheitsnummer oder scanne den QR-Code des Kontakts. Ändert sich sein Schlüssel nach der Überprüfung, warnt dich Palacans und sperrt Nachrichten und Anrufe, bis du nachsiehst.' },
+        { q: "Wie lösche ich mein Konto?", a: "In der App: Kontomenü, dann „Konto löschen“. Du bestätigst mit Benutzername und Passwort, und alles, was der Server über dich speichert, wird sofort gelöscht. Bereits gesendete Nachrichten bleiben bei den Empfängern, und dein Benutzername bleibt reserviert, damit sich niemand als dich ausgeben kann. Firmenkonten schließt die Firma." },  // [palacan-dic21]
       ] },
       { title: 'UNTERNEHMEN', items: [
         { q: 'Kann der Admin die Nachrichten der Mitarbeitenden lesen?', a: 'Nein. Er sieht, wer jede Nachricht gesendet hat, aber nicht, was darin steht: Die Schlüssel bleiben auf den Geräten der Mitarbeitenden.' },
         { q: 'Was sollte ich nach meiner ersten Anmeldung als Mitarbeitende(r) tun?', a: 'Wähle ein eigenes Passwort und vergleiche dann die Sicherheitsnummer mit deinen Kolleginnen und Kollegen: Das erste Passwort hat der Admin gewählt.' },
       ] },
       { title: 'DAS PROJEKT', items: [
-        { q: 'Ist Palacan kostenlos?', a: 'Ja, private Konten sind kostenlos.' },
-        { q: 'Wie prüfe ich, dass die Website den öffentlichen Code ausführt?', a: 'Mit der Browser-Erweiterung Palacan Verifica, die bei jedem Öffnen jede Datei der Website prüft. Oder von Hand, mit der Anleitung in den Dokumenten.' },
+        { q: 'Ist Palacans kostenlos?', a: 'Ja, private Konten sind kostenlos.' },
+        { q: 'Wie prüfe ich, dass die Website den öffentlichen Code ausführt?', a: 'Mit der Browser-Erweiterung Palacans Verifica, die bei jedem Öffnen jede Datei der Website prüft. Oder von Hand, mit der Anleitung in den Dokumenten.' },
         { q: 'Was ist Post-Quanten-Schutz?', a: 'Eine zweite Verschlüsselung (ML-KEM-768) um jeden Chat-Schlüssel, die auch den Quantencomputern von morgen standhalten soll. Um eine Nachricht zu lesen, müsste man beide brechen.' },
       ] },
     ],

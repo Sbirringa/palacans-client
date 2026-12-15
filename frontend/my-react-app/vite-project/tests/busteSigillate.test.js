@@ -56,12 +56,13 @@ describe('chiavi di stanza in busta sigillata (metadati A2.2-A2.4)', () => {
     for (const segreto of ['alice', 'stanza-segreta', 'roomkey', 'CHIAVE_ALICE', CORPO_OLM]) expect(visibile).not.toContain(segreto);
   });
 
-  it('senza busta del destinatario, o verso i propri dispositivi: il modo di oggi', async () => {
+  it('[palacan-dic33a] senza busta del destinatario: non parte niente; verso i propri dispositivi: il modo di oggi', async () => {
     apiService.getBustaKey.mockResolvedValue(null);
-    await inviaChiaveDiStanza('alice', 't', { ...PARAMETRI, targetUsername: 'dave' });
+    expect(await inviaChiaveDiStanza('alice', 't', { ...PARAMETRI, targetUsername: 'dave' })).toBe(false);
     await inviaChiaveDiStanza('alice', 't', { ...PARAMETRI, targetUsername: 'alice' });
-    await inviaChiaveDiStanza('alice', 't', { ...PARAMETRI, eventType: 'm.room_key_request', targetUsername: 'erin' });
-    expect(ws.sendToDevice).toHaveBeenCalledTimes(3);
+    expect(await inviaChiaveDiStanza('alice', 't', { ...PARAMETRI, eventType: 'm.room_key_request', targetUsername: 'erin' })).toBe(false);
+    expect(ws.sendToDevice).toHaveBeenCalledTimes(1);
+    expect(ws.sendToDevice.mock.calls[0][0].targetUsername).toBe('alice');
     expect(ws.sendMessage).not.toHaveBeenCalled();
   });
 

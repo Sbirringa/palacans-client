@@ -1,5 +1,5 @@
 (* =====================================================================================================================
-   Palacan - modello formale 2b: perche' la sola ed25519 non basta                                [palacan-pq6a]
+   Palacans - modello formale 2b: perche' la sola ed25519 non basta                                [palacan-pq6a]
 
    Confronto con il modello 2: le chiavi post-quantum ML-KEM firmate con la SOLA ed25519 (come le chiavi post-quantum
    di Signal oggi). Con un computer quantistico la chiave di firma ed25519 di Bob si ricava dalla sua chiave pubblica

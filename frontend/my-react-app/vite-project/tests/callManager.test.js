@@ -9,7 +9,7 @@
 // finta che nasconde il contenuto; la crittografia vera si prova in tests/segnaliChiamata.test.js.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useCallManager } from '../src/callManager.js';
+import { useCallManager, TEMPO_RIPRESA_MS, TEMPO_SQUILLO_MS } from '../src/callManager.js';  // [palacan-riconn1] [palacan-chiamate2]
 import * as apiService from '../src/apiService.js';
 
 vi.mock('../src/apiService.js', () => ({
@@ -144,9 +144,14 @@ describe('useCallManager — REGRESSIONE: stato bloccato dopo interruzione di re
     });
 
     // La rete cade - MAI una endCall esplicita, solo l'evento del socket.
+    // [palacan-riconn1] ora si prova a riprendere per TEMPO_RIPRESA_MS (nuovo percorso di rete), poi si chiude
+    vi.useFakeTimers();
     await act(async () => {
       pc.simulaCambioStato('failed');
     });
+    expect(result.current.callState).toBe('reconnecting');
+    await act(async () => { vi.advanceTimersByTime(TEMPO_RIPRESA_MS + 10); });
+    vi.useRealTimers();
 
     expect(result.current.callState).toBe('idle');
 
@@ -170,20 +175,24 @@ describe('useCallManager — REGRESSIONE: stato bloccato dopo interruzione di re
   });
 });
 
-describe('useCallManager — invito non consegnato (bug storico corretto: prima restava bloccato per sempre)', () => {
-  it('se signalCall segnala delivered:false, mostra un errore e torna a "idle" invece di restare bloccato su "calling"', async () => {
-    apiService.signalCall.mockResolvedValue({ delivered: false });
-
-    const { result } = renderHook(() =>
-      useCallManager({ authToken: 'token_test', callSignalEvent: null, onCallEnded: vi.fn(), cifraSegnale: cifraFinta })
-    );
-
-    await act(async () => {
-      await result.current.startCall('stanza4', 'utente_irraggiungibile', false);
-    });
-
-    expect(result.current.callState).toBe('idle');
-    expect(result.current.errorMessage).toBeTruthy();
+describe('useCallManager — invito non consegnato: squilla e riprova, poi "irraggiungibile" [palacan-chiamate2]', () => {
+  it('l\'altro ha l\'app chiusa: resta "calling" (la sveglia push lo chiama), dopo il tempo massimo errore e "idle"', async () => {
+    vi.useFakeTimers();
+    try {
+      apiService.signalCall.mockResolvedValue({ delivered: false });
+      const { result } = renderHook(() =>
+        useCallManager({ authToken: 'token_test', callSignalEvent: null, onCallEnded: vi.fn(), cifraSegnale: cifraFinta })
+      );
+      await act(async () => {
+        await result.current.startCall('stanza4', 'utente_irraggiungibile', false);
+      });
+      expect(result.current.callState).toBe('calling');
+      await act(async () => { await vi.advanceTimersByTimeAsync(TEMPO_SQUILLO_MS + 10); });
+      expect(result.current.callState).toBe('idle');
+      expect(result.current.errorMessage).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -259,7 +268,7 @@ describe('useCallManager — L4e: offerta, risposta e candidati ICE solo cifrati
       });
       expect(inviati('invite').length, 'segnale di chiamata in chiaro verso il server').toBe(0);
       expect(result.current.callState).toBe('idle');
-      expect(result.current.errorMessage).toMatch(/cifrat/);
+      expect(result.current.errorCode).toBe('cifratura');  // [palacan-chiamate1] messaggio tradotto: si controlla il codice
       unmount();
     }
   });

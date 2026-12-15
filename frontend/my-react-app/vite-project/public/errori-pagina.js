@@ -2,7 +2,15 @@
 // Avviso degli errori JavaScript in cima alla pagina: era uno script dentro index.html, identico. Ora e' un file
 // a parte perche' la Content-Security-Policy non ammette script nella pagina.
 (function () {
+  // [palacan-errori1] il riquadro rosso compare SOLO con ?debug=1 (e poi nella stessa scheda): agli utenti mai. Prima
+  // compariva a tutti, anche per errori non nostri (es. il traduttore di Safari aperto da Condividi).
+  var debug = /[?&]debug=1(&|$)/.test(location.search);
+  try {
+    if (debug) sessionStorage.setItem('palacan_debug', '1');
+    debug = debug || sessionStorage.getItem('palacan_debug') === '1';
+  } catch (_) { /* senza sessionStorage: solo con ?debug=1 nell'indirizzo */ }
   function showError(message) {
+    if (!debug) return;
     var existing = document.getElementById('__diag_error_overlay');
     var box = existing || document.createElement('div');
     box.id = '__diag_error_overlay';
@@ -13,6 +21,9 @@
     if (!existing) document.body.appendChild(box);
   }
   window.addEventListener('error', function (e) {
+    // [palacan-errori1] "Script error." senza file: errore di uno script di un altro sito (estensioni, traduttore),
+    // il browser non ne da' i dettagli e non e' nostro
+    if (!e.filename && /^Script error\.?$/.test(e.message || '')) return;
     showError('ERRORE JS: ' + (e.message || '') + '\n' + (e.filename || '') + ':' + (e.lineno || '') + ':' + (e.colno || '') + '\n' + (e.error && e.error.stack ? e.error.stack : ''));
   });
   window.addEventListener('unhandledrejection', function (e) {

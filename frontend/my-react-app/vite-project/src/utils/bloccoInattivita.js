@@ -11,9 +11,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export const MINUTI_BLOCCO = 30;
 const LIMITE_MS = MINUTI_BLOCCO * 60 * 1000;
 const CHIAVE = 'palacan_inattivita';
-// cosa conta come attivita' (solo dentro Palacan: il browser non fa vedere cosa si fa negli altri siti). Lo
-// scorrimento si ascolta in "capture", cosi' vale anche dentro le liste e le chat, non solo per la pagina.
-const EVENTI = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'];
+// cosa conta come attivita' (solo dentro Palacans: il browser non fa vedere cosa si fa negli altri siti). Si ascolta
+// in "capture", cosi' vale anche dentro le liste e le chat, non solo per la pagina.
+// [palacan-sessione1] NON lo scorrimento ('scroll'): lo fa anche l'app da sola (arriva un messaggio e la chat va in
+// fondo, la tastiera cambia l'altezza dello schermo) e azzerava il conto: il blocco non scattava quasi mai. Chi scorre
+// con le dita o con la rotella fa comunque 'touchstart' o 'wheel'.
+const EVENTI = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
 
 function leggi() {
   try {
@@ -40,7 +43,12 @@ export function deveEssereBloccato(utente, ora = Date.now()) {
   return Boolean(v.bloccato) || (typeof v.ultima === 'number' && ora - v.ultima >= LIMITE_MS);
 }
 
-/** Stato del blocco per l'utente collegato (null = nessuno collegato: si azzera tutto). */
+/** [palacan-blocco2] Uscita vera dall'account (logout): si dimentica il blocco. Solo da qui, mai all'avvio. */
+export function dimenticaBlocco() {
+  scrivi(null);
+}
+
+/** Stato del blocco per l'utente collegato (null = nessuno collegato ancora, o uscito). */
 export function useBloccoInattivita(utente) {
   const [bloccato, setBloccato] = useState(() => deveEssereBloccato(utente));
   const bloccatoRef = useRef(bloccato);
@@ -49,7 +57,10 @@ export function useBloccoInattivita(utente) {
 
   useEffect(() => {
     if (!utente) {
-      scrivi(null);
+      // [palacan-blocco2] NON si cancella il blocco salvato: all'apertura di una scheda nuova (o dopo una ricarica)
+      // l'utente qui e' ancora null per un attimo (il token si legge dopo) e cancellarlo voleva dire riaprire l'app
+      // SENZA password chiudendo la scheda bloccata e aprendone un'altra (trovato il 10/12). Si dimentica solo
+      // all'uscita vera dall'account (dimenticaBlocco, chiamata da performLogout).
       setBloccato(false);
       return undefined;
     }
@@ -94,7 +105,8 @@ export function useBloccoInattivita(utente) {
     setBloccato(false);
   }, [utente]);
 
-  return { bloccato, sblocca };
+  // [palacan-blocco2] gia' al primo disegno con l'utente: nessun istante in cui le chat si vedono prima del blocco
+  return { bloccato: Boolean(utente) && (bloccato || deveEssereBloccato(utente)), sblocca };
 }
 
 /**
@@ -102,7 +114,9 @@ export function useBloccoInattivita(utente) {
  * diretto, NON apiService: li' un 401 (password sbagliata) farebbe scattare il logout automatico dell'app.
  * Lancia un errore con .tipo = 'password' | 'troppi' | 'rete'.
  */
-export async function verificaPassword({ apiUrl, utente, azienda, password }) {
+// [palacan-sessione1] tieniSessione: allo sblocco la sessione nuova si tiene (quella vecchia e' stata chiusa al blocco)
+// e si restituiscono i suoi dati { access_token, refresh_token, ... } invece di true.
+export async function verificaPassword({ apiUrl, utente, azienda, password, tieniSessione = false }) {
   const percorso = azienda ? '/auth/login-enterprise' : '/auth/login-consumer';
   const corpo = azienda ? { company_name: azienda, username: utente, password } : { username: utente, password };
   let risposta;
@@ -125,12 +139,28 @@ export async function verificaPassword({ apiUrl, utente, azienda, password }) {
   let dati = null;
   try { dati = await risposta.json(); } catch (_) { dati = null; }
   const token = dati && dati.access_token;
-  if (token) {
+  if (token && !tieniSessione) {
     try {
       await fetch(`${apiUrl}/auth/logout`, { method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
     } catch (_) {
       /* la sessione di controllo scade comunque da sola */
     }
   }
-  return true;
+  return tieniSessione ? dati : true;
+}
+
+
+/**
+ * [palacan-sessione1] Al blocco la sessione si chiude anche sul server (come un logout), ma SENZA cancellare niente dal
+ * dispositivo: chat, chiavi e cronologia restano; allo sblocco con la password se ne apre una nuova. Fetch diretto, non
+ * apiService (un 401 farebbe partire l'uscita completa dall'app). Mai un'eccezione: senza rete scade comunque da sola.
+ */
+export async function chiudiSessione({ apiUrl, token }) {
+  if (!apiUrl || !token) return false;
+  try {
+    const r = await fetch(`${apiUrl}/auth/logout`, { method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
+    return Boolean(r && r.ok);
+  } catch (_) {
+    return false;
+  }
 }

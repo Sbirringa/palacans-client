@@ -36,13 +36,15 @@ describe('correzioni dopo ZAP', () => {
     expect(app).not.toContain('ROOM_KEY_MAX_MESSAGES = 100');
   });
 
-  it('i testi pubblici dicono 50 messaggi e 24 ore, in ogni lingua', () => {
+  // [palacan-dic30] le pagine non dicono piu' i numeri esatti (restano nel codice e nei documenti tecnici):
+  // il controllo vero e' in tests/chiaviSenzaNumeri.test.js
+  it('i testi pubblici non dicono piu\' i vecchi valori ne\' i numeri esatti, in ogni lingua', () => {
     const t = leggi('src', 'public', 'testiPagine.js');
     for (const vecchio of ['100 messages or 7 days', '100 messaggi o 7 giorni', '100 messages ou 7 jours', '100 mensajes o 7 días', '100 Nachrichten oder 7 Tagen']) {
       expect(t, vecchio).not.toContain(vecchio);
     }
-    for (const nuovo of ['50 messages or 24 hours', '50 messaggi o 24 ore', '50 messages ou 24 heures', '50 mensajes o 24 horas', '50 Nachrichten oder 24 Stunden']) {
-      expect(t, nuovo).toContain(nuovo);
+    for (const tolto of ['50 messages or 24 hours', '50 messaggi o 24 ore', '50 messages ou 24 heures', '50 mensajes o 24 horas', '50 Nachrichten oder 24 Stunden']) {
+      expect(t, tolto).not.toContain(tolto);
     }
   });
 

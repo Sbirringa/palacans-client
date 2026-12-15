@@ -1,5 +1,5 @@
 (* =====================================================================================================================
-   Palacan - modello formale 5: il double ratchet di Olm, prima e dopo un furto dello stato     [palacan-l6]
+   Palacans - modello formale 5: il double ratchet di Olm, prima e dopo un furto dello stato     [palacan-l6]
 
    Cosa modella (vodozemac, sessioni Olm 1:1 tra dispositivi):
      - la radice rk0 nasce dalla 3DH (dimostrata nei modelli 1-3, qui segreta e poi cancellata);

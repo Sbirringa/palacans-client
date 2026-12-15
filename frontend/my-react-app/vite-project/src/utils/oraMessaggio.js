@@ -1,6 +1,6 @@
 // src/utils/oraMessaggio.js
 //
-// Palacan - ora esatta dentro il messaggio cifrato (metadati fase 3.4a).
+// Palacans - ora esatta dentro il messaggio cifrato (metadati fase 3.4a).
 //
 // Il server arrotonda l'orario che conserva (fase 3.4e): l'ora precisa viaggia quindi DENTRO il
 // contenuto cifrato ("ts"), leggibile solo dai partecipanti.

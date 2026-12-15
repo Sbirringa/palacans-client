@@ -1,6 +1,6 @@
 // estensione/controllo.js  [palacan-l1d]
 //
-// Il cuore dell'estensione "Palacan Verifica": funzioni pure, senza chrome.*, provate con vitest
+// Il cuore dell'estensione "Palacans Verifica": funzioni pure, senza chrome.*, provate con vitest
 // (tests/estensioneVerifica.test.js) contro sicurezza/rilascio.mjs e il motore vero.
 //   - verificaRilascio: la STESSA verifica di sicurezza/rilascio.mjs (L1c), scritta per il browser (WebCrypto):
 //     firma ibrida ed25519 + ML-DSA-65 con la chiave di rilascio FISSATA nell'estensione, elenco giusto, numero non
@@ -176,7 +176,7 @@ const TESTI = {
   formato: 'La firma o l\'elenco hanno un formato sconosciuto.',
   elenco_mancante: 'Il sito NON pubblica l\'elenco delle impronte.',
   firma_mancante: 'Il sito NON pubblica la firma dell\'elenco.',
-  chiave_diversa: 'L\'elenco e\' firmato con una chiave che NON e\' quella di rilascio di Palacan.',
+  chiave_diversa: 'L\'elenco e\' firmato con una chiave che NON e\' quella di rilascio di Palacans.',
   elenco_diverso: 'La firma NON corrisponde all\'elenco servito dal sito.',
   versione_vecchia: 'Il sito serve una versione PIU\' VECCHIA di una gia\' vista: possibile ritorno indietro forzato.',
   firma_falsa: 'La firma dell\'elenco NON e\' valida.',

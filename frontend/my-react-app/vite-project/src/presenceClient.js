@@ -22,6 +22,7 @@
  */
 
 import { getWsBaseUrl } from './wsClient';
+import { messaggioDispositivi } from './utils/statoDispositivo';  // [palacan-disp2]
 
 const RECONNECT_BASE_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 30000;
@@ -36,6 +37,46 @@ let heartbeatTimeout = null;
 let currentToken = null;
 let currentCallbacks = {};
 let manuallyClosed = true;
+// [palacan-notifiche2] il server ha rifiutato l'accesso (codice 1008: sessione scaduta, chiusa o revocata). Prima si
+// riprovava all'infinito ogni pochi secondi con lo stesso accesso non valido (decine di righe al minuto nei log del
+// server). Ora: due nuovi tentativi lenti (1 e 5 minuti), poi basta finche' l'app non richiama connectPresence
+// (nuovo accesso o ritorno in primo piano).
+const CHIUSURA_RIFIUTATO = 1008;
+const ATTESE_DOPO_RIFIUTO_MS = [60000, 300000];
+let rifiuti = 0;
+
+// [palacan-notifiche2] identificativo casuale di questo dispositivo (lo stesso del registro dei dispositivi): il server
+// sa quali dispositivi sono collegati e manda la notifica push agli altri. Solo se esiste gia', mai creato qui.
+// [palacan-notifiche5] il server deve sapere se l'app e' davanti all'utente: con lo schermo spento o in un'altra app la
+// notifica deve partire anche se il collegamento risulta ancora aperto (iPhone lo sospende senza chiuderlo).
+function inPrimoPiano() {
+  return typeof document === 'undefined' || document.visibilityState === 'visible';
+}
+
+export function segnalaVisibilita(visibile = inPrimoPiano()) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+  try {
+    ws.send(JSON.stringify({ type: 'visibilita', visibile: Boolean(visibile) }));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  // registrato prima dei gestori dell'app: parte PRIMA che l'app chiuda il canale andando in sottofondo
+  document.addEventListener('visibilitychange', () => { segnalaVisibilita(); });
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { segnalaVisibilita(false); });
+}
+
+function dispositivoCorrente() {
+  try {
+    const id = localStorage.getItem('palacan_device_id');
+    return id && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : null;
+  } catch (_) {
+    return null;
+  }
+}
 
 const clearHeartbeatTimers = () => {
   if (heartbeatInterval) {
@@ -103,13 +144,21 @@ function openSocket(token, callbacks) {
     return;
   }
 
-  ws.onopen = () => {
-    reconnectAttempt = 0;
+  const sock = ws;  // [palacan-l2] QUESTA connessione: i gestori di una connessione vecchia non toccano quella nuova
+  sock.onopen = () => {
+    if (ws !== sock) {  // [palacan-l2] nel frattempo se n'e' aperta un'altra (rientro in primo piano): questa non serve
+      try { sock.close(); } catch (_) { /* gia' chiusa */ }
+      return;
+    }
+    // [palacan-notifiche2] i tentativi si azzerano solo quando il server risponde (accesso accettato), non all'apertura:
+    // un server che accetta e poi chiude subito faceva riprovare ogni secondo
 
     // Fix sicurezza: il token non viaggia piu' nell'URL - va mandato
     // come primo messaggio, il server lo aspetta prima di autenticare.
     try {
-      ws.send(JSON.stringify({ type: 'auth', token }));
+      const dispositivo = dispositivoCorrente();  // [palacan-notifiche2]
+      sock.send(JSON.stringify(dispositivo ? { type: 'auth', token, dispositivo } : { type: 'auth', token }));
+      sock.send(JSON.stringify({ type: 'visibilita', visibile: inPrimoPiano() }));  // [palacan-notifiche5] [palacan-l2] sock
     } catch (e) {
       console.error('❌ Presence auth send fallito:', e);
     }
@@ -127,6 +176,9 @@ function openSocket(token, callbacks) {
       return;
     }
 
+    reconnectAttempt = 0;  // [palacan-notifiche2] il server risponde: accesso accettato
+    rifiuti = 0;
+
     // Il pong resetta solo il timeout dell'heartbeat, non viene mai
     // propagato al chiamante: non è un evento contatto.
     if (data?.type === 'pong') {
@@ -135,6 +187,14 @@ function openSocket(token, callbacks) {
         heartbeatTimeout = null;
       }
       return;
+    }
+
+    // [palacan-disp2] un dispositivo dell'account e' stato revocato: se e' questo ci si scollega, altrimenti si aggiorna
+    // l'elenco "I miei dispositivi". Non va ai gestori dell'app (non e' un messaggio di chat).
+    try {
+      if (messaggioDispositivi(data, dispositivoCorrente())) return;
+    } catch (_) {
+      /* mai bloccante */
     }
 
     // [palacan-m6c] conferma di consegna (ack): con la chat privata anonima arriva qui; va anche al gestore della chat
@@ -152,9 +212,29 @@ function openSocket(token, callbacks) {
     console.error('❌ Presence WS error:', e);
   };
 
-  ws.onclose = () => {
+  sock.onclose = (evento) => {
+    // [palacan-l2] la chiusura (anche in ritardo) di una connessione VECCHIA non azzera quella nuova e non ne apre
+    // un'altra: prima "Presence auth send fallito ... reading 'send'" e una terza connessione per niente
+    if (ws !== sock) return;
     clearHeartbeatTimers();
     ws = null;
+
+    // [palacan-notifiche2] accesso rifiutato dal server: niente raffica di tentativi con lo stesso accesso
+    if (!manuallyClosed && evento && evento.code === CHIUSURA_RIFIUTATO) {
+      const attesa = ATTESE_DOPO_RIFIUTO_MS[rifiuti];
+      rifiuti += 1;
+      if (attesa === undefined || !currentToken) {
+        console.warn('⚠️ Presence: accesso rifiutato dal server, nessun altro tentativo fino al prossimo accesso');
+        return;
+      }
+      console.warn(`⚠️ Presence: accesso rifiutato dal server, nuovo tentativo tra ${Math.round(attesa / 1000)} s`);
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+      reconnectTimeout = setTimeout(() => {
+        reconnectTimeout = null;
+        if (!manuallyClosed && currentToken) openSocket(currentToken, currentCallbacks);
+      }, attesa);
+      return;
+    }
 
     if (!manuallyClosed) {
       console.warn('⚠️ Presence channel disconnesso, riprogrammo riconnessione');
@@ -181,6 +261,7 @@ export function connectPresence(token, callbacks = {}) {
 
   manuallyClosed = false;
   reconnectAttempt = 0;
+  rifiuti = 0;  // [palacan-notifiche2] nuovo accesso o ritorno in primo piano: si riprova da capo
 
   if (reconnectTimeout) {
     clearTimeout(reconnectTimeout);

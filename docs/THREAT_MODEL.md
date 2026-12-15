@@ -1,6 +1,6 @@
-# Palacan threat model
+# Palacans threat model
 
-This document lists what Palacan protects, against whom, how, and where the protection stops. It describes the
+This document lists what Palacans protects, against whom, how, and where the protection stops. It describes the
 system as it is today. How the cryptography works is in [`PROTOCOL.md`](PROTOCOL.md); what runs where and what the
 server stores is in [`ARCHITECTURE.md`](ARCHITECTURE.md); the formal proofs and the register of guarantees, with the
 commit and the test for each one, are in [`formale/README.md`](../formale/README.md).
@@ -34,30 +34,33 @@ If you find that any statement here is wrong, please tell us: see [`SECURITY.md`
 
 ## 3. Guarantees
 
-| Attacker | What Palacan guarantees | How |
+| Attacker | What Palacans guarantees | How |
 |---|---|---|
 | Network attacker | Cannot read or change content, cannot impersonate | TLS, then end-to-end encryption and signatures inside it ([`PROTOCOL.md`](PROTOCOL.md), sections 1–6) |
 | Malicious server | Cannot read content, group names, group state or room keys | Everything is encrypted on the device; the server never has the keys |
 | Malicious server | Cannot replace a person's keys without it being visible | Principal key that signs every device, identity-change warnings, safety numbers and QR codes; sending is blocked towards a verified contact with an unknown key ([`PROTOCOL.md`](PROTOCOL.md), sections 2.2 and 9) |
+| Malicious server | Cannot add a device to a person, or bring a revoked one back, and have it trusted | Device list signed by the principal key; messages, group states and room keys accepted only from signed devices ([`PROTOCOL.md`](PROTOCOL.md), section 2.2) |
+| Malicious server | Cannot take a private group back to an older state, fork it or change its creator | Group states signed, with a version that only grows; each device keeps the last valid state (section 7.2) |
+| Malicious server | Cannot replay a room key or move it to another chat | Checks on receipt: a key is valid only in its chat and is accepted once (section 5) |
 | Malicious server | Cannot remove the post-quantum protection | The post-quantum envelope is mandatory; a room key without it is refused, also at first contact (section 5) |
 | Malicious server | Cannot keep serving an old, possibly stolen prekey for ever | Prekeys carry a signed creation date and are refused after 21 days (section 4) |
 | Malicious server | Cannot put itself in the middle of a call | Call signalling, including the DTLS fingerprints, is encrypted and authenticated with the chat key (section 8) |
 | Malicious server | Is not told who is in contact or in a chat with whom (personal accounts) | Contacts, requests and blocks only on the device; private chats opened with a token derived from a secret only members know; sealed boxes delivered anonymously (section 7) |
-| Malicious server | Cannot serve modified website code without detection, **for users of the Palacan Verifica extension** | Reproducible build, fingerprint list signed with the hybrid release key, checked by the extension at every page load ([`VERIFICATION.md`](VERIFICATION.md)) |
+| Malicious server | Cannot serve modified website code without detection, **for users of the Palacans Verifica extension** | Reproducible build, fingerprint list signed with the hybrid release key, checked by the extension at every page load ([`VERIFICATION.md`](VERIFICATION.md)) |
 | Future quantum attacker | Recorded room keys, sealed boxes and invitations stay secret | Hybrid X25519 + ML-KEM-768 envelopes, hybrid Ed25519 + ML-DSA-65 signatures; proven in ProVerif (models 1–3) |
 | Thief of a device's state | Earlier messages stay secret; security returns after key rotation | Forward secrecy of Olm and Megolm, Megolm rotation every 50 messages or 24 hours, post-quantum prekey renewal every 7 days; proven in ProVerif (models 4–6) |
 | Reader of the browser's files | Cannot read keys or the local history | Everything is encrypted with a non-extractable device key (section 11) |
 | Other users | Cannot read or join a chat without being invited; cannot write in someone else's name | Room keys go only to the signed devices of members; every Megolm message is signed by its sender's session |
 | Company admin | Cannot read employees' messages | Company chats are end-to-end encrypted like all others. An admin who resets a password and signs in gets a new, unsigned device, which receives no room keys; replacing the employee's identity shows an identity-change warning to every contact |
 
-## 4. What Palacan does not protect against
+## 4. What Palacans does not protect against
 
-These limits are known and declared. Some are common to every messenger; others are specific to Palacan today.
+These limits are known and declared. Some are common to every messenger; others are specific to Palacans today.
 
 - **Trust on first use.** Keys are trusted the first time they are seen. A server that substitutes keys at the very
   first contact is detected only when the two people compare the safety number or scan the QR code. An attacker who
   already has a quantum computer at that first contact is not covered, as with every hybrid protocol today.
-- **The website is delivered by the server.** Users without the Palacan Verifica extension cannot check the code
+- **The website is delivered by the server.** Users without the Palacans Verifica extension cannot check the code
   before it runs; a change targeted at one person can only be detected afterwards. The extension itself has limits,
   listed in [`formale/README.md`](../formale/README.md). An installable app signed with the release key is planned.
 - **The release key** is held by one person, encrypted with a passphrase. Whoever obtained both the key file and the
@@ -73,6 +76,9 @@ These limits are known and declared. Some are common to every messenger; others 
   each other's public keys, when accounts and devices are connected and from which IP address (not stored, but seen
   while delivering), the number and size of messages in a chat, and that a call happens in a chat. The hosting provider and the TURN relay see IP addresses. See
   [`ARCHITECTURE.md`](ARCHITECTURE.md), section 3.4.
+- **Push notifications, if turned on.** The browser's push service (Apple, Google, Mozilla or Microsoft) sees when a
+  wake-up arrives for a browser, not what it is for: every wake-up looks the same and carries no content.
+- **Revoking a device does not change the principal key** automatically ([`PROTOCOL.md`](PROTOCOL.md), section 13).
 - **Company workspaces declare their organisation.** The server knows employees, departments and their members,
   company contacts and roles. The sender of a company message is stored sealed to the company's key, so the company
   admin can see who sent each message (never its content). The admin also chooses the temporary password of a new
@@ -85,7 +91,7 @@ These limits are known and declared. Some are common to every messenger; others 
 
 ## 5. Assumptions
 
-Palacan's guarantees rely on:
+Palacans' guarantees rely on:
 
 - the user's browser and operating system working correctly, including the Web Crypto API and its random numbers;
 - the cryptographic implementations: vodozemac (audited), libcrux ML-KEM and ML-DSA (formally verified by their
@@ -100,7 +106,7 @@ Palacan's guarantees rely on:
 lattices, the family of problems behind ML-KEM and ML-DSA. According to the papers and the first public analyses, the
 main result is a quantum algorithm that is asymptotically faster on some of these problems but, at the key sizes used
 in practice, far slower than the attacks already known; a signature scheme that was not standardised (HAWK, not used by
-Palacan) was broken. This does not change Palacan's guarantees today: messages are protected only by symmetric
+Palacans) was broken. This does not change Palacans' guarantees today: messages are protected only by symmetric
 cryptography, every post-quantum protection is hybrid (recorded keys stay secret as long as X25519 **or** ML-KEM-768
 holds; a signature is valid only if Ed25519 **and** ML-DSA-65 both verify), and the parameter sets are ML-KEM-768 and
 ML-DSA-65, not the smallest ones. Envelopes and signatures carry a version, so another post-quantum algorithm (for

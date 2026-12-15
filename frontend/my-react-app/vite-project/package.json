@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
+    "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "e2e": "playwright test",
     "e2e:report": "playwright show-report"
@@ -23,7 +23,6 @@
     "@react-three/fiber": "^8.18.0",
     "@use-gesture/react": "^10.3.1",
     "clsx": "^2.1.1",
-    "cors": "^2.8.5",
     "emoji-picker-react": "^4.19.1",
     "framer-motion": "^12.42.2",
     "gsap": "^3.15.0",
@@ -36,13 +35,13 @@
     "qrcode-generator": "2.0.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-google-recaptcha": "^3.1.0",
     "react-i18next": "^17.0.11",
     "react-router-dom": "^7.18.7",
     "tailwind-merge": "^3.4.0",
     "three": "^0.186.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/typography": "^0.5.20",
     "@testing-library/jest-dom": "^7.0.1",
@@ -51,10 +50,11 @@
     "@types/react-dom": "^18.2.22",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.4.18",
-    "eslint": "^8.57.0",
-    "eslint-plugin-react": "^7.34.1",
-    "eslint-plugin-react-hooks": "^4.6.0",
-    "eslint-plugin-react-refresh": "^0.4.6",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.26",
+    "globals": "^17.15.0",
     "jsdom": "^29.1.1",
     "postcss": "^8.4.35",
     "tailwindcss": "^3.4.17",
@@ -62,5 +62,13 @@
     "vite-plugin-top-level-await": "^1.6.0",
     "vite-plugin-wasm": "^3.5.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "^6.1.5"
+    },
+    "vite-plugin-top-level-await": {
+      "uuid": "^11.1.1"
+    }
   }
 }

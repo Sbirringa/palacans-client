@@ -6,7 +6,7 @@ import '@fontsource-variable/geist-mono';
 import { useTesti, LINGUE, linguaAttiva } from './testiHome';
 
 // ============================================================
-// PALACAN — "Da ogni punto di vista"
+// PALACANS — "Da ogni punto di vista"
 //
 // Idea: il messaggio attraversa il mondo alla luce del sole, sparso
 // in migliaia di frammenti. Solo da un punto preciso — quello di chi
@@ -78,7 +78,7 @@ export function Wordmark({ size = 16, color = BRAND.luce, className, style }) {
   return (
     <span
       className={className}
-      aria-label="PALACAN"
+      aria-label="PALACANS"
       style={{
         fontFamily: FONT,
         fontWeight: 500,
@@ -91,7 +91,7 @@ export function Wordmark({ size = 16, color = BRAND.luce, className, style }) {
         ...style,
       }}
     >
-      PALACAN
+      PALACANS
     </span>
   );
 }
@@ -256,8 +256,9 @@ export function FragmentCluster({ seme = 'pacchetto', larghezza = 84, altezza = 
 // FRAGMENT HERO — l'ingresso cinematografico del marchio.
 // La camera parte dentro una nuvola di frammenti, si allontana
 // ruotando e si aggancia all'unico punto di vista da cui i
-// frammenti formano PALACAN. Poi l'utente puo' uscire dal punto di
-// vista muovendo il puntatore: il nome si scompone e si ricompone.
+// frammenti formano PALACANS. [palacan-dic20] Dopo l'ingresso il nome
+// resta FERMO, ovunque sia il puntatore: passandoci sopra (o toccandolo
+// sul telefono) si accendono solo le lettere vicine.
 // ============================================================
 const FOCALE = 1000;
 const DURATA_INTRO = 4.4;
@@ -334,7 +335,7 @@ export function FragmentHero({ titolo, sottotitolo, suggerimento, etichettaRived
       x.fillStyle = '#fff';
       x.textBaseline = 'middle';
       x.font = `500 220px ${FONT}`;
-      const parola = 'PALACAN';
+      const parola = 'PALACANS';
       const track = 0.2 * 220;
       const larg = parola.split('').map((ch) => x.measureText(ch).width);
       const tot = larg.reduce((a, b) => a + b, 0) + track * (parola.length - 1);
@@ -776,25 +777,20 @@ export function FragmentHero({ titolo, sottotitolo, suggerimento, etichettaRived
       ctx.globalCompositeOperation = 'source-over';
     }
 
+    // [palacan-dic20] il puntatore NON muove piu' la camera: il nome resta composto e fermo.
+    // Serve solo a sapere dove accendere le lettere (vedi "vicino" nel disegno del nome vivo).
     const onMove = (e) => {
       const r = sezione.getBoundingClientRect();
       st.mx = e.clientX - r.left;
       st.my = e.clientY - r.top;
-      if (!st.mostrato) return;
-      const z = st.zona;
-      if (z) {
-        // dentro la zona del nome: si resta nel punto di vista giusto (nome composto, vivo)
-        // fuori dalla zona: inclinazione proporzionale alla distanza dal bordo dello schermo,
-        // con gli stessi massimi di sempre (yaw 0.75, pitch 0.4)
-        const dx = st.mx < z.x0 ? (st.mx - z.x0) / Math.max(1, z.x0) : st.mx > z.x1 ? (st.mx - z.x1) / Math.max(1, z.W - z.x1) : 0;
-        const dy = st.my < z.y0 ? (st.my - z.y0) / Math.max(1, z.y0) : st.my > z.y1 ? (st.my - z.y1) / Math.max(1, z.H - z.y1) : 0;
-        st.yawT = clamp(dx, -1, 1) * 0.75;
-        st.pitchT = clamp(dy, -1, 1) * 0.4;
-      } else {
-        st.yawT = ((e.clientX - r.left) / r.width - 0.5) * 1.5;
-        st.pitchT = ((e.clientY - r.top) / r.height - 0.5) * 0.8;
-      }
-      st.ultimo = performance.now() / 1000;
+    };
+    // sul telefono non c'e' il passaggio sopra: un tocco accende le lettere per un attimo
+    let spegni;
+    const onDown = (e) => {
+      if (e.pointerType === 'mouse') return;
+      onMove(e);
+      clearTimeout(spegni);
+      spegni = setTimeout(() => { st.mx = undefined; st.my = undefined; }, 1400);
     };
     const onLeave = () => {
       st.yawT = 0;
@@ -803,6 +799,7 @@ export function FragmentHero({ titolo, sottotitolo, suggerimento, etichettaRived
       st.my = undefined;
     };
     sezione.addEventListener('pointermove', onMove);
+    sezione.addEventListener('pointerdown', onDown);
     sezione.addEventListener('pointerleave', onLeave);
 
     const io = new IntersectionObserver(([v]) => {
@@ -854,7 +851,9 @@ export function FragmentHero({ titolo, sottotitolo, suggerimento, etichettaRived
       cancelAnimationFrame(st.raf);
       io.disconnect();
       sezione.removeEventListener('pointermove', onMove);
+      sezione.removeEventListener('pointerdown', onDown);
       sezione.removeEventListener('pointerleave', onLeave);
+      clearTimeout(spegni);
       window.removeEventListener('resize', onResize);
       clearTimeout(timer);
     };
@@ -870,9 +869,9 @@ export function FragmentHero({ titolo, sottotitolo, suggerimento, etichettaRived
     <section
       ref={sezioneRef}
       className="relative overflow-hidden"
-      style={{ height: '100svh', minHeight: 620, background: 'transparent', touchAction: 'pan-y' }}
+      style={{ height: '100svh', minHeight: 780, background: 'transparent', touchAction: 'pan-y' }}
     >
-      <h1 className="sr-only">PALACAN — {titolo}</h1>
+      <h1 className="sr-only">PALACANS — {titolo}</h1>
       <canvas ref={telaRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }} />
       {/* vignettatura e grana sono disegnate dentro il canvas (vedi preparaSfondo): come CSS
           sovrapposto al canvas animato costringevano a ricomporre lo schermo a ogni fotogramma */}
@@ -880,17 +879,28 @@ export function FragmentHero({ titolo, sottotitolo, suggerimento, etichettaRived
         <motion.p {...comparsa(0.25)} className="m-0 text-[22px] sm:text-[30px]" style={{ fontFamily: FONT, fontWeight: 300, color: BRAND.luce, letterSpacing: '-0.01em' }}>
           {titolo}
         </motion.p>
-        <motion.p {...comparsa(0.45)} className="mt-4 max-w-[36rem] text-[15px] sm:text-[17px]" style={{ fontFamily: FONT, fontWeight: 300, color: BRAND.nebbia, lineHeight: 1.6, textWrap: 'balance' }}>
+        <motion.p {...comparsa(0.45)} className="mt-3 max-w-[36rem] text-[14.5px] sm:mt-4 sm:text-[17px]" style={{ fontFamily: FONT, fontWeight: 300, color: BRAND.nebbia, lineHeight: 1.6, textWrap: 'balance' }}>
           {sottotitolo}
         </motion.p>
-        <motion.div {...comparsa(0.7)} className="pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-3">
+        <motion.div {...comparsa(0.7)} className="pointer-events-auto mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:mt-8 sm:gap-3">
           {children}
+        </motion.div>
+        {/* [palacan-dic29] sul telefono il suggerimento e "rivedi" stanno SOTTO i pulsanti, nel flusso, su una riga: fissati
+            in basso finivano sopra "See how it works". Dal tablet in su restano in basso, come prima. */}
+        <motion.div {...comparsa(1.1)} className="pointer-events-auto mt-4 flex flex-wrap items-center justify-center gap-x-1 sm:hidden">
+          <p className="m-0 text-[10.5px]" style={{ fontFamily: FONT, color: BRAND.nebbia, letterSpacing: '0.14em', textTransform: 'uppercase' }}>{suggerimento}</p>
+          {!reduce && (
+            <button type="button" onClick={() => motore.current?.rivedi()} className="rounded-full px-3 py-2 text-[10.5px] outline-none focus-visible:ring-1"
+              style={{ fontFamily: FONT, color: BRAND.nebbia, letterSpacing: '0.14em', textTransform: 'uppercase', '--tw-ring-color': BRAND.luce }}>
+              {etichettaRivedi}
+            </button>
+          )}
         </motion.div>
       </div>
 
       <motion.p
         {...comparsa(1.1)}
-        className="pointer-events-none absolute bottom-16 left-0 right-0 m-0 text-center text-[11px] sm:bottom-8"
+        className="pointer-events-none absolute bottom-8 left-0 right-0 m-0 hidden text-center text-[11px] sm:block"
         style={{ fontFamily: FONT, color: BRAND.nebbia, letterSpacing: '0.16em', textTransform: 'uppercase' }}
       >
         {suggerimento}
@@ -900,7 +910,7 @@ export function FragmentHero({ titolo, sottotitolo, suggerimento, etichettaRived
           {...comparsa(1.1)}
           type="button"
           onClick={() => motore.current?.rivedi()}
-          className="absolute bottom-6 right-6 rounded-full px-3 py-2 text-[11px] outline-none focus-visible:ring-1"
+          className="absolute bottom-6 right-6 hidden rounded-full px-3 py-2 text-[11px] outline-none focus-visible:ring-1 sm:block"
           style={{ fontFamily: FONT, color: BRAND.nebbia, letterSpacing: '0.14em', textTransform: 'uppercase', '--tw-ring-color': BRAND.luce }}
         >
           {etichettaRivedi}
@@ -1140,7 +1150,7 @@ export function CursorePremium() {
 }
 
 // ============================================================
-// SFONDO PALACAN — l'ambiente fisso dietro tutto il sito: nebbie,
+// SFONDO PALACANS — l'ambiente fisso dietro tutto il sito: nebbie,
 // campo profondo di frammenti, oceano di frammenti che ondeggia,
 // vignettatura e grana. Un solo canvas, fermo, sotto il contenuto.
 //  - nella home segue l'ingresso: stessa camera, stesso orizzonte,

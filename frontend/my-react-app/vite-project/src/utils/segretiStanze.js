@@ -1,6 +1,6 @@
 // src/utils/segretiStanze.js
 //
-// Palacan - METADATI A4.1b: segreto di stanza (la "stanza a chiave") sul dispositivo.
+// Palacans - METADATI A4.1b: segreto di stanza (la "stanza a chiave") sul dispositivo.
 //
 // Ogni chat privata ha un segreto di 32 byte che conoscono solo i membri: viaggia cifrato dentro le chiavi di
 // stanza (come il nome dell'A3.1) ed e' conservato cifrato nella cronologia del dispositivo. Dal segreto l'app
@@ -218,14 +218,22 @@ export function segretoDaRinnovare(roomId) {
 // [palacan-m6a4] Qualcuno e' uscito o e' stato tolto: segreto nuovo. Il server lo accetta solo con il gettone del
 // segreto attuale (vince il primo che ci prova); da li' il segreto nuovo parte con la prossima chiave di stanza, solo a
 // chi resta. Restituisce true se il cambio e' riuscito. Mai un'eccezione.
-export async function ruotaSegretoStanza(roomId, { cambia = apiService.cambiaVerificatore } = {}) {
+export async function ruotaSegretoStanza(roomId, { cambia = apiService.cambiaVerificatore, conStato = null } = {}) {  // [palacan-grp1] conStato(segretoNuovo)
   const id = String(roomId || '').trim();
   const vecchio = segretoConfermato(id);
   if (!id || !vecchio || typeof cambia !== 'function') return false;
   try {
     const nuovo = nuovoSegretoStanza();
     const verificatore = await verificatoreDa(nuovo);
-    await cambia(id, await gettoneDa(vecchio), verificatore);
+    // [palacan-grp1] lo stato del gruppo, cifrato con il segreto NUOVO, va al server insieme al verificatore: se non e' pronto
+    // il segreto non cambia (un segreto nuovo senza stato renderebbe il gruppo illeggibile a tutti)
+    let conIlNuovo = null;
+    if (typeof conStato === 'function') {
+      const pronto = await conStato(nuovo);
+      if (!pronto || !pronto.stato || !Number.isInteger(pronto.versione_attesa)) return false;
+      conIlNuovo = { stato: pronto.stato, versione_attesa: pronto.versione_attesa };
+    }
+    await cambia(id, await gettoneDa(vecchio), verificatore, ...(conIlNuovo ? [conIlNuovo] : []));
     if (segretoConfermato(id) !== vecchio) return false;
     segreti.set(id, { segreto: nuovo, confermato: true, daCondividere: true });
     stanze.set(id, { ...(stanze.get(id) || { privata: true }), verificatore });
@@ -325,4 +333,12 @@ export async function apriChi(roomId, chi) {
   } catch (_) {
     return null;
   }
+}
+
+// [palacan-ripr1] Solo per la diagnostica e per decidere se provare a confermare: 'confermato', 'da_confermare' o
+// 'assente'. Mai il segreto.
+export function statoSegreto(roomId) {
+  const voce = segreti.get(String(roomId || '').trim());
+  if (!voce) return 'assente';
+  return voce.confermato ? 'confermato' : 'da_confermare';
 }

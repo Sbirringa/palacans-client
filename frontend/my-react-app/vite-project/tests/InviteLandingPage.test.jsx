@@ -1,6 +1,6 @@
 // tests/InviteLandingPage.test.jsx
 //
-// Pagina d'invito di Palacan. Stessa logica di sempre (verificata sul file vero): il token viene da useParams()
+// Pagina d'invito di Palacans. Stessa logica di sempre (verificata sul file vero): il token viene da useParams()
 // (react-router), non da una prop; 4 stati: loading/valid/invalid/redeeming, ogni fallimento diventa "invalid".
 // Testi nelle cinque lingue (testiInvito.js): qui si verificano quelli inglesi, la lingua predefinita.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -43,7 +43,7 @@ describe('InviteLandingPage — caricamento iniziale (utente NON autenticato)', 
     render(<InviteLandingPage isAuthenticated={false} />);
 
     await waitFor(() => {
-      expect(screen.getByText('mario invited you to Palacan')).toBeInTheDocument();
+      expect(screen.getByText('mario invited you to Palacans')).toBeInTheDocument();
     });
     expect(apiService.setPendingInviteToken).toHaveBeenCalledWith('TOKEN123');
   });
@@ -53,7 +53,7 @@ describe('InviteLandingPage — caricamento iniziale (utente NON autenticato)', 
     render(<InviteLandingPage isAuthenticated={false} />);
 
     await waitFor(() => {
-      expect(screen.getByText("You've been invited to Palacan")).toBeInTheDocument();
+      expect(screen.getByText("You've been invited to Palacans")).toBeInTheDocument();
     });
   });
 
@@ -81,7 +81,7 @@ describe('InviteLandingPage — caricamento iniziale (utente NON autenticato)', 
   it('senza nome nel link non mostra nessuna conversazione', async () => {
     apiService.getInviteLinkInfo.mockResolvedValue({ inviter_username: 'mario', room_name: 'Dal server' });
     render(<InviteLandingPage isAuthenticated={false} />);
-    await waitFor(() => { expect(screen.getByText('mario invited you to Palacan')).toBeInTheDocument(); });
+    await waitFor(() => { expect(screen.getByText('mario invited you to Palacans')).toBeInTheDocument(); });
     expect(screen.queryByText(/Conversation:/)).toBeNull();
   });
 
@@ -97,7 +97,7 @@ describe('InviteLandingPage — caricamento iniziale (utente NON autenticato)', 
   it('senza requires_password l\'avviso password non c\'e\'', async () => {
     apiService.getInviteLinkInfo.mockResolvedValue({ inviter_username: 'mario' });
     render(<InviteLandingPage isAuthenticated={false} />);
-    await waitFor(() => { expect(screen.getByText('mario invited you to Palacan')).toBeInTheDocument(); });
+    await waitFor(() => { expect(screen.getByText('mario invited you to Palacans')).toBeInTheDocument(); });
     expect(screen.queryByText(/You'll also need a password/)).toBeNull();
   });
 
@@ -120,11 +120,11 @@ describe('InviteLandingPage — caricamento iniziale (utente NON autenticato)', 
     });
   });
 
-  it('il marchio e\' Palacan: PALACAN nella pagina, mai CipherTalk', async () => {
+  it('il marchio e\' Palacans: PALACANS nella pagina, mai CipherTalk', async () => {
     apiService.getInviteLinkInfo.mockResolvedValue({ inviter_username: 'mario' });
     const { container } = render(<InviteLandingPage isAuthenticated={false} />);
-    await waitFor(() => { expect(screen.getByText('mario invited you to Palacan')).toBeInTheDocument(); });
-    expect(container.textContent).toContain('PALACAN');
+    await waitFor(() => { expect(screen.getByText('mario invited you to Palacans')).toBeInTheDocument(); });
+    expect(container.textContent).toContain('PALACANS');
     expect(container.textContent).not.toMatch(/ciphertalk/i);
   });
 });
@@ -178,5 +178,26 @@ describe('InviteLandingPage — utente GIA\' autenticato: ingresso automatico', 
       expect(screen.getByText('This invite is no longer available')).toBeInTheDocument();
     });
     expect(screen.queryByText('Sending your contact request…')).toBeNull();
+  });
+});
+
+// [palacan-vitest2] Il fallimento arriva DOPO il passaggio a 'redeeming' (come una rete vera): prima la pagina
+// restava bloccata su "Sending your contact request…" perche' l'errore veniva ignorato.
+describe('InviteLandingPage — errore che arriva dopo il passaggio a "redeeming"', () => {
+  it('mostra l\'errore e chiama onRedeemNow una volta sola', async () => {
+    apiService.getInviteLinkInfo.mockResolvedValue({ inviter_username: 'mario' });
+    const onRedeemNow = vi.fn(
+      () => new Promise((_, rifiuta) => setTimeout(() => rifiuta(new Error('Stanza piena')), 30))
+    );
+
+    render(<InviteLandingPage isAuthenticated={true} onRedeemNow={onRedeemNow} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Sending your contact request…')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByText('This invite is no longer available')).toBeInTheDocument();
+    });
+    expect(onRedeemNow).toHaveBeenCalledTimes(1);
   });
 });

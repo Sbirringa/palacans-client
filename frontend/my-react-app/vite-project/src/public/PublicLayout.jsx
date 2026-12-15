@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import BarraNav, { vociNav } from '../components/BarraNav';  // [palacan-dic25] barra delle voci a scorrimento
 import { BRAND, SPETTRO, FONT, FONT_IMPORT, Wordmark, PalacanIcon, LanguageSwitcher, SfondoPalacan } from '../components/palacanBrand';
 import { useTesti } from '../components/testiHome';
 
 // ============================================================
 // PUBLIC LAYOUT — cornice delle pagine pubbliche, nell'identita'
-// PALACAN "Da ogni punto di vista": Abisso, Luce, spettro, Geist.
+// PALACANS "Da ogni punto di vista": Abisso, Luce, spettro, Geist.
 // Export e props invariati: default PublicLayout({ children,
 // eyebrow, headerAction }), IconList, SectionDivider, FeatureSection.
 // Navigazione in 5 lingue (inglese di default).
@@ -20,12 +20,12 @@ function useNav() {
   return {
     t,
     principale: [
+      { label: t.nav.about, href: '/chi-siamo' },  // [palacan-dic25] per prima
       { label: t.nav.security, href: '/sicurezza' },
       { label: t.nav.technology, href: '/tecnologia' },
       { label: t.nav.openSource, href: '/open-source' },
       { label: t.nav.documents, href: '/documenti' },  // [palacan-v4b]
       { label: t.nav.ecosystem, href: '/ecosistema' },
-      { label: t.nav.about, href: '/chi-siamo' },
       { label: t.nav.faq, href: '/faq' },
     ],
     legale: [
@@ -145,92 +145,28 @@ export function FeatureSection({ icon, title, children, accent, noTopBorder = fa
 }
 
 // ------------------------------------------------------------ header
-function NavCapsula({ voci }) {
-  const [sopra, setSopra] = useState(null);
-  return (
-    <nav aria-label="Main" className="hidden lg:block">
-      <ul className="flex items-center rounded-full p-1" onMouseLeave={() => setSopra(null)} style={{ background: 'rgba(243,241,236,0.03)', boxShadow: `inset 0 0 0 1px ${C.bordo}` }}>
-        {voci.map((v) => (
-          <li key={v.href} className="relative" onMouseEnter={() => setSopra(v.href)}>
-            <NavLink to={v.href} onFocus={() => setSopra(v.href)} className="pl-focus relative block rounded-full px-4 py-2 text-[13.5px]" style={{ fontFamily: FONT }}>
-              {({ isActive }) => (
-                <>
-                  {(sopra === v.href || (sopra === null && isActive)) && (
-                    <motion.span
-                      layoutId="pl-nav"
-                      className="absolute inset-0 rounded-full"
-                      style={{ background: isActive ? 'rgba(243,241,236,0.1)' : 'rgba(243,241,236,0.07)' }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                    />
-                  )}
-                  <span className="relative" style={{ color: isActive || sopra === v.href ? C.testo : C.tenue, transition: 'color .2s' }}>{v.label}</span>
-                  {isActive && <span aria-hidden="true" className="absolute bottom-[4px] left-1/2 h-px w-4 -translate-x-1/2" style={{ background: SPETTRO }} />}
-                </>
-              )}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
+// [palacan-dic25] tutte le voci sempre visibili in una barra che scorre di lato (BarraNav), su computer e telefono:
+// niente piu' menu da aprire. Sul computer largo la barra sta in mezzo; sul telefono va su una seconda riga.
 function Header() {
-  const { t, principale, legale } = useNav();
-  const [menu, setMenu] = useState(false);
-  const location = useLocation();
-  useEffect(() => setMenu(false), [location.pathname]);
+  const { t } = useNav();
 
   return (
     <header className="sticky top-0 z-[500]" style={{ background: 'rgba(5,6,11,0.72)', backdropFilter: 'blur(20px) saturate(140%)', WebkitBackdropFilter: 'blur(20px) saturate(140%)', borderBottom: `1px solid ${C.bordo}` }}>
-      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-5 py-3.5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
-        <Link to="/" aria-label={`PALACAN — ${t.nav.home}`} className="pl-focus justify-self-start rounded">
-          <Wordmark size={14} />
+      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2.5 px-4 sm:gap-x-4 py-3 sm:px-8 xl:grid-cols-[auto_1fr_auto] xl:py-3.5">
+        <Link to="/" aria-label={`PALACANS — ${t.nav.home}`} className="pl-focus col-start-1 row-start-1 justify-self-start rounded">
+          <span className="hidden min-[380px]:inline"><Wordmark size={14} /></span>
+          <span className="min-[380px]:hidden"><PalacanIcon size={28} sfondo={false} title="Palacans" /></span>
         </Link>
-        <NavCapsula voci={principale} />
-        <div className="flex items-center gap-2 justify-self-end">
+        <div className="col-span-2 row-start-2 flex min-w-0 justify-center xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:justify-self-center">
+          <BarraNav voci={vociNav(t)} idEvidenza="pl-nav" />
+        </div>
+        <div className="col-start-2 row-start-1 flex items-center gap-2 justify-self-end xl:col-start-3">
           <LanguageSwitcher />
-          <Link to="/" className="pl-focus hidden whitespace-nowrap rounded-full px-4 py-2 text-[13.5px] font-medium sm:inline-flex" style={{ fontFamily: FONT, background: C.testo, color: BRAND.abisso }}>
+          <Link to="/" className="pl-focus inline-flex whitespace-nowrap rounded-full px-4 py-2 text-[13.5px] font-medium" style={{ fontFamily: FONT, background: C.testo, color: BRAND.abisso }}>
             {t.nav.getStarted}
           </Link>
-          <button
-            type="button"
-            onClick={() => setMenu((m) => !m)}
-            aria-expanded={menu}
-            aria-controls="pl-menu-mobile"
-            aria-label={menu ? t.nav.menuClose : t.nav.menuOpen}
-            className="pl-focus rounded-full p-2 lg:hidden"
-            style={{ color: C.testo }}
-          >
-            {menu ? <X size={20} strokeWidth={1.6} /> : <Menu size={20} strokeWidth={1.6} />}
-          </button>
         </div>
       </div>
-
-      <AnimatePresence>
-        {menu && (
-          <motion.nav
-            id="pl-menu-mobile"
-            aria-label="Menu"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.4, ease: [0.87, 0, 0.13, 1] }}
-            className="overflow-hidden lg:hidden"
-            style={{ borderTop: `1px solid ${C.bordo}` }}
-          >
-            <ul className="px-6 pb-6 pt-2">
-              {[{ label: t.nav.home, href: '/' }, ...principale, ...legale].map((v) => (
-                <li key={v.href} style={{ borderBottom: `1px solid ${C.bordo}` }}>
-                  <NavLink to={v.href} end className="block py-3.5 text-xl" style={({ isActive }) => ({ fontFamily: FONT, fontWeight: 300, color: isActive ? BRAND.ghiaccio : C.testo, letterSpacing: '-0.01em' })}>
-                    {v.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </motion.nav>
-        )}
-      </AnimatePresence>
     </header>
   );
 }
@@ -300,7 +236,7 @@ export default function PublicLayout({ children, eyebrow, headerAction, ampia = 
             ))}
           </nav>
         </div>
-        <p className="mx-auto mt-12 max-w-7xl text-sm" style={{ color: C.tenue }}>© {new Date().getFullYear()} Palacan</p>
+        <p className="mx-auto mt-12 max-w-7xl text-sm" style={{ color: C.tenue }}>© {new Date().getFullYear()} Palacans</p>
       </footer>
     </div>
   );

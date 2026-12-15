@@ -1,7 +1,7 @@
 /* global chrome */
 // estensione/pagina.js  [palacan-l1d]
 //
-// Gira solo sulle pagine di Palacan, dall'inizio del caricamento (document_start), in un mondo separato da quello
+// Gira solo sulle pagine di Palacans, dall'inizio del caricamento (document_start), in un mondo separato da quello
 // della pagina (il codice del sito non lo puo' toccare). Annota OGNI file che la pagina carica dal sito (anche quelli
 // caricati dopo, mentre usi l'app), ne calcola l'impronta SHA-256 e la manda alla parte di sfondo, che la confronta
 // con l'elenco firmato. I file si riscaricano dalla cache del browser ("force-cache"), cioe' gli stessi byte che ha
@@ -101,7 +101,7 @@
     }, 500);
   }, { once: true });
 
-  // il popup chiede "questa scheda e' Palacan?"
+  // il popup chiede "questa scheda e' Palacans?"
   chrome.runtime.onMessage.addListener((m, _mittente, rispondi) => {
     if (m && m.tipo === 'ci_sei') {
       rispondi({ url: location.href });

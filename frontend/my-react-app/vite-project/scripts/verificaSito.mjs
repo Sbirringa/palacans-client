@@ -27,7 +27,7 @@ const argomento = (nome, riserva) => {
   const i = process.argv.indexOf(nome);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : riserva;
 };
-const SITO = argomento('--sito', 'https://my-chat-frontend-app-vittorio.fly.dev').replace(/\/+$/, '');
+const SITO = argomento('--sito', 'https://palacans.com').replace(/\/+$/, '');  // [palacan-dic27]
 const CONFRONTA = argomento('--confronta', null);
 const ULTIMO_NUMERO = Number(argomento('--ultimo-numero', '0')) || 0;
 

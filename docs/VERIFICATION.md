@@ -1,18 +1,18 @@
-# Verifying Palacan
+# Verifying Palacans
 
-You do not have to trust us. This document explains how to check, yourself, that the Palacan website runs exactly
+You do not have to trust us. This document explains how to check, yourself, that the Palacans website runs exactly
 the code of this repository, and how to rerun the proofs and tests of the cryptography.
 
 ## 1. The website is exactly this code
 
 The build of the web app is **reproducible**: the same commit always produces the same files, byte for byte. The
 build writes the SHA-256 fingerprint of every file in `dist/palacan-impronte.json`, and that list is **signed** with
-the Palacan release key, a hybrid Ed25519 + ML-DSA-65 key.
+the Palacans release key, a hybrid Ed25519 + ML-DSA-65 key.
 
 ### With the browser extension (every time you open the site)
 
-Install **Palacan Verifica** from `frontend/my-react-app/vite-project/estensione/` (instructions in `LEGGIMI.txt`
-in that folder; Chrome, Edge and Brave). Each time you open Palacan it checks:
+Install **Palacans Verifica** from `frontend/my-react-app/vite-project/estensione/` (instructions in `LEGGIMI.txt`
+in that folder; Chrome, Edge and Brave). Each time you open Palacans it checks:
 
 - the signature of the fingerprint list, against the release key built into the extension;
 - the fingerprint of the page and of **every** file the page loads, also later;
@@ -24,8 +24,8 @@ The icon is green if everything matches, red with the reason if something does n
 
 You need Node.js 22 and git.
 
-    git clone https://github.com/Sbirringa/palacan-client.git
-    cd palacan-client/frontend/my-react-app/vite-project
+    git clone https://github.com/Sbirringa/palacans-client.git
+    cd palacans-client/frontend/my-react-app/vite-project
     npm ci
     npm run build
     node scripts/verificaSito.mjs --confronta dist/palacan-impronte.json

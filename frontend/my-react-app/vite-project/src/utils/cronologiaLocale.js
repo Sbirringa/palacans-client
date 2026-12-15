@@ -1,6 +1,6 @@
 // src/utils/cronologiaLocale.js
 //
-// Palacan - cronologia cifrata sul dispositivo (passo 1: messaggi; passo 2: dati aggiuntivi come le reazioni).
+// Palacans - cronologia cifrata sul dispositivo (passo 1: messaggi; passo 2: dati aggiuntivi come le reazioni).
 //
 // I messaggi gia' decifrati di ogni chat si salvano sul dispositivo (IndexedDB), CIFRATI con una chiave
 // AES-GCM a 256 bit generata dal browser e NON esportabile (nemmeno il codice dell'app puo' leggerla in
@@ -122,10 +122,12 @@ async function leggiCifrato(username, nome) {
   return JSON.parse(decodifica.decode(chiaro));
 }
 
-export async function salvaStanza(username, roomId, messaggi) {
+// [palacan-autoelim2] { ancheVuota: true }: la chat non ha piu' messaggi (cancellati dal server o scaduti): si svuota anche la
+// copia sul dispositivo. Senza, un elenco vuoto non tocca niente (es. chat appena aperta, messaggi non ancora arrivati).
+export async function salvaStanza(username, roomId, messaggi, { ancheVuota = false } = {}) {
   if (!username || !roomId || !disponibile()) return false;
   const elenco = daSalvare(messaggi);
-  if (elenco.length === 0) return false;
+  if (elenco.length === 0 && !ancheVuota) return false;
   try {
     await scriviCifrato(username, String(roomId), elenco);
     return true;

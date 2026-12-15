@@ -1,6 +1,6 @@
 // frontend/src/public/EcosistemaPage.jsx  [palacan-dic9]
 //
-// "Ecosistema": cosa si fa su Palacan, per sé e per un'azienda. Rifatta a scene (Scene.jsx), in 5 lingue
+// "Ecosistema": cosa si fa su Palacans, per sé e per un'azienda. Rifatta a scene (Scene.jsx), in 5 lingue
 // (testiScene.js). Testi allineati all'app di oggi: niente notifiche salvate sul server per gli account personali,
 // gruppi personali creati dall'app (senza password e senza membri sul server), password delle stanze solo in azienda,
 // registro amministrativo senza orari, l'amministratore vede chi scrive ma non cosa.

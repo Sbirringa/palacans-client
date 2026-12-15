@@ -1,6 +1,6 @@
 // tests/v4cMarchio.test.js  [palacan-v4c]
 //
-// V4c: l'icona della scheda e' quella di Palacan (non quella di Vite) e la voce del menu dice "Codice sorgente":
+// V4c: l'icona della scheda e' quella di Palacans (non quella di Vite) e la voce del menu dice "Codice sorgente":
 // il codice e' pubblico ma non "open source" (la licenza non permette di riutilizzarlo).
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
@@ -18,8 +18,8 @@ function dimensioniPng(percorso) {
   return [b.readUInt32BE(16), b.readUInt32BE(20)];
 }
 
-describe('V4c - icona Palacan e voce "Codice sorgente"', () => {
-  it('index.html usa le icone Palacan, che esistono, e non piu\' quella di Vite', () => {
+describe('V4c - icona Palacans e voce "Codice sorgente"', () => {
+  it('index.html usa le icone Palacans, che esistono, e non piu\' quella di Vite', () => {
     const html = readFileSync('index.html', 'utf8');
     expect(html).not.toContain('vite.svg');
     for (const [riga, file] of [

@@ -92,7 +92,7 @@ describe('buildMegolmEncryptedPayload / parseMegolmPayload — andata e ritorno'
 });
 
 describe('dropStaleSessionForPeer', () => {
-  it('rimuove davvero le sessioni di un peer dalla mappa, e le salva senza di esse', async () => {
+  it('[palacan-olm3] ritira dall\'invio le sessioni di un peer, ma le tiene per decifrare', async () => {
     const alice = createOlmAccount('alice_drop');
     const bob = createOlmAccount('bob_drop');
 
@@ -115,7 +115,9 @@ describe('dropStaleSessionForPeer', () => {
     const risultato = dropStaleSessionForPeer('alice_drop', 'bob_drop', sessions);
 
     expect(risultato).toBe(true);
-    expect(sessions['bob_drop']).toBeUndefined();
+    expect(sessions['bob_drop']).toBeTruthy();  // [palacan-olm3] resta per decifrare
+    const { sessioneDaUsare } = await import('../src/olmService.js');
+    expect(sessioneDaUsare('alice_drop', 'bob_drop', [].concat(sessions['bob_drop']))).toBeNull();  // ma non si usa piu' per scrivere
   });
 
   it('restituisce false se non c\'è nulla da rimuovere per quel peer (non è un errore)', () => {

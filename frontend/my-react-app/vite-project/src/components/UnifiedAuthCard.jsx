@@ -6,9 +6,10 @@ import { useTranslation } from 'react-i18next';
 import PasswordRequirementsChecklist, { isPasswordValid } from './PasswordRequirementsChecklist';
 import { nomeUtenteValido } from '../utils/nomeUtente';  // [palacan-dic7]
 import { BRAND, SPETTRO, FONT, FONT_MONO, FONT_IMPORT, Wordmark } from './palacanBrand';
+import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
 
 // ============================================================
-// PANNELLO DI ACCESSO / REGISTRAZIONE / RECUPERO — identita' PALACAN.
+// PANNELLO DI ACCESSO / REGISTRAZIONE / RECUPERO — identita' PALACANS.
 // SOLO ASPETTO: props, logica, controlli, chiavi di traduzione, id e
 // autoComplete dei campi sono identici alla versione precedente.
 // Unica aggiunta: se la home ha salvato lo username scelto dal
@@ -299,11 +300,14 @@ export default function UnifiedAuthCard({
 
                 <div>
                   <Etichetta htmlFor="recover-code" icona={KeyRound}>{t('account.recover_code_label')}</Etichetta>
-                  <input
+                  {/* [palacan-o1segreti] il codice di recupero e' un segreto: parte visibile (si copia da un foglio, come la chiave di
+                      recupero di Signal) ma non finisce nella pagina; l'occhio lo nasconde */}
+                  <CampoSegreto
                     id="recover-code"
-                    type="text"
-                    value={recoverCode}
-                    onChange={(e) => setRecoverCode(e.target.value)}
+                    valore={recoverCode}
+                    onCambia={setRecoverCode}
+                    visibileIniziale
+                    avvisoMaiuscole={false}
                     placeholder="XXXX-XXXX-XXXX-XXXX"
                     autoComplete="off"
                     disabled={recoverLoading}
@@ -314,11 +318,10 @@ export default function UnifiedAuthCard({
 
                 <div>
                   <Etichetta htmlFor="recover-new-password" icona={KeyRound}>{t('account.new_password_label')}</Etichetta>
-                  <input
+                  <CampoSegreto
                     id="recover-new-password"
-                    type="password"
-                    value={recoverNewPassword}
-                    onChange={(e) => setRecoverNewPassword(e.target.value)}
+                    valore={recoverNewPassword}
+                    onCambia={setRecoverNewPassword}
                     placeholder={t('account.password_min_chars_placeholder')}
                     autoComplete="new-password"
                     disabled={recoverLoading}
@@ -408,11 +411,10 @@ export default function UnifiedAuthCard({
 
             <div>
               <Etichetta htmlFor="consumer-password" icona={KeyRound}>{t('account.password_label')}</Etichetta>
-              <input
+              <CampoSegreto
                 id="consumer-password"
-                type="password"
-                value={loginPass}
-                onChange={(e) => setLoginPass(e.target.value)}
+                valore={loginPass}
+                onCambia={setLoginPass /* [palacan-o1segreti] */}
                 onKeyDown={handleKeyDown}
                 placeholder={isLoginView ? t('account.password_placeholder_login') : t('account.password_placeholder_register')}
                 autoComplete={isLoginView ? 'current-password' : 'new-password'}
@@ -424,11 +426,10 @@ export default function UnifiedAuthCard({
             {!isLoginView && (
               <div>
                 <Etichetta htmlFor="consumer-password-confirm" icona={KeyRound}>{t('account.confirm_password_label')}</Etichetta>
-                <input
+                <CampoSegreto
                   id="consumer-password-confirm"
-                  type="password"
-                  value={registerPasswordConfirm}
-                  onChange={(e) => setRegisterPasswordConfirm(e.target.value)}
+                  valore={registerPasswordConfirm}
+                  onCambia={setRegisterPasswordConfirm}
                   onKeyDown={handleKeyDown}
                   placeholder={t('account.confirm_password_placeholder')}
                   autoComplete="new-password"

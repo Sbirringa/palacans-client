@@ -16,7 +16,7 @@ describe('nessun avanzo dell\'ingresso con identificativo', () => {
   it('il pannello delle informazioni non mostra ne\' copia un "codice d\'invito"', () => {
     expect(dashboard).not.toContain("t('dashboard.info_panel.invite_code_label')");
     expect(dashboard).not.toContain("t('dashboard.info_panel.copy_invite_button')");
-    expect(dashboard).not.toMatch(/\bhandleCopyInvite\b/);  // handleCopyInviteLink (link a Palacan) resta
+    expect(dashboard).not.toMatch(/\bhandleCopyInvite\b/);  // handleCopyInviteLink (link a Palacans) resta
   });
 
   it('il menu "Nuova conversazione" non ha "Entra con ID"', () => {

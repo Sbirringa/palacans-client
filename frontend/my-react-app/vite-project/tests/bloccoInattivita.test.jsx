@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k) => k, i18n: { language: 'it' } }) }));
 
-import { useBloccoInattivita, deveEssereBloccato, verificaPassword, MINUTI_BLOCCO } from '../src/utils/bloccoInattivita';
+import { useBloccoInattivita, deveEssereBloccato, verificaPassword, MINUTI_BLOCCO, dimenticaBlocco } from '../src/utils/bloccoInattivita';
 import BloccoInattivita from '../src/components/BloccoInattivita.jsx';
 import { TESTI_BLOCCO } from '../src/components/testiBlocco';
 
@@ -39,10 +39,10 @@ describe('blocco dopo 30 minuti senza attivita', () => {
     expect(result.current.bloccato).toBe(false);
   });
 
-  it("anche muovere il mouse e scorrere una chat contano come attivita'", () => {
+  it("anche muovere il mouse e scorrere una chat (rotella o dita) contano come attivita'", () => {  // [palacan-sessione1]
     const { result } = renderHook(() => useBloccoInattivita('mario'));
     act(() => { vi.setSystemTime(Date.now() + 20 * MIN); window.dispatchEvent(new Event('pointermove')); });
-    act(() => { vi.setSystemTime(Date.now() + 20 * MIN); document.body.dispatchEvent(new Event('scroll')); });
+    act(() => { vi.setSystemTime(Date.now() + 20 * MIN); document.body.dispatchEvent(new Event('wheel')); });
     act(() => { vi.setSystemTime(Date.now() + 20 * MIN); vi.advanceTimersByTime(15000); });
     expect(result.current.bloccato).toBe(false);
     act(() => { vi.setSystemTime(Date.now() + 11 * MIN); vi.advanceTimersByTime(15000); });
@@ -60,11 +60,30 @@ describe('blocco dopo 30 minuti senza attivita', () => {
     expect(JSON.parse(localStorage.getItem('palacan_inattivita')).bloccato).toBe(false);
   });
 
-  it("all'uscita (nessun utente) si azzera tutto", () => {
+  it("[palacan-blocco2] senza utente non e' bloccato, ma il blocco salvato NON si cancella (solo all'uscita vera)", () => {
     localStorage.setItem('palacan_inattivita', JSON.stringify({ utente: 'mario', ultima: 1, bloccato: true }));
     const { result } = renderHook(() => useBloccoInattivita(null));
     expect(result.current.bloccato).toBe(false);
+    expect(JSON.parse(localStorage.getItem('palacan_inattivita')).bloccato).toBe(true);
+    act(() => dimenticaBlocco());
     expect(localStorage.getItem('palacan_inattivita')).toBeNull();
+  });
+
+  it('[palacan-blocco2] scheda chiusa da bloccata e riaperta: resta bloccata (prima si apriva senza password)', () => {
+    localStorage.setItem('palacan_inattivita', JSON.stringify({ utente: 'mario', ultima: Date.now() - 31 * MIN, bloccato: true }));
+    // all'avvio di una scheda nuova l'utente arriva dopo un attimo (il token si legge dalla memoria cifrata)
+    const { result, rerender } = renderHook(({ u }) => useBloccoInattivita(u), { initialProps: { u: null } });
+    expect(result.current.bloccato).toBe(false);
+    rerender({ u: 'mario' });
+    expect(result.current.bloccato).toBe(true);
+  });
+
+  it("[palacan-blocco2] l'app chiama dimenticaBlocco solo all'uscita (performLogout)", () => {
+    const app = readFileSync(join('src', 'App.jsx'), 'utf8');
+    const i = app.indexOf('const performLogout = useCallback(');
+    expect(app.indexOf('dimenticaBlocco();', i)).toBeGreaterThan(i);
+    expect(app.indexOf('dimenticaBlocco();', i)).toBeLessThan(i + 3000);
+    expect(app.split('dimenticaBlocco();').length - 1).toBe(1);
   });
 });
 

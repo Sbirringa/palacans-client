@@ -1,4 +1,4 @@
-Palacan usa vodozemac (https://github.com/matrix-org/vodozemac), implementazione Rust di Olm e Megolm della
+Palacans usa vodozemac (https://github.com/matrix-org/vodozemac), implementazione Rust di Olm e Megolm della
 Matrix.org Foundation, distribuita con licenza Apache License 2.0 (testo completo qui sotto). Il motore crittografico
 che il browser scarica (palacan_crypto_bg.wasm) contiene vodozemac 0.11.1 compilato in WebAssembly, senza modifiche
 al codice di vodozemac.

@@ -33,3 +33,7 @@ if (typeof window !== 'undefined') {
 // senza busta ML-KEM. Vale SOLO dentro vitest (src/utils/bustePq.js lo ignora fuori dai test) e i test della busta
 // (tests/bustePq.test.js) la rimettono obbligatoria, come nell'app vera.
 globalThis.__PALACAN_TEST_SENZA_PQ__ = true;
+
+// [palacan-vitest1] con --pool=vmThreads il crypto di jsdom non ha 'subtle': lo prende da Node (vedi tests/setupCrypto.js).
+// Un import viene eseguito prima del corpo di questo file, anche se sta in fondo.
+import './setupCrypto.js';

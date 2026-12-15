@@ -18,7 +18,8 @@ function dataLeggibile(lingua) {
   }
 }
 
-export default function PaginaLegale({ testi, pagina, lingua, conContatto = false }) {
+// [palacan-pushprivacy] il contatto del titolare si mostra sempre (compare solo nella sezione 'controller' della Privacy)
+export default function PaginaLegale({ testi, pagina, lingua, conContatto = true }) {
   const p = testi[pagina];
   return (
     <>

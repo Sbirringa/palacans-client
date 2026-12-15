@@ -1,6 +1,6 @@
 // src/utils/nomiInviti.js
 //
-// Palacan - METADATI A3.2b-2: il nome del gruppo negli inviti, sigillato per l'invitato.
+// Palacans - METADATI A3.2b-2: il nome del gruppo negli inviti, sigillato per l'invitato.
 //
 // Chi invita in un gruppo privato chiude il nome nella busta dell'invitato (A2.1): il server conserva solo la
 // busta chiusa. L'invitato la apre e vede il nome prima di entrare (e lo impara sul dispositivo).

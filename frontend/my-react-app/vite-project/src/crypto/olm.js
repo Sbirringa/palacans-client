@@ -1,6 +1,6 @@
 // src/crypto/olm.js  [palacan-vodozemac]
 //
-// Motore crittografico di Palacan: vodozemac (implementazione Rust ufficiale di Olm/Megolm, con audit pubblico),
+// Motore crittografico di Palacans: vodozemac (implementazione Rust ufficiale di Olm/Megolm, con audit pubblico),
 // compilato in WASM da crypto/palacan-crypto, con la STESSA interfaccia di @matrix-org/olm (libolm 3.2.x):
 // Olm.init(), new Olm.Account() / Session / OutboundGroupSession / InboundGroupSession / Utility, stessi metodi,
 // stessi formati JSON, errori "OLM.<CODICE>". I messaggi sul filo sono identici a libolm; i dati salvati da libolm

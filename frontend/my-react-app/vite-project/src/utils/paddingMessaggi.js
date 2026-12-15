@@ -1,6 +1,6 @@
 // src/utils/paddingMessaggi.js
 //
-// Palacan - padding dei messaggi (metadati fase 2e).
+// Palacans - padding dei messaggi (metadati fase 2e).
 //
 // Il contenuto dei messaggi e' cifrato end-to-end, ma la LUNGHEZZA del testo cifrato segue
 // quella del messaggio: un "ok" e un paragrafo si distinguerebbero nel database. Prima della

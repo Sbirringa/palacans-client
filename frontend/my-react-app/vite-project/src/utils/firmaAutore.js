@@ -448,3 +448,41 @@ export function _azzeraFirmaAutore() {
   inAttesa.clear();
   avvisati.clear();
 }
+
+
+// [palacan-grp3] Serve la chiave ML-DSA-65 con impronta "impronta" del dispositivo di "utente" che firma con "ed" (per esempio
+// per verificare lo stato di un gruppo), ma non e' ancora stata scaricata: prima si scaricava SOLO quando l'impronta si
+// imparava via Olm, e se quel download falliva lo stato restava rifiutato per sempre. Ora si chiede di nuovo (al massimo
+// una volta al minuto per impronta). Lo scaricatore la verifica come sempre (impronta e prova di legame). Mai un'eccezione.
+const richiestePq = new Map(); // impronta -> istante dell'ultima richiesta
+export function richiediChiavePqFirma(io, utente, ed, impronta, ora = Date.now()) {
+  try {
+    const me = testo(io);
+    const lui = testo(utente);
+    const k = testo(ed);
+    const i = testo(impronta);
+    if (!me || !lui || !k || !i) return false;
+    if (ora - (richiestePq.get(i) || 0) < 60 * 1000) return false;
+    const sue = leggiChiavi(me)[lui];
+    const curva = sue && typeof sue === 'object' ? Object.keys(sue).find((c) => sue[c] && sue[c].ed25519 === k) : null;
+    if (!curva) return false;
+    richiestePq.set(i, ora);
+    avvisaScaricatore(lui, curva, k, i);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+
+// [palacan-kric2] Le chiavi d'identita' (curve25519) da cui si e' imparata la chiave di firma "ed" di "utente" (per K2: il
+// dispositivo che l'ha annunciata deve essere firmato dalla chiave principale della persona).
+export function curveDellaChiaveFirma(io, utente, ed) {
+  try {
+    const sue = leggiChiavi(testo(io))[testo(utente)];
+    if (!sue || typeof sue !== 'object' || !testo(ed)) return [];
+    return Object.entries(sue).filter(([, v]) => v && v.ed25519 === testo(ed)).map(([curva]) => curva);
+  } catch (_) {
+    return [];
+  }
+}

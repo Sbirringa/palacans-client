@@ -454,7 +454,10 @@ export function connect(roomId, token, callbacks = {}) {
   lastParams = { roomId, token, callbacks };
   isManualDisconnect = false;
 
-  if (isConnecting || isSocketConnecting()) {
+  // [palacan-wsc1] si aspetta solo se il socket in apertura e' per la STESSA chat: prima, aprendo un'altra chat mentre la prima
+  // si stava ancora collegando, questa connect() ritornava subito e il socket restava quello della chat VECCHIA (con le
+  // callback e la coda della nuova): la chat nuova non si collegava finche' non cadeva la connessione.
+  if ((isConnecting || isSocketConnecting()) && sameParams) {
     console.log('⚠️ WS già in connessione, skip connect().');
     emitStatus({ roomId });
     return;
@@ -471,9 +474,7 @@ export function connect(roomId, token, callbacks = {}) {
     const oldSocket = socket;
     socket = null;
     cleanupSocketHandlers(oldSocket);
-    try {
-      oldSocket.close();
-    } catch (_) {}
+    chiudiQuandoPuoi(oldSocket);  // [palacan-wsc1]
   }
 
   clearPingInterval();
@@ -945,11 +946,8 @@ export function disconnect(options = {}) {
     const ws = socket;
     socket = null;
 
-    try {
-      ws.close(1000, 'Manual disconnect');
-    } catch (_) {}
-
     cleanupSocketHandlers(ws);
+    chiudiQuandoPuoi(ws, 1000, 'Manual disconnect');  // [palacan-wsc1]
   }
 
   console.log('🔌 WS disconnesso manualmente.');
@@ -1004,4 +1002,19 @@ export function getConnectionInfo() {
     lastPongAt,
     roomId: lastParams.roomId,
   };
+}
+
+
+// [palacan-wsc1] Un socket ancora in apertura chiuso subito fa scrivere al browser "WebSocket is closed before the connection
+// is established" (l'avviso giallo in console). Si chiude appena si apre, senza mandare niente (nemmeno l'autenticazione).
+function chiudiQuandoPuoi(ws, codice, motivo) {
+  if (!ws) return;
+  try {
+    if (ws.readyState === WebSocket.CONNECTING) {
+      ws.onopen = () => { try { ws.close(codice, motivo); } catch (_) { /* gia' chiuso */ } };
+      ws.onerror = () => {};
+      return;
+    }
+    ws.close(codice, motivo);
+  } catch (_) { /* gia' chiuso */ }
 }

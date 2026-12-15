@@ -1,8 +1,8 @@
-# Palacan - client source code (read and verify only)
+# Palacans - client source code (read and verify only)
 
-## What is Palacan
+## What is Palacans
 
-Palacan is an end-to-end encrypted messenger for people and for companies. It runs in the browser and is available
+Palacans is an end-to-end encrypted messenger for people and for companies. It runs in the browser and is available
 in English, Italian, French, Spanish and German.
 
 ### For everyone (free)
@@ -34,16 +34,16 @@ in English, Italian, French, Spanish and German.
 
 ## This repository
 
-This repository contains **only the code that runs on your device**: the Palacan web app, the cryptography module
+This repository contains **only the code that runs on your device**: the Palacans web app, the cryptography module
 (`crypto/palacan-crypto`: vodozemac + ML-KEM-768 + ML-DSA-65) and the formal models (`formale/`).
 
 License: **all rights reserved**. You may only read and verify this code (see `LICENSE`).
 
-Exported from the development repository, commit `db458d3` (2026-12-04).
+Exported from the development repository, commit `140689c` (2026-12-15).
 
 ## Why the server code is not here
 
-Palacan uses end-to-end encryption. Your messages are encrypted **on your device**, by the code in this
+Palacans uses end-to-end encryption. Your messages are encrypted **on your device**, by the code in this
 repository, **before** they leave it, and only your recipients' devices can decrypt them. The server only receives
 and forwards data that is already encrypted, and it never has the keys.
 
@@ -63,7 +63,7 @@ build you have just made and checks the list's **signature** (ed25519 + ML-DSA-6
 in `frontend/my-react-app/vite-project/sicurezza/chiave-rilascio-pubblica.json`. Every change to this repository repeats the same build on GitHub
 ("Build verificabile") and publishes its fingerprint.
 
-To do this automatically every time you open the website, use the **Palacan Verifica** browser extension
+To do this automatically every time you open the website, use the **Palacans Verifica** browser extension
 (`frontend/my-react-app/vite-project/estensione/`, instructions in `LEGGIMI.txt`).
 
 ## What is proven
@@ -75,7 +75,7 @@ post-quantum keys) are proven with ProVerif and Kani: see `formale/README.md`, w
 
 - [`docs/PROTOCOL.md`](docs/PROTOCOL.md): how messages are encrypted and keys are managed, step by step.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): what runs where, and what the server stores and can see.
-- [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md): what Palacan protects, against whom, and its declared limits.
+- [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md): what Palacans protects, against whom, and its declared limits.
 - [`docs/VERIFICATION.md`](docs/VERIFICATION.md): how to check the website, the proofs and the tests yourself.
 - [`SECURITY.md`](SECURITY.md): how to report a vulnerability.
 

@@ -1,7 +1,8 @@
-# Palacan - security contact (RFC 9116)
+# Palacans - security contact (RFC 9116)
 # Please report vulnerabilities privately. Do not open public issues for security problems.
-Contact: https://github.com/Sbirringa/palacan-client/security/advisories/new
+Contact: mailto:info@palacans.com
+Contact: https://github.com/Sbirringa/palacans-client/security/advisories/new
 Expires: 2027-11-18T23:00:00.000Z
-Policy: https://github.com/Sbirringa/palacan-client/blob/main/SECURITY.md
+Policy: https://github.com/Sbirringa/palacans-client/blob/main/SECURITY.md
 Preferred-Languages: en, it
-Canonical: https://my-chat-frontend-app-vittorio.fly.dev/.well-known/security.txt
+Canonical: https://palacans.com/.well-known/security.txt

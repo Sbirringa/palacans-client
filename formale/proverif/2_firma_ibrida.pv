@@ -1,5 +1,5 @@
 (* =====================================================================================================================
-   Palacan - modello formale 2: firma ibrida ed25519 + ML-DSA-65 delle chiavi post-quantum         [palacan-pq6a]
+   Palacans - modello formale 2: firma ibrida ed25519 + ML-DSA-65 delle chiavi post-quantum         [palacan-pq6a]
 
    Cosa modella (frontend src/utils/firmaPq.js, chiaviPq.js, bustePq.js; crypto/palacan-crypto/src/firma_pq.rs):
      - testo ibrido = palacan-firma-ibrida-v1 | contesto | chiave ed25519 | impronta della chiave ML-DSA | messaggio;

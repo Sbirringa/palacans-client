@@ -1,6 +1,6 @@
 // src/utils/sbloccoSessioni.js
 //
-// Palacan - CORREZIONE: sblocco delle sessioni Olm incastrate (come l'"unwedging" di Matrix).
+// Palacans - CORREZIONE: sblocco delle sessioni Olm incastrate (come l'"unwedging" di Matrix).
 //
 // Una sessione Olm 1:1 puo' incastrarsi: l'altra persona non riesce piu' a decifrare cio' che le mandiamo (per
 // esempio dopo il recupero delle chiavi su un dispositivo nuovo: le sessioni Olm non vengono ripristinate, e la

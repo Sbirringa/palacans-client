@@ -27,6 +27,17 @@ import '@fontsource/ibm-plex-mono/500.css';
 // TRADUZIONI (i18next) - va inizializzato prima di renderizzare l'app
 import './i18n';
 import './styles/ct-animations.css';
+import { installaRicaricaSeRipresa } from './utils/paginaRipresa';  // [palacan-mobile1]
+import { installaAzzeraBadge, diagnosticaNotifiche } from './pushService';  // [palacan-notifiche3]
+import { diagnostica as scriviDiagnostica } from './utils/diagnostica';  // [palacan-notifiche3]
+import { diagnosticaMemoria } from './utils/memoriaDispositivo';  // [palacan-backup1]
+import { mostraRegistroOlm } from './utils/registroOlm';  // [palacan-olm1]
+
+installaRicaricaSeRipresa();  // [palacan-mobile1] pagina ripresa dalla cache del browser: si ricarica, mai una fotografia vecchia
+installaAzzeraBadge();  // [palacan-notifiche3] numero sull'icona azzerato quando si apre Palacans
+diagnosticaNotifiche(scriviDiagnostica);  // [palacan-notifiche3] stato delle notifiche nel pannello ?debug=1
+diagnosticaMemoria();  // [palacan-backup1] spazio usato e memoria piena (solo numeri, pannello ?debug=1)
+mostraRegistroOlm();  // [palacan-olm1] le ultime righe del registro dell'account Olm nel pannello ?debug=1
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -156,6 +156,9 @@ import * as apiService from './apiService';
 import { aggiungiPadding, rimuoviPadding } from './utils/paddingMessaggi';  // [palacan-metadati-2e]
 import { aggiungiOra } from './utils/oraMessaggio';  // [palacan-metadati-3.4a]
 import { preparaChiaveDispositivo, creaPickler, jsonPerBackup, jsonDaBackup } from './utils/chiaveDispositivo';  // [palacan-9a]
+import { registraOlm } from './utils/registroOlm'; import { ricordaOtkPubblicate, ricordaOtkUsata } from './utils/impronteOtk';  // [palacan-olm1] registro degli eventi dell'account (parole fisse e numeri) [palacan-otk1]
+import { EVENTO_SESSIONE_ROTTA } from './utils/sessioniIncastrate';  // [palacan-olm1] sblocco delle sessioni incastrate
+import { improntaMessaggioOlm, messaggioGiaAperto, segnaMessaggioAperto, erroreDoppione } from './utils/olmMessaggiAperti';  // [palacan-doppioni1] ECCEZIONE MIRATA approvata: doppioni
 
 // [palacan-9a] Chiave dei pickle di PRIMA: e' scritta nel codice pubblico del sito, quindi non protegge niente.
 // Ora serve solo a: leggere (una volta) i dati salvati prima della 9a, il formato del backup (gia' cifrato con
@@ -333,8 +336,10 @@ function safeLocalStorageGet(key) {
 function safeLocalStorageSet(key, value) {
   try {
     localStorage.setItem(key, value);
+    return true;  // [palacan-olm1] esito: chi salva l'account deve sapere se e' riuscito
   } catch (e) {
     console.error('❌ localStorage set fallita per %s:', key, e);  // [palacan-dic1] eccezione mirata approvata: solo il log, testo fisso
+    return false;  // [palacan-olm1]
   }
 }
 
@@ -930,7 +935,7 @@ export function saveOlmAccount(username, account) {
 
   try {
     const pickledAccount = account.pickle(chiaviPickle.locale());
-    safeLocalStorageSet(accountStorageKey(normalizedUsername), pickledAccount);
+    const salvato = safeLocalStorageSet(accountStorageKey(normalizedUsername), pickledAccount);  // [palacan-olm1] esito
 
     // Allinea la cache: se stiamo salvando un oggetto diverso da quello
     // già in cache per questo utente, libera il vecchio (siamo l'unico
@@ -940,7 +945,17 @@ export function saveOlmAccount(username, account) {
     if (cached && cached.account !== account) {
       freeAccountSafely(cached.account);
     }
-    olmAccountCache.set(normalizedUsername, { account, pickledSnapshot: pickledAccount });
+    // [palacan-olm1] Salvataggio NON riuscito: prima la cache si segnava comunque il pickle nuovo, cosi' la lettura
+    // successiva trovava sul dispositivo quello vecchio (diverso), lo riapriva e l'account TORNAVA INDIETRO (chiavi usa
+    // e getta gia' sul server, sessioni nuove: perse). Ora la cache ricorda cio' che c'e' davvero salvato: finche' la
+    // pagina resta aperta vale la copia in memoria, quella giusta, e al salvataggio successivo si riprova.
+    let istantanea = pickledAccount;
+    if (!salvato) {
+      registraOlm('account: salvataggio NON riuscito');
+      const presente = safeLocalStorageGet(accountStorageKey(normalizedUsername));
+      if (presente) istantanea = presente;
+    }
+    olmAccountCache.set(normalizedUsername, { account, pickledSnapshot: istantanea });
   } catch (e) {
     console.error('❌ Errore salvataggio account Olm:', e);
   }
@@ -1001,6 +1016,9 @@ export function loadOlmAccount(username) {
     const { oggetto: account, migrato } = chiaviPickle.daPickle(Olm.Account, pickledAccount);  // [palacan-9a] chiave del dispositivo, o quella di prima
 
     if (cached) {
+      // [palacan-olm1] l'account sul dispositivo non e' quello che questa pagina aveva salvato per ultimo: l'ha scritto
+      // qualcun altro (un'altra scheda, un ripristino). E' il primo indizio di un account che "torna indietro".
+      registraOlm('account: ricaricato diverso dalla copia in memoria');
       freeAccountSafely(cached.account);
     }
     olmAccountCache.set(normalizedUsername, { account, pickledSnapshot: pickledAccount });
@@ -1014,6 +1032,7 @@ export function loadOlmAccount(username) {
     // e' piu' utilizzabile: va rimosso, altrimenti si ritenta e si
     // ri-fallisce identico ad ogni mount della pagina.
     console.warn(`🧹 Account Olm corrotto rimosso per ${normalizedUsername}`);
+    registraOlm('account: illeggibile, tolto dal dispositivo');  // [palacan-olm1]
     safeLocalStorageRemove(storageKey);
     const cached = olmAccountCache.get(normalizedUsername);
     if (cached) {
@@ -1046,6 +1065,7 @@ export function createOlmAccount(username) {
 
   const account = new Olm.Account();
   account.create();
+  registraOlm('account: creato nuovo');  // [palacan-olm1]
   saveOlmAccount(normalizedUsername, account);
   return account;
 }
@@ -1090,6 +1110,7 @@ export function generateAndGetOTKs(account, username, count = 50) {
   const curve25519Keys = otksObject?.curve25519 || {};
 
   account.mark_keys_as_published();
+  registraOlm('chiavi usa e getta generate', Object.keys(curve25519Keys).length); ricordaOtkPubblicate(curve25519Keys);  // [palacan-olm1] [palacan-otk1]
   saveOlmAccount(username, account);
 
   return curve25519Keys;
@@ -1101,7 +1122,7 @@ export function generateAndGetOTKs(account, username, count = 50) {
 // e' un segreto: serve solo al server per distinguere "stesso
 // dispositivo che rientra" da "dispositivo nuovo mai visto prima",
 // niente di piu'. UN SOLO device_id per browser, condiviso anche se
-// nello stesso browser si accede con account Palacan diversi - non e'
+// nello stesso browser si accede con account Palacans diversi - non e'
 // un problema, la chiave vera lato server e' (user_id, device_id)
 // insieme, non device_id da solo.
 const DEVICE_ID_STORAGE_KEY = 'palacan_device_id';
@@ -1174,6 +1195,7 @@ export async function ensureEnoughOTKs(
         saveOlmAccount(username, freshAccount);
         otkSostituite(io);
         const quante = Object.keys(nuove).length;
+        registraOlm('chiavi usa e getta sostituite sul server', quante);  // [palacan-olm1]
         console.log(`♻️ OTK sostituite (account ripristinato): ${quante}`);
         return { uploaded: true, account: freshAccount, previousCount: 0, generatedCount: quante, finalEstimatedCount: quante };
       }
@@ -1221,6 +1243,7 @@ export async function ensureEnoughOTKs(
       // funziona anche se il server non lo usasse ancora per qualche
       // motivo, e' solo un campo extra nel payload).
       await apiService.uploadOneTimeKeys(newOTKs, token, getOrCreateDeviceId());
+      registraOlm('chiavi usa e getta caricate sul server', uploadedCount);  // [palacan-olm1]
       saveOlmAccount(username, freshAccount);
 
       console.log(`♻️ OTK refill completato: +${uploadedCount}`);
@@ -1478,16 +1501,19 @@ export function dropStaleSessionForPeer(username, peerUsername, sessionsMap) {
     return false;
   }
 
-  for (const session of existing) {
-    freeSessionSafely(session);
-  }
-
-  delete sessionsMap[normalizedPeer];
+  // [palacan-olm3] Le sessioni NON si cancellano piu': si ritirano dall'invio (come session_reset, [palacan-reset-incrociati])
+  // e restano per DECIFRARE. Prima si buttava tutto, anche la sessione appena nata da un messaggio pre-key dell'altro: i
+  // suoi messaggi successivi (ancora pre-key, con la stessa chiave usa e getta, gia' consumata qui) diventavano
+  // illeggibili uno dopo l'altro ("chiave sconosciuta: gia' usata qui", 10/12). Al prossimo invio verso questa persona
+  // parte una sessione nuova con una chiave usa e getta presa adesso, esattamente come prima.
+  const mappa = leggiRitirate(normalizedUsername);
+  mappa[normalizedPeer] = existing.map((s) => idSessioneOlm(s)).filter(Boolean);
+  scriviRitirate(normalizedUsername, mappa);
   saveSessions(normalizedUsername, sessionsMap);
 
   console.warn(
-    `🧹 Sessione Olm stale rimossa per peer "${normalizedPeer}" (utente "${normalizedUsername}"). ` +
-      `Il prossimo messaggio pre-key da questo peer creerà una sessione nuova.`
+    `🧹 Sessioni Olm verso "${normalizedPeer}" ritirate dall'invio (restano per decifrare): ` +
+      `al prossimo invio ne parte una nuova.`
   );
 
   return true;
@@ -1661,6 +1687,18 @@ export function ritiraSessioniDispositivi(username, peerUsername, sessionsMap, a
     console.warn(`♻️ ${quante} sessione/i verso i dispositivi di ${peer} ritirata/e dall'invio: la prossima chiave parte con una sessione nuova`);
   }
   return quante;
+}
+
+// [palacan-olm1] Segnale "sessione rotta" ricevuto (autenticato da Olm): si ritirano SUBITO tutte le sessioni d'invio
+// verso quella persona, senza il freno dei 30 secondi (il freno vale per gli errori a raffica, qui c'e' una richiesta
+// esplicita e gia' frenata da chi la manda). Al prossimo invio parte una sessione nuova con una chiave usa e getta presa
+// adesso. Le sessioni restano per decifrare.
+export function ritiraPerSessioneRotta(username, peerUsername, sessionsMap) {
+  const io = normalizeUsername(username);
+  const peer = normalizeUsername(peerUsername);
+  if (!io || !peer || !sessionsMap) return 0;
+  ultimoRitiroDispositivi.delete(`${io}|${peer}`);
+  return ritiraSessioniPerInvio(io, peer, sessionsMap);
 }
 
 export function ritiraSessioniPerInvio(username, peerUsername, sessionsMap) {
@@ -1871,9 +1909,9 @@ async function getOrCreateInboundSessionInternal({
         senderIdentityKey &&
         typeof newSession.create_inbound_from === 'function'
       ) {
-        newSession.create_inbound_from(accountForAttempt, senderIdentityKey, messageBody);
+        newSession.create_inbound_from(accountForAttempt, senderIdentityKey, messageBody); ricordaOtkUsata(messageBody);  // [palacan-otk2]
       } else {
-        newSession.create_inbound(accountForAttempt, messageBody);
+        newSession.create_inbound(accountForAttempt, messageBody); ricordaOtkUsata(messageBody);  // [palacan-otk2]
       }
 
       const plaintext = newSession.decrypt(numericType, messageBody);
@@ -2027,6 +2065,8 @@ export async function decryptOlmEvent({
   const normalizedSender = normalizeUsername(senderUsername);
   const numericType = Number(messageType);
   const lockKey = peerLockKey(username, normalizedSender);
+  // [palacan-doppioni1] (ECCEZIONE MIRATA, approvata) impronta del messaggio cifrato: se torna una seconda volta e' un doppione
+  const improntaMessaggio = await improntaMessaggioOlm(senderIdentityKey, numericType, messageBody);
 
   const esito = await withPeerLock(lockKey, async () => {  // [palacan-ordine-lucchetti] la OTK si rimuove dopo, fuori dal lucchetto
     const existingSessions = getAllSessionsForPeer(sessions, normalizedSender);
@@ -2037,6 +2077,7 @@ export async function decryptOlmEvent({
       if (matched.ok) {
         ricordaSessioneRicevuta(username, normalizedSender, session);  // [palacan-correzione-sessione-ricevuta]
         saveSessions(username, sessions);
+        segnaMessaggioAperto(username, improntaMessaggio);  // [palacan-doppioni1]
         return {
           plaintext: matched.plaintext,
           repairedSession: session,
@@ -2065,6 +2106,7 @@ export async function decryptOlmEvent({
       // Salviamo quindi solo le sessioni. Vedi punto 8 nel changelog.
       persistSessionsOnly(username, sessions);
       ricordaSessioneRicevuta(username, normalizedSender, created.session);  // [palacan-correzione-sessione-ricevuta]
+      segnaMessaggioAperto(username, improntaMessaggio);  // [palacan-doppioni1]
 
       return {
         plaintext: created.plaintext,
@@ -2073,6 +2115,10 @@ export async function decryptOlmEvent({
         otkDaRimuovere: created.otkDaRimuovere,  // [palacan-ordine-lucchetti]
       };
     } catch (e) {
+      // [palacan-doppioni1] (ECCEZIONE MIRATA, approvata) lo stesso messaggio era gia' stato aperto qui: e' un doppione, non una
+      // sessione rotta. Si scarta PRIMA di tutto il resto: non si toccano le sessioni (prima il doppione di un messaggio
+      // normale faceva ritirare la sessione buona) e non partono riparazioni ne' session_reset.
+      if (messaggioGiaAperto(username, improntaMessaggio)) throw erroreDoppione();
       const debug = buildBadMessageDebug({
         username,
         senderUsername: normalizedSender,
@@ -2091,7 +2137,11 @@ export async function decryptOlmEvent({
       // stesso modo all'infinito. Il messaggio corrente resta comunque
       // perso (non è recuperabile), ma sblocchiamo i successivi senza
       // bisogno di un reset manuale di localStorage.
-      if (isStaleSessionError(e)) {
+      // [palacan-olm3] un messaggio PRE-KEY che non si apre (chiave usa e getta sconosciuta o gia' usata: tipicamente lo
+      // stesso messaggio consegnato due volte) non dice niente delle sessioni esistenti: non si tocca nulla. Prima qui si
+      // buttavano tutte le sessioni con quella persona, anche quella buona appena nata, e da li' a cascata ogni suo
+      // messaggio successivo diventava illeggibile. Lo sblocco (utils/sessioniIncastrate.js) pensa al resto.
+      if (numericType !== 0 && isStaleSessionError(e)) {
         console.warn(
           '🧹 Sessione Olm considerata stale per questo peer, la rimuovo per forzare un nuovo handshake al prossimo pre-key.',
           debug
@@ -2807,6 +2857,63 @@ export async function encryptRoomKeyForAllDevices({
   return results;
 }
 
+// [palacan-olm1] Segnale "sessione rotta" verso il dispositivo esatto (chiave d'identita' `chiaveDispositivo`) di chi ci
+// manda messaggi che non riusciamo ad aprire. Sempre su una sessione Olm NUOVA (come lo "unwedging" di Matrix): quella
+// vecchia verso quel dispositivo potrebbe essere rotta anche lei, e una sessione nuova si apre sempre (pre-key). Le
+// sessioni d'invio precedenti verso quel dispositivo si ritirano (restano per decifrare): da qui in poi si usa la nuova.
+// Il contenuto e' solo il segnale (nessuna chiave, nessun segreto): niente busta post-quantum (non e' un tipo protetto),
+// ma verso il server viaggia comunque in busta sigillata (busteSigillate.js), come le chiavi di stanza.
+// Restituisce { type, body, peerIdentityKey, deviceId } oppure null (dispositivo non trovato o senza chiave usa e getta).
+export async function cifraSegnaleSessioneRotta({
+  account,
+  username,
+  targetUsername,
+  chiaveDispositivo,
+  sessions,
+  token,
+}) {
+  if (!account || !username || !targetUsername || !chiaveDispositivo || !sessions) return null;
+  const io = normalizeUsername(username);
+  const destinatario = normalizeUsername(targetUsername);
+  const bundles = await apiService.getDeviceBundles(targetUsername, token);
+  const bundle = (Array.isArray(bundles) ? bundles : []).find(
+    (b) => b && b.identity_key === chiaveDispositivo && b.device_id
+  );
+  if (!bundle || !bundle.one_time_key) {
+    registraOlm('sblocco: dispositivo senza chiavi usa e getta');
+    return null;
+  }
+  const chiaveSessioni = `${destinatario}::device::${bundle.device_id}`;
+  return withPeerLock(peerLockKey(io, chiaveSessioni), async () => {
+    const vecchie = getAllSessionsForPeer(sessions, chiaveSessioni);
+    if (vecchie.length > 0) {
+      const tenute = vecchie.slice(0, MAX_SESSIONI_RITIRATE);
+      sessions[chiaveSessioni] = tenute;
+      const mappa = leggiRitirate(io);
+      mappa[normalizeUsername(chiaveSessioni)] = tenute.map((x) => idSessioneOlm(x)).filter(Boolean);
+      scriviRitirate(io, mappa);
+    }
+    const session = new Olm.Session();
+    session.create_outbound(account, bundle.identity_key, bundle.one_time_key);
+    prependSessionForPeer(sessions, chiaveSessioni, session);
+    const payload = JSON.stringify({
+      type: EVENTO_SESSIONE_ROTTA,
+      content: { chiave_dispositivo: chiaveDispositivo, chiave_mittente: getCurve25519Key(account) },
+    });
+    const chiuso = chiudiPerDispositivo({
+      payload,
+      io,
+      curvaMia: getCurve25519Key(account),
+      destinatario,
+      curvaDest: bundle.identity_key,
+      chiaviPq: await chiaviPqPer(destinatario, token),
+    });
+    const cifrato = normalizeOlmCipherResult(encryptMessage(session, chiuso));
+    persistSessionsOnly(username, sessions);
+    return { ...cifrato, peerIdentityKey: bundle.identity_key, deviceId: bundle.device_id };
+  });
+}
+
 // [palacan-n5d] Chiavi di stanza inoltrate a un ALTRO membro (utils/richiesteChiavi.js): stesso percorso della
 // condivisione normale - stessa sessione Olm 1:1 (o per dispositivo), stessi dispositivi, stesso lucchetto - in UN
 // solo messaggio cifrato con tutte le chiavi. Per ogni chiave c'e' il suo autore, dentro la parte cifrata.
@@ -3308,16 +3415,19 @@ export async function decryptBackupBundle({ encrypted_blob, salt, kdf_iterations
 // pre-key (tipo 0), che è sempre decryptabile. Nessun messaggio storico va
 // perso in questo modo: quelli restano leggibili tramite le inbound group
 // session Megolm, ripristinate normalmente qui sotto.
-export function restoreBackupBundleToLocalStorage(bundle) {
+// [palacan-ident1] senzaAccount: il dispositivo che si ripristina tiene una chiave d'identita' SUA (la crea l'accesso,
+// come per un dispositivo nuovo): copiare l'account dal backup dava a piu' dispositivi la stessa chiave d'identita'.
+export function restoreBackupBundleToLocalStorage(bundle, { senzaAccount = false } = {}) {
   if (!bundle || !bundle.username) {
     throw new Error('Bundle di backup non valido.');
   }
 
   const normalizedUsername = normalizeUsername(bundle.username);
 
-  if (bundle.account) {
+  if (bundle.account && !senzaAccount) {  // [palacan-ident1]
     safeLocalStorageSet(accountStorageKey(normalizedUsername), chiaviPickle.daBackupOppureCosi(Olm.Account, bundle.account));  // [palacan-9a] dal formato del backup alla chiave del dispositivo
     segnaOtkDaSostituire(normalizedUsername);  // [palacan-pq7] copia dell'account: le OTK sul server vanno sostituite
+    registraOlm('account: ripristinato dal backup');  // [palacan-olm1]
   }
 
   // Non ripristiniamo bundle.sessions: vedi commento sopra la funzione.
@@ -3558,4 +3668,70 @@ async function decifraBundleConChiave({ encrypted_blob, salt, kdf_iterations }, 
     throw new Error('Passphrase di backup errata o backup corrotto.');
   }
   return JSON.parse(new TextDecoder().decode(chiaro));
+}
+
+
+/* [palacan-sync2] Chiavi dei gruppi tra i propri dispositivi (eccezione approvata sul livello crittografico).
+   La sincronia del backup (utils/sincroniaBackup.js, ogni 5 minuti) portava i dati personali ma NON le chiavi per leggere
+   i messaggi dei gruppi: un messaggio nato su un altro mio dispositivo poteva restare illeggibile qui finche' non si
+   ripristinava il backup con la password. Ora dal backup (cifrato con la passphrase, lo stesso del ripristino) si
+   AGGIUNGONO le chiavi dei gruppi che mancano: mai sostituita una chiave gia' presente, mai tolta. Con loro, solo le
+   voci mancanti del registro dei creatori e delle chiavi di firma (mai cambiata una voce gia' nota).
+   L'account Olm, le sessioni Olm e le chiavi di uscita NON si toccano. Restituisce quante chiavi sono state aggiunte. */
+export function aggiungiChiaviGruppi(username, bundle) {
+  const io = normalizeUsername(username);
+  if (!io || !bundle || typeof bundle !== 'object') return 0;
+  if (bundle.username && normalizeUsername(bundle.username) !== io) return 0;
+  const leggiJson = (testo) => {
+    try {
+      const o = JSON.parse(testo || 'null');
+      return o && typeof o === 'object' && !Array.isArray(o) ? o : null;
+    } catch (_) {
+      return null;
+    }
+  };
+  const comeTesto = (v) => (typeof v === 'string' ? v : (v ? JSON.stringify(v) : null));
+  let aggiunte = 0;
+  if (bundle.inboundGroupSessions) {
+    const chiave = inboundGroupSessionsStorageKey(io);
+    const locali = leggiJson(safeLocalStorageGet(chiave)) || {};
+    const dalBackup = leggiJson(jsonDaBackup(chiaviPickle, Olm.InboundGroupSession, comeTesto(bundle.inboundGroupSessions))) || {};
+    for (const [id, pickle] of Object.entries(dalBackup)) {
+      if (pickle && !Object.prototype.hasOwnProperty.call(locali, id)) {
+        locali[id] = pickle;
+        aggiunte += 1;
+      }
+    }
+    if (aggiunte > 0) safeLocalStorageSet(chiave, JSON.stringify(locali));
+  }
+  for (const [campo, chiave] of [['creatoriChiavi', `palacan_creatori_chiavi_${io}`], ['chiaviFirma', `palacan_chiavi_firma_${io}`]]) {
+    const dalBackup = leggiJson(comeTesto(bundle[campo]));
+    if (!dalBackup) continue;
+    const locali = leggiJson(safeLocalStorageGet(chiave)) || {};
+    let cambiate = false;
+    for (const [k, v] of Object.entries(dalBackup)) {
+      if (!Object.prototype.hasOwnProperty.call(locali, k)) {
+        locali[k] = v;
+        cambiate = true;
+      }
+    }
+    if (cambiate) safeLocalStorageSet(chiave, JSON.stringify(locali));
+  }
+  return aggiunte;
+}
+
+// [palacan-disp2] eccezione mirata approvata: identificativo NUOVO per questo browser, dopo che il server ha revocato
+// quello di prima. Il dispositivo revocato resta revocato per sempre (il server non lo riattiva): al prossimo accesso
+// questo browser si registra come dispositivo nuovo, con chiavi nuove.
+export function nuovoIdDispositivo() {
+  const nuovo =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `dev-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  try {
+    localStorage.setItem(DEVICE_ID_STORAGE_KEY, nuovo);
+  } catch (e) {
+    console.warn('nuovoIdDispositivo: localStorage non disponibile', e);
+  }
+  return nuovo;
 }

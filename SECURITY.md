@@ -1,13 +1,13 @@
 # Security policy
 
-Palacan is an end-to-end encrypted messenger. This repository contains the code that runs on your device: the web
+Palacans is an end-to-end encrypted messenger. This repository contains the code that runs on your device: the web
 app, the cryptography module and the formal models. Security reports about this code, the website and the apps are
 very welcome.
 
 ## Reporting a vulnerability
 
 Please report privately, using **"Report a vulnerability"** in the **Security** tab of this repository (GitHub private
-vulnerability reporting). Do not open a public issue for a security problem.
+vulnerability reporting), or write to **info@palacans.com**. Do not open a public issue for a security problem.
 
 A good report includes:
 
@@ -35,7 +35,7 @@ In scope:
 
 - the code in this repository: the web app (`frontend/my-react-app/vite-project/src`), the cryptography module
   (`crypto/palacan-crypto`), the release signature and the reproducible build (`frontend/my-react-app/vite-project/sicurezza`,
-  `frontend/my-react-app/vite-project/scripts`), the **Palacan Verifica** browser extension
+  `frontend/my-react-app/vite-project/scripts`), the **Palacans Verifica** browser extension
   (`frontend/my-react-app/vite-project/estensione`);
 - the protocol described in [`docs/PROTOCOL.md`](docs/PROTOCOL.md), and any guarantee stated in
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) or [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) that does not hold;
@@ -63,4 +63,4 @@ license of this repository (`LICENSE`) explicitly allows security research on th
 ## Supported versions
 
 Only the version currently published on the website is supported. You can check which commit that is with the
-**Palacan Verifica** extension or with the steps in [`docs/VERIFICATION.md`](docs/VERIFICATION.md).
+**Palacans Verifica** extension or with the steps in [`docs/VERIFICATION.md`](docs/VERIFICATION.md).

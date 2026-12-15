@@ -1,6 +1,6 @@
 // src/utils/gruppiPrivati.js
 //
-// Palacan - METADATI A3.2a: creare un gruppo senza mandare il nome al server.
+// Palacans - METADATI A3.2a: creare un gruppo senza mandare il nome al server.
 //
 // Per i gruppi PRIVATI il server non riceve piu' il nome: resta sui dispositivi dei membri (nomiStanze.js) e
 // viaggia dentro le chiavi di stanza (A3.1). Le stanze AZIENDALI invece hanno il nome sul server (area

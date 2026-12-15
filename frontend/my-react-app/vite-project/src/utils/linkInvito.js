@@ -1,6 +1,6 @@
 // src/utils/linkInvito.js
 //
-// Palacan - METADATI A3.2b-1: il nome del gruppo nei link di invito, senza passare dal server.
+// Palacans - METADATI A3.2b-1: il nome del gruppo nei link di invito, senza passare dal server.
 //
 // Il nome sta nella parte del link dopo il # ("frammento"), che il browser NON manda mai al server: la pagina
 // di atterraggio lo legge dall'indirizzo, lo mostra e lo conserva finche' l'invito non viene riscattato

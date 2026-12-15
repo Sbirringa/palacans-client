@@ -1,6 +1,6 @@
 // src/utils/invioAnonimo.js
 //
-// Palacan - invio sul canale anonimo per le chat private (metadati fasi 3.4c, 3.4d, 3.4d-bis, 3.4d-ter e 3.6).
+// Palacans - invio sul canale anonimo per le chat private (metadati fasi 3.4c, 3.4d, 3.4d-bis, 3.4d-ter e 3.6).
 //
 // - Gettone di stanza: uguale per tutti i membri (il server non sa chi lo usa). Tenuto in memoria;
 //   se il server risponde 403 (e' cambiato chi e' nella stanza) si richiede e si riprova una volta.

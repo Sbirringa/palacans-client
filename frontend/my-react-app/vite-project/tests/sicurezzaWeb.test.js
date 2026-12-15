@@ -93,7 +93,7 @@ describe('L1a - intestazioni di sicurezza della pagina web', () => {
     const html = leggi('index.html');
     const interni = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].filter((x) => x[1].trim());
     expect(interni.length, 'L1A: script dentro index.html (una CSP severa lo blocca)').toBe(0);
-    expect(html).toContain('<script src="/errori-pagina.js"></script>');
+    expect(html).toContain('<script src="/errori-pagina.js?v=2"></script>');  // [palacan-backup1] ?v=2: niente versione vecchia in cache
     expect(existsSync('public/errori-pagina.js')).toBe(true);
     expect(leggi('public/errori-pagina.js')).toContain('unhandledrejection');
   });

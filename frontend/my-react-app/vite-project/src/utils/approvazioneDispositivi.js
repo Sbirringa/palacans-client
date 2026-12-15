@@ -6,13 +6,21 @@
 //   - quello vecchio dalla chiave che consegna il server.
 // Se il server avesse infilato un dispositivo finto (o cambiato la chiave), i due codici non coincidono: si approva
 // solo se coincidono. Approvare = firmare il dispositivo con la chiave principale (vedi chiavePrincipale.js).
+// [palacan-dic33b2b] Il codice copre anche la BUSTA del dispositivo (X25519 + ML-KEM-768): chi approva firma anche quella
+// (un dispositivo senza chiave principale non puo' firmarla da se'), e il server non puo' fargli firmare una busta sua.
 import { dispositivoFirmato } from './chiavePrincipale';
 
 const t = (v) => (v == null ? '' : String(v).trim());
 
-/** Codice di confronto "1234 5678" del dispositivo (utente, device_id, chiave curve25519). */
-export async function codiceApprovazione(utente, deviceId, curva) {
-  const testo = `palacan-approva-v1|${t(utente).toLowerCase()}|${t(deviceId)}|${t(curva)}`;
+/**
+ * Codice di confronto "1234 5678" del dispositivo (utente, device_id, chiave curve25519).
+ * [palacan-dic33b2b] Con "busta" ({ chiave, pq }) il codice copre anche la busta: v2, sempre diverso dal v1. Cosi' se il
+ * server toglie o cambia la busta di un dispositivo, i due codici non coincidono.
+ */
+export async function codiceApprovazione(utente, deviceId, curva, busta = null) {
+  const testo = busta && t(busta.chiave)
+    ? `palacans-approva-v2|${t(utente).toLowerCase()}|${t(deviceId)}|${t(curva)}|${t(busta.chiave)}|${t(busta.pq)}`
+    : `palacan-approva-v1|${t(utente).toLowerCase()}|${t(deviceId)}|${t(curva)}`;
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(testo)));
   let v = 0;
   for (let j = 0; j < 5; j += 1) v = v * 256 + h[j];

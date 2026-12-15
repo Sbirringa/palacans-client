@@ -48,7 +48,7 @@ describe('V4 - pagine pubbliche in 5 lingue', () => {
   });
 
   it('i collegamenti puntano a file veri del repository pubblico', () => {
-    expect(REPOSITORY_PUBBLICO).toBe('https://github.com/Sbirringa/palacan-client');
+    expect(REPOSITORY_PUBBLICO).toBe('https://github.com/Sbirringa/palacans-client');
     const radice = join(process.cwd(), '..', '..', '..');
     const collegamenti = new Set();
     for (const l of LINGUE) {
@@ -60,7 +60,7 @@ describe('V4 - pagine pubbliche in 5 lingue', () => {
     for (const href of collegamenti) {
       expect(existsSync(join(radice, href)), href).toBe(true);
       expect(href, href).not.toMatch(/^(backend|strumenti)\//);
-      expect(suGitHub(href)).toBe(`https://github.com/Sbirringa/palacan-client/blob/main/${href}`);
+      expect(suGitHub(href)).toBe(`https://github.com/Sbirringa/palacans-client/blob/main/${href}`);
     }
   });
 

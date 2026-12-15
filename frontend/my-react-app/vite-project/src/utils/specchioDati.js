@@ -1,6 +1,6 @@
 // src/utils/specchioDati.js
 //
-// Palacan - METADATI A4.3b: copia cifrata sul dispositivo di rubrica, blocchi e liste personalizzate.
+// Palacans - METADATI A4.3b: copia cifrata sul dispositivo di rubrica, blocchi e liste personalizzate.
 //
 // Oggi rubrica, blocchi e liste vivono sul server (tabelle contacts, user_blocks, custom_lists): il server sa chi
 // e' in contatto con chi, chi ha bloccato chi, come ciascuno organizza le sue chat. Con l'A4.5 il server smettera'

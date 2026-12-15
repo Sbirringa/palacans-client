@@ -4,9 +4,10 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { BRAND, SPETTRO, FONT, FONT_IMPORT, PalacanIcon } from './palacanBrand';
 import { statoPassphrase } from '../utils/regolePassphrase';  // [palacan-ricerca_passphrase]
+import CampoSegreto, { NON_E_LA_PASSWORD } from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
 
 // ============================================================
-// FINESTRA DELLA PASSPHRASE DEL BACKUP — identita' PALACAN.
+// FINESTRA DELLA PASSPHRASE DEL BACKUP — identita' PALACANS.
 // SOLO ASPETTO: props, controlli (min. 12 caratteri, non solo numeri,
 // non un solo carattere ripetuto, conferma in creazione), chiavi di
 // traduzione e comportamento di Invio sono identici a prima.
@@ -128,23 +129,27 @@ export default function BackupPinPrompt({
             )}
 
             {/* Niente <form> reale: vedi handleSubmit/handleKeyDown sopra */}
+            {/* [palacan-o1segreti] la passphrase NON e' la password di accesso: niente <form> (Chrome proporrebbe di salvarla al posto
+                della password), campi segnati per i gestori di password, e il valore non finisce mai nella pagina. */}
             <div className="space-y-3">
-              <input
-                type="password"
-                value={passphrase}
-                onChange={(e) => setPassphrase(e.target.value)}
+              <CampoSegreto
+                {...NON_E_LA_PASSWORD}
+                valore={passphrase}
+                onCambia={setPassphrase}
                 onKeyDown={handleKeyDown}
                 placeholder={t('account.backup_passphrase_placeholder')}
+                aria-label={t('account.backup_passphrase_placeholder')}
                 className="pb-campo w-full rounded-2xl px-4 py-3.5 text-[15px] transition-[box-shadow,background] duration-200"
                 autoFocus
               />
               {isCreate && (
-                <input
-                  type="password"
-                  value={confirmPassphrase}
-                  onChange={(e) => setConfirmPassphrase(e.target.value)}
+                <CampoSegreto
+                  {...NON_E_LA_PASSWORD}
+                  valore={confirmPassphrase}
+                  onCambia={setConfirmPassphrase}
                   onKeyDown={handleKeyDown}
                   placeholder={t('account.backup_confirm_passphrase_placeholder')}
+                  aria-label={t('account.backup_confirm_passphrase_placeholder')}
                   className="pb-campo w-full rounded-2xl px-4 py-3.5 text-[15px] transition-[box-shadow,background] duration-200"
                 />
               )}

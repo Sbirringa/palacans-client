@@ -14,7 +14,7 @@ const PUO_ANIMARE_SCORRIMENTO = typeof window !== 'undefined' && typeof window.m
 if (PUO_ANIMARE_SCORRIMENTO) gsap.registerPlugin(ScrollTrigger);
 
 // ============================================================
-// PALACAN — esperienza della home, identita' "Da ogni punto di vista".
+// PALACANS — esperienza della home, identita' "Da ogni punto di vista".
 // Gli export hanno gli stessi nomi di prima: chi li importa riceve la
 // nuova identita' senza modifiche.
 // ============================================================
@@ -91,7 +91,7 @@ function MagneticButton({ children, onClick, disabled, primary }) {
       disabled={disabled}
       onMouseMove={onMove}
       onMouseLeave={onLeave}
-      className="group relative inline-flex items-center justify-center whitespace-nowrap rounded-full px-7 py-3.5 text-[15px] font-medium outline-none transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="group relative inline-flex items-center justify-center text-center sm:whitespace-nowrap rounded-full px-5 py-3 text-[14px] sm:px-7 sm:py-3.5 sm:text-[15px] font-medium outline-none transition-colors disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-offset-2"
       style={{
         fontFamily: FONT,
         letterSpacing: '0.005em',
@@ -127,7 +127,7 @@ function InteractiveHero({ onEnter, mostraContenuto = true, children }) {
 
 // ------------------------------------------------------------ simboli (stesse firme)
 function BrandEmblem({ size = 56 }) {
-  return <PalacanIcon size={size} title="Palacan" />;
+  return <PalacanIcon size={size} title="Palacans" />;
 }
 
 function VerificationSeal({ size = 90, verified = false }) {
@@ -691,7 +691,7 @@ const COLORI_SINTASSI = {
   commento: 'rgba(141,143,160,0.75)',
 };
 
-// [palacan-dic17] righe VERE del codice pubblico (repository palacan-client), con il numero di riga vero e il
+// [palacan-dic17] righe VERE del codice pubblico (repository palacans-client), con il numero di riga vero e il
 // collegamento a GitHub. tests/codiceVero.test.js controlla che ogni riga sia identica a quella del file: se il file
 // cambia, il test lo segnala. Si mostra cosa fa l'app (cifratura sul dispositivo, busta post-quantum, doppia firma,
 // backup), niente dettagli interni del server.
@@ -699,10 +699,10 @@ const CODICE = {
   MESSAGING: {
     file: 'frontend/my-react-app/vite-project/src/olmService.js',
     righe: [
-      [3035, "const conOra = aggiungiOra(aggiungiAttestato(payload, outboundGroupSession));"],
-      [3036, "const plainText = aggiungiPadding(typeof conOra === 'string' ? conOra : JSON.stringify(conOra));"],
-      [3037, "return outboundGroupSession.encrypt(plainText);"],
-      [3045, "const decrypted = inboundGroupSession.decrypt(cipherText);"],
+      [3142, "const conOra = aggiungiOra(aggiungiAttestato(payload, outboundGroupSession));"],  // [palacan-olm3] numeri di riga: olmService.js +7 [palacan-codicevero1] +9 (doppioni1)
+      [3143, "const plainText = aggiungiPadding(typeof conOra === 'string' ? conOra : JSON.stringify(conOra));"],
+      [3144, "return outboundGroupSession.encrypt(plainText);"],
+      [3152, "const decrypted = inboundGroupSession.decrypt(cipherText);"],
     ],
   },
   POSTQUANTUM: {
@@ -725,10 +725,10 @@ const CODICE = {
   SECURITY: {
     file: 'frontend/my-react-app/vite-project/src/olmService.js',
     righe: [
-      [3098, "const ARGON2_TIME_COST = 3;"],
-      [3099, "const ARGON2_MEMORY_COST_KIB = 65536;"],
-      [3126, "const derivedHex = await argon2id({"],
-      [3140, "return crypto.subtle.importKey("],
+      [3205, "const ARGON2_TIME_COST = 3;"],  // [palacan-olm3] numeri di riga: olmService.js +7 [palacan-codicevero1] +9 (doppioni1)
+      [3206, "const ARGON2_MEMORY_COST_KIB = 65536;"],
+      [3233, "const derivedHex = await argon2id({"],
+      [3247, "return crypto.subtle.importKey("],
     ],
   },
 };

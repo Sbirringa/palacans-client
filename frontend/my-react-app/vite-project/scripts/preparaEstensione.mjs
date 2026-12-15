@@ -1,9 +1,9 @@
 // scripts/preparaEstensione.mjs  [palacan-l1d]
 //
-// Prepara la cartella dell'estensione "Palacan Verifica", pronta da caricare in Chrome/Edge/Brave:
+// Prepara la cartella dell'estensione "Palacans Verifica", pronta da caricare in Chrome/Edge/Brave:
 //   - copia i file di estensione/;
 //   - copia il motore dell'app (src/crypto/pkg/palacan_crypto.js e palacan_crypto_bg.wasm): la firma si verifica con
-//     lo stesso codice che usa Palacan;
+//     lo stesso codice che usa Palacans;
 //   - scrive configurazione.js con l'indirizzo del sito e la chiave PUBBLICA di rilascio presa dal repository
 //     (sicurezza/chiave-rilascio-pubblica.json): e' la chiave fissata nell'estensione, il server non la puo' cambiare.
 //
@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const FE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const SITO_PREDEFINITO = 'https://my-chat-frontend-app-vittorio.fly.dev';
+export const SITO_PREDEFINITO = 'https://palacans.com';  // [palacan-dic27]
 export const FILE_ESTENSIONE = ['manifest.json', 'sfondo.js', 'pagina.js', 'controllo.js', 'popup.html', 'popup.js', 'LEGGIMI.txt'];
 const FILE_MOTORE = ['palacan_crypto.js', 'palacan_crypto_bg.wasm'];
 const SEGNO = '.palacan-estensione';

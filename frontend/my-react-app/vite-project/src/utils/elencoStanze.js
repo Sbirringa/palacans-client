@@ -10,6 +10,8 @@
 
 import { salvaDato, leggiDato } from './cronologiaLocale';
 import { utenteCorrenteNomi } from './nomiStanze';
+import { dimenticaAnteprima } from './anteprimeChat';  // [palacan-antep1]
+import { VOCE_LASCIATE, eLasciata, limita } from './stanzeLasciate';  // [palacan-rifiniture1] chat lasciate
 
 export const VOCE_ELENCO = 'elenco_stanze';
 const MAX_STANZE = 5000;
@@ -18,6 +20,7 @@ let utente = null;
 let stanze = new Map(); // id -> { privata, tipo, preferita, silenziata, ultimo, letto }
 let caricamento = null;
 let attesa = null;
+let lasciate = {};  // [palacan-rifiniture1] chat lasciate: id -> { lasciata, rientrata }
 
 const idDi = (stanza) => String((stanza && (stanza.id ?? stanza.room_id ?? stanza.roomId)) ?? '').trim();
 const numero = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -41,6 +44,7 @@ async function pronto() {
   if (io !== utente) {
     utente = io;
     stanze = new Map();
+    lasciate = {};
     caricamento = (async () => {
       const salvato = await leggiDato(io, VOCE_ELENCO);
       if (salvato && typeof salvato === 'object' && !Array.isArray(salvato)) {
@@ -48,6 +52,14 @@ async function pronto() {
           if (id && voce && typeof voce === 'object' && !stanze.has(id)) stanze.set(id, { ...voce });
         }
       }
+      // [palacan-rifiniture1] le chat lasciate (anche su un altro dispositivo) escono dall'elenco
+      const registro = await leggiDato(io, VOCE_LASCIATE).catch(() => null);
+      lasciate = registro && typeof registro === 'object' && !Array.isArray(registro) ? { ...registro } : {};
+      let tolte = 0;
+      for (const id of Array.from(stanze.keys())) {
+        if (eLasciata(lasciate[id])) { stanze.delete(id); tolte += 1; }
+      }
+      if (tolte) salva();
     })().catch(() => {});
   }
   await caricamento;
@@ -56,12 +68,19 @@ async function pronto() {
 
 // Elenco ricevuto dal server: ogni chat privata si ricorda; le sue preferenze vengono dal dispositivo.
 // Alla prima volta che il dispositivo vede una chat privata, importa preferito / silenziata dal server.
-export async function applicaElenco(elenco) {
+// [palacan-rifiniture1] rientro: true solo quando si entra davvero (invito accettato): una chat lasciata torna a valere.
+// Altrimenti (elenco del server, busta di migrazione) una chat lasciata non ricompare.
+export async function applicaElenco(elenco, { rientro = false } = {}) {
   if (!Array.isArray(elenco) || !(await pronto())) return elenco;
   let cambiato = false;
+  const tolte = new Set();
   const uscita = elenco.map((stanza) => {
     const id = idDi(stanza);
     if (!id || !stanzaPrivata(stanza)) return stanza;
+    if (eLasciata(lasciate[id])) {
+      if (!rientro) { tolte.add(stanza); return stanza; }
+      segnaRientro(id);
+    }
     const prima = stanze.get(id);
     const voce = prima ? { ...prima } : {
       privata: true,
@@ -86,7 +105,7 @@ export async function applicaElenco(elenco) {
     for (const vecchia of Array.from(stanze.keys()).slice(0, stanze.size - MAX_STANZE)) stanze.delete(vecchia);
   }
   if (cambiato) salva();
-  return uscita;
+  return tolte.size ? uscita.filter((s) => !tolte.has(s)) : uscita;
 }
 
 // true se la stanza e' una chat privata gia' nota a questo dispositivo (allora le preferenze restano qui).
@@ -126,16 +145,49 @@ export function voceElenco(roomId) {
 // Uscita dalla chat: la chat esce dall'elenco del dispositivo.
 export async function dimenticaStanza(roomId) {
   const id = String(roomId ?? '').trim();
-  if (!(await pronto()) || !stanze.has(id)) return false;
+  if (!id || !(await pronto())) return false;
+  segnaUscita(id);  // [palacan-rifiniture1] il segno resta anche nel backup: la chat non ricompare
+  dimenticaAnteprima(id);  // [palacan-antep1] via anche l'anteprima dell'ultimo messaggio
+  if (!stanze.has(id)) return false;
   stanze.delete(id);
   salva();
   return true;
+}
+
+// [palacan-rifiniture1] registro delle chat lasciate (cifrato sul dispositivo e nel backup, voce stanze_lasciate)
+function salvaLasciate() {
+  if (!utente) return;
+  lasciate = limita(lasciate);
+  salvaDato(utente, VOCE_LASCIATE, { ...lasciate });
+}
+function segnaUscita(id) {
+  const prima = lasciate[id] || {};
+  lasciate[id] = { ...prima, lasciata: Math.max(Date.now(), (Number(prima.rientrata) || 0) + 1) };  // sempre dopo l'ultimo rientro
+  salvaLasciate();
+}
+function segnaRientro(id) {
+  const prima = lasciate[id] || {};
+  lasciate[id] = { ...prima, rientrata: Math.max(Date.now(), (Number(prima.lasciata) || 0) + 1) };  // sempre dopo l'ultima uscita
+  salvaLasciate();
+}
+
+// [palacan-rifiniture1] invito accettato o ingresso con password in una chat lasciata prima: torna a valere
+export async function rientraStanza(roomId) {
+  const id = String(roomId ?? '').trim();
+  if (!id || !(await pronto()) || !eLasciata(lasciate[id])) return false;
+  segnaRientro(id);
+  return true;
+}
+
+export function chatLasciata(roomId) {
+  return eLasciata(lasciate[String(roomId ?? '').trim()]);
 }
 
 // All'uscita dall'account (la cronologia del dispositivo la cancella gia' performLogout).
 export function dimenticaElenco() {
   clearTimeout(attesa);
   stanze = new Map();
+  lasciate = {};  // [palacan-rifiniture1]
   utente = null;
   caricamento = null;
 }
@@ -169,6 +221,7 @@ export function nascostiDi(roomId) {
 export async function _salvaSubito() {
   clearTimeout(attesa);
   if (utente) await salvaDato(utente, VOCE_ELENCO, Object.fromEntries(stanze));
+  if (utente) await salvaDato(utente, VOCE_LASCIATE, { ...lasciate });  // [palacan-rifiniture1]
 }
 
 // [palacan-m6a5d2a] Chat private senza iscrizioni sul server (gruppi nati da M6a5d2a, o in cui si e' entrati con la

@@ -26,7 +26,7 @@ describe('pagina d\'invito nelle cinque lingue', () => {
         expect(valore.trim().length, `${lingua}.${chiave}`).toBeGreaterThan(0);
         expect(valore, `${lingua}.${chiave}`).not.toMatch(/ciphertalk/i);
       }
-      expect(testi.invitatoDa('mario'), lingua).toContain('Palacan');
+      expect(testi.invitatoDa('mario'), lingua).toContain('Palacans');
       expect(testi.invitatoDa('mario'), lingua).toContain('mario');
     }
   });
@@ -40,17 +40,17 @@ describe('pagina d\'invito nelle cinque lingue', () => {
   it('cambiando lingua dal selettore la pagina cambia testi dal vivo', async () => {
     await act(async () => { await i18n.changeLanguage('en'); });
     render(<InviteLandingPage isAuthenticated={false} />);
-    await waitFor(() => { expect(screen.getByText('mario invited you to Palacan')).toBeInTheDocument(); });
+    await waitFor(() => { expect(screen.getByText('mario invited you to Palacans')).toBeInTheDocument(); });
 
     await act(async () => { await i18n.changeLanguage('it'); });
-    expect(screen.getByText('mario ti ha invitato su Palacan')).toBeInTheDocument();
+    expect(screen.getByText('mario ti ha invitato su Palacans')).toBeInTheDocument();
     expect(screen.getByText('Crea un account')).toBeInTheDocument();
 
     await act(async () => { await i18n.changeLanguage('de'); });
-    expect(screen.getByText('mario hat dich zu Palacan eingeladen')).toBeInTheDocument();
+    expect(screen.getByText('mario hat dich zu Palacans eingeladen')).toBeInTheDocument();
     expect(screen.getByText('Konto erstellen')).toBeInTheDocument();
 
     await act(async () => { await i18n.changeLanguage('en'); });
-    expect(screen.getByText('mario invited you to Palacan')).toBeInTheDocument();
+    expect(screen.getByText('mario invited you to Palacans')).toBeInTheDocument();
   });
 });

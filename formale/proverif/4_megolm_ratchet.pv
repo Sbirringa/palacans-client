@@ -1,5 +1,5 @@
 (* =====================================================================================================================
-   Palacan - modello formale 4: il ratchet di Megolm (chiave della chat) e la rotazione (L3a/L3b)   [palacan-l6] [palacan-l6c]
+   Palacans - modello formale 4: il ratchet di Megolm (chiave della chat) e la rotazione (L3a/L3b)   [palacan-l6] [palacan-l6c]
 
    Cosa modella (vodozemac, sessioni di gruppo; frontend src/olmService.js e App.jsx per la rotazione):
      - una sessione Megolm ha uno stato R; il passo del ratchet e' a senso unico (R(i+1) = h(R(i)), HMAC-SHA256);

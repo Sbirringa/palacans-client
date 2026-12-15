@@ -1,7 +1,7 @@
 // src/utils/firmaPq.js  [palacan-pq5b]
 //
 // Chiave di FIRMA post-quantum (ML-DSA-65, FIPS 204) di questo account, accanto alla chiave ed25519 dell'account Olm.
-// Da PQ5c le firme di Palacan (attestati d'autore, chiavi post-quantum, stato dei gruppi) diventano IBRIDE: valgono
+// Da PQ5c le firme di Palacans (attestati d'autore, chiavi post-quantum, stato dei gruppi) diventano IBRIDE: valgono
 // solo se reggono ed25519 E ML-DSA-65 (crypto/palacan-crypto/src/firma_pq.rs). Questo file prepara la chiave:
 //
 //   - seme di 32 byte generato qui e legato alla chiave ed25519 dell'account (account nuovo -> seme nuovo); sul

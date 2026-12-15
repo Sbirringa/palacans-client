@@ -31,5 +31,18 @@ export default defineConfig(({ command }) => ({
   build: {
     // Ottimizzazione: assicura che i file grandi non vengano spezzati male
     chunkSizeWarningLimit: 1000,
+    // [palacan-bundle1] librerie in file separati: cambiano di rado, il browser le tiene in cache tra un rilascio e l'altro
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run)[\\/]/.test(id)) return 'librerie-react';
+          if (/[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'librerie-animazioni';
+          if (/[\\/]node_modules[\\/](i18next|react-i18next|i18next-[^\\/]+)[\\/]/.test(id)) return 'librerie-lingue';
+          if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return 'librerie-icone';
+          return undefined;
+        },
+      },
+    },
   }
 }))

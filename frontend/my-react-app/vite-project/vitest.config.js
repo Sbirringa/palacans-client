@@ -15,5 +15,9 @@ export default defineConfig({
     environment: 'jsdom', // serve per window/localStorage, usati da olmService.js
     setupFiles: ['./tests/setup.js'],
     globals: true,
+    // [palacan-vitest2] vmThreads: tutti i test in circa 40 secondi invece di 9 minuti (crypto.subtle da
+    // tests/setupCrypto.js). testTimeout piu' largo: sotto carico il primo render di una pagina passava i 5 s.
+    pool: 'vmThreads',
+    testTimeout: 15000,
   },
 })

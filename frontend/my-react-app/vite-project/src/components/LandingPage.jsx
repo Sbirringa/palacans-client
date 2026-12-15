@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion, useAnimationControls } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
+import BarraNav, { vociNav } from './BarraNav';  // [palacan-dic25] barra delle voci a scorrimento
 import {
   useLenisScroll,
   useScrollDrivenReveals,
@@ -15,7 +15,7 @@ import { BRAND, SPETTRO, FONT, FONT_MONO, FONT_IMPORT, Wordmark, PalacanIcon, La
 import { useTesti } from './testiHome';
 
 // ============================================================
-// LANDING — PALACAN, "Da ogni punto di vista".
+// LANDING — PALACANS, "Da ogni punto di vista".
 // Internazionale: inglese di default, poi italiano, francese,
 // spagnolo, tedesco (segue il selettore lingua di i18next).
 // Firma invariata: default export, stesse props.
@@ -26,12 +26,12 @@ const C = { testo: BRAND.luce, tenue: BRAND.nebbia, bordo: BRAND.linea };
 function useNav(t) {
   return {
     principale: [
+      { label: t.nav.about, href: '/chi-siamo' },  // [palacan-dic25] per prima
       { label: t.nav.security, href: '/sicurezza' },
       { label: t.nav.technology, href: '/tecnologia' },
       { label: t.nav.openSource, href: '/open-source' },
       { label: t.nav.documents, href: '/documenti' },  // [palacan-v4b]
       { label: t.nav.ecosystem, href: '/ecosistema' },
-      { label: t.nav.about, href: '/chi-siamo' },
       { label: t.nav.faq, href: '/faq' },
     ],
     legale: [
@@ -53,73 +53,47 @@ function useOltreHero() {
 }
 
 // ------------------------------------------------------------ header
-function NavCapsula({ voci }) {
-  const [sopra, setSopra] = useState(null);
-  return (
-    <nav aria-label="Main" className="hidden lg:block">
-      <ul
-        className="flex items-center rounded-full p-1"
-        onMouseLeave={() => setSopra(null)}
-        style={{ background: 'rgba(243,241,236,0.03)', boxShadow: `inset 0 0 0 1px ${C.bordo}`, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
-      >
-        {voci.map((v) => (
-          <li key={v.href} className="relative" onMouseEnter={() => setSopra(v.href)}>
-            {sopra === v.href && (
-              <motion.span layoutId="nav-sopra" className="absolute inset-0 rounded-full" style={{ background: 'rgba(243,241,236,0.08)' }} transition={{ type: 'spring', stiffness: 420, damping: 36 }} />
-            )}
-            <Link
-              to={v.href}
-              onFocus={() => setSopra(v.href)}
-              className="relative block rounded-full px-4 py-2 text-[13.5px] outline-none transition-colors focus-visible:ring-1"
-              style={{ fontFamily: FONT, color: sopra === v.href ? C.testo : C.tenue, '--tw-ring-color': BRAND.luce }}
-            >
-              {v.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
+// [palacan-dic25] tutte le voci sempre visibili in una barra che scorre di lato (BarraNav), su computer e telefono:
+// niente piu' menu da aprire. Sul computer largo la barra sta in mezzo; sul telefono va su una seconda riga.
 function Header({ isOlmReady, onShowPersonalRegister, onShowPersonalLogin }) {
   const { t } = useTesti();
-  const nav = useNav(t);
   const oltre = useOltreHero();
-  const [menu, setMenu] = useState(false);
 
   return (
     <header
       className="fixed left-0 right-0 top-0 z-[500]"
       style={{
-        background: oltre || menu ? 'rgba(5,6,11,0.72)' : 'transparent',
-        backdropFilter: oltre || menu ? 'blur(20px) saturate(140%)' : 'none',
-        WebkitBackdropFilter: oltre || menu ? 'blur(20px) saturate(140%)' : 'none',
+        background: oltre ? 'rgba(5,6,11,0.72)' : 'transparent',
+        backdropFilter: oltre ? 'blur(20px) saturate(140%)' : 'none',
+        WebkitBackdropFilter: oltre ? 'blur(20px) saturate(140%)' : 'none',
         borderBottom: `1px solid ${oltre ? C.bordo : 'transparent'}`,
         transition: 'background 0.5s ease, border-color 0.5s ease',
       }}
     >
-      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-5 py-3.5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2.5 px-4 sm:gap-x-4 py-3 sm:px-8 xl:grid-cols-[auto_1fr_auto] xl:py-3.5">
         {/* il nome compare quando quello grande dell'ingresso e' uscito dallo schermo */}
         <Link
           to="/"
-          aria-label="PALACAN"
-          className="justify-self-start rounded outline-none focus-visible:ring-1"
-          style={{ opacity: oltre || menu ? 1 : 0, transition: 'opacity 0.6s ease', '--tw-ring-color': BRAND.luce }}
-          tabIndex={oltre || menu ? 0 : -1}
+          aria-label="PALACANS"
+          className="col-start-1 row-start-1 justify-self-start rounded outline-none focus-visible:ring-1"
+          style={{ opacity: oltre ? 1 : 0, transition: 'opacity 0.6s ease', '--tw-ring-color': BRAND.luce }}
+          tabIndex={oltre ? 0 : -1}
         >
-          <Wordmark size={14} />
+          <span className="hidden min-[380px]:inline"><Wordmark size={14} /></span>
+          <span className="min-[380px]:hidden"><PalacanIcon size={28} sfondo={false} title="Palacans" /></span>
         </Link>
 
-        <NavCapsula voci={nav.principale} />
+        <div className="col-span-2 row-start-2 flex min-w-0 justify-center xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:justify-self-center">
+          <BarraNav voci={vociNav(t)} idEvidenza="nav-sopra" />
+        </div>
 
-        <div className="flex items-center gap-2 justify-self-end">
+        <div className="col-start-2 row-start-1 flex items-center gap-1.5 justify-self-end sm:gap-2 xl:col-start-3">
           <LanguageSwitcher />
           <button
             type="button"
             onClick={onShowPersonalLogin}
             disabled={!isOlmReady}
-            className="hidden rounded-full px-3 py-2 text-[13.5px] outline-none transition-colors hover:text-white focus-visible:ring-1 disabled:opacity-50 md:block"
+            className="whitespace-nowrap rounded-full px-2 py-2 text-[13px] outline-none transition-colors hover:text-white focus-visible:ring-1 disabled:opacity-50 sm:px-3 sm:text-[13.5px]"
             style={{ fontFamily: FONT, color: C.tenue, '--tw-ring-color': BRAND.luce }}
           >
             {t.nav.login}
@@ -128,57 +102,13 @@ function Header({ isOlmReady, onShowPersonalRegister, onShowPersonalLogin }) {
             type="button"
             onClick={onShowPersonalRegister}
             disabled={!isOlmReady}
-            className="hidden whitespace-nowrap rounded-full px-4 py-2 text-[13.5px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 sm:inline-flex"
+            className="inline-flex whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 sm:px-4 sm:text-[13.5px]"
             style={{ fontFamily: FONT, background: C.testo, color: BRAND.abisso, '--tw-ring-color': BRAND.luce, '--tw-ring-offset-color': BRAND.abisso }}
           >
             {t.nav.getStarted}
           </button>
-          <button
-            type="button"
-            onClick={() => setMenu((m) => !m)}
-            aria-expanded={menu}
-            aria-controls="menu-mobile"
-            aria-label={menu ? t.nav.menuClose : t.nav.menuOpen}
-            className="rounded-full p-2 outline-none focus-visible:ring-1 lg:hidden"
-            style={{ color: C.testo, '--tw-ring-color': BRAND.luce }}
-          >
-            {menu ? <X size={20} strokeWidth={1.6} /> : <Menu size={20} strokeWidth={1.6} />}
-          </button>
         </div>
       </div>
-
-      <AnimatePresence>
-        {menu && (
-          <motion.nav
-            id="menu-mobile"
-            aria-label="Menu"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.4, ease: [0.87, 0, 0.13, 1] }}
-            className="overflow-hidden lg:hidden"
-            style={{ borderTop: `1px solid ${C.bordo}` }}
-          >
-            <ul className="px-6 pt-2">
-              {[...nav.principale, ...nav.legale].map((v, i) => (
-                <motion.li key={v.href} initial={{ opacity: 0, filter: 'blur(6px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={{ delay: 0.05 + i * 0.035 }} style={{ borderBottom: `1px solid ${C.bordo}` }}>
-                  <Link to={v.href} onClick={() => setMenu(false)} className="block py-3.5 text-xl" style={{ fontFamily: FONT, fontWeight: 300, color: C.testo, letterSpacing: '-0.01em' }}>
-                    {v.label}
-                  </Link>
-                </motion.li>
-              ))}
-            </ul>
-            <div className="flex gap-3 px-6 pb-6 pt-5">
-              <button type="button" onClick={() => { setMenu(false); onShowPersonalLogin?.(); }} disabled={!isOlmReady} className="flex-1 rounded-full py-3 text-sm disabled:opacity-50" style={{ fontFamily: FONT, color: C.testo, boxShadow: `inset 0 0 0 1px ${BRAND.lineaForte}` }}>
-                {t.nav.login}
-              </button>
-              <button type="button" onClick={() => { setMenu(false); onShowPersonalRegister?.(); }} disabled={!isOlmReady} className="flex-1 rounded-full py-3 text-sm font-medium disabled:opacity-50" style={{ fontFamily: FONT, background: C.testo, color: BRAND.abisso }}>
-                {t.nav.getStarted}
-              </button>
-            </div>
-          </motion.nav>
-        )}
-      </AnimatePresence>
     </header>
   );
 }
@@ -589,7 +519,7 @@ function DatabaseCifrato({ t }) {
 }
 
 // ------------------------------------------------------------ scegli il tuo nome
-// L'unica cosa che Palacan chiede, da provare subito: un campo
+// L'unica cosa che Palacans chiede, da provare subito: un campo
 // tipografico enorme. Finche' non lo tocchi scrive da solo degli
 // esempi; poi scrivi il tuo. Ogni lettera arriva "a fuoco", come i
 // frammenti del logo. Solo anteprima: nulla viene inviato.
@@ -782,7 +712,7 @@ function StellaFluttuante({ size = 36, stato = 'allineato', pulsa = false }) {
 function VerificationCard({ t }) {
   const [ok, setOk] = useState(false);
   return (
-    <div className="flex flex-col gap-7 rounded-[28px] p-8" style={{ background: BRAND.grafite, boxShadow: `inset 0 0 0 1px ${C.bordo}`, fontFamily: FONT }}>
+    <div className="flex min-w-0 flex-col gap-7 rounded-[28px] p-6 sm:p-8" style={{ background: BRAND.grafite, boxShadow: `inset 0 0 0 1px ${C.bordo}`, fontFamily: FONT }}>
       <div className="flex items-center gap-3">
         {/* [palacan-dic15] stella piccola, senza riquadro, che fluttua accanto al testo: non occupa una riga sua */}
         <StellaFluttuante size={36} stato={ok ? 'allineato' : 'disperso'} pulsa={ok} />
@@ -876,7 +806,7 @@ export default function Landing({ isOlmReady, onShowPersonalLogin, onShowPersona
           <Punti items={t.keys.points} />
         </Blocco>
 
-        <section className="ct-scroll-reveal mx-auto grid max-w-5xl items-center gap-12 px-6 py-20 sm:py-28 lg:grid-cols-2">
+        <section className="ct-scroll-reveal mx-auto grid max-w-5xl grid-cols-1 items-center gap-12 px-6 py-20 sm:py-28 lg:grid-cols-2">
           <div>
             <h2 className="text-[30px] leading-[1.08] sm:text-[46px]" style={{ fontWeight: 300, letterSpacing: '-0.035em' }}>{t.verify.title}</h2>
             <p className="mt-5 text-base leading-relaxed sm:text-lg" style={{ color: C.tenue, fontWeight: 300 }}>{t.verify.sub}</p>
@@ -926,7 +856,7 @@ export default function Landing({ isOlmReady, onShowPersonalLogin, onShowPersona
           </nav>
         </div>
         <div className="mx-auto mt-12 flex max-w-7xl flex-wrap items-center justify-between gap-3 text-sm" style={{ color: C.tenue }}>
-          <span>© {new Date().getFullYear()} Palacan</span>
+          <span>© {new Date().getFullYear()} Palacans</span>
           <button type="button" onClick={onShowPersonalLogin} disabled={!isOlmReady} className="underline decoration-dotted underline-offset-4 hover:text-white disabled:opacity-50">
             {t.footer.login}
           </button>

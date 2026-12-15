@@ -1,6 +1,6 @@
 // src/utils/statoGruppo.js
 //
-// Palacan - METADATI A4.2b: stato del gruppo cifrato e firmato (membri, nome, creatore).
+// Palacans - METADATI A4.2b: stato del gruppo cifrato e firmato (membri, nome, creatore).
 //
 // Lo stato di una chat privata e' un piccolo documento che il server conserva SENZA saperlo leggere
 // (GET/PUT /rooms/{id}/stato con il gettone di stanza, A4.2a):
@@ -20,7 +20,14 @@ import { ruotaSegretoStanza } from './segretiStanze';  // [palacan-m6a4]
 import { imparaNomeStanza } from './nomiStanze';
 import { chiaveFirmaPerQuestoAccount } from './firmaAutore';  // [palacan-n5e]
 import { improntePqFirmaPerChiave } from './firmaAutore';  // [palacan-pq5c]
+import { chiaveGarantitaDaPrincipale } from './firmaDispositiviV2';  // [palacan-g2firmav2]
+import { chiaveOlmAncoraGarantita } from './garanziaDispositivi';  // [palacan-kric2]
+import { salvaDato as salvaDatoG5, leggiDato as leggiDatoG5 } from './cronologiaLocale';  // [palacan-g5stato]
+import { richiediChiavePqFirma } from './firmaAutore';  // [palacan-grp3]
 import { firmaIbrida, firmaIbridaPronta, verificaIbrida, chiavePqFirmaNota } from './firmaPq';  // [palacan-pq5c]
+import { chiavePrincipalePerBackup, firmaConPrincipale, improntaPrincipale } from './chiavePrincipale';  // [palacan-g6stato]
+import { valutaPrincipale } from './fiduciaContatti';  // [palacan-g6stato]
+import { statoSalvatoValido } from './unioneStatiGruppi';  // [palacan-g6stato]
 
 const INFO = new TextEncoder().encode('palacan-stato-v1');
 const stati = new Map(); // stanza -> ultimo stato valido (in memoria; sul dispositivo dall'A4.3)
@@ -94,6 +101,13 @@ function senzaFirma(contenuto) {
   return resto;
 }
 
+// [palacan-g6stato] Testo firmato dalla CHIAVE PRINCIPALE: il contenuto senza nessuna firma. La firma del dispositivo (e la sua
+// parte ibrida) coprono invece anche firma_principale: un'app di prima verifica lo stato come sempre.
+function senzaFirme(contenuto) {
+  const { firma, firma_pq, firma_principale, ...resto } = contenuto;
+  return resto;
+}
+
 // [palacan-pq5c] Stanze in cui si e' gia' visto uno stato con firma ibrida valida: da li' in poi uno stato con la sola
 // ed25519 di un autore che ha una chiave ML-DSA-65 non vale piu' (niente downgrade). Sul dispositivo, per utente.
 const archivioIbride = (io) => `palacan_stato_ibrido_${String(io || '').trim()}`;
@@ -127,7 +141,10 @@ export function esitoIbridoStato({ io, contenuto, testo }) {
   const fp = contenuto.firma_pq && typeof contenuto.firma_pq === 'object' ? contenuto.firma_pq : null;
   if (fp && impronte.includes(String(fp.q || ''))) {
     const pubblica = chiavePqFirmaNota(io, fp.q);
-    if (!pubblica) return 'rifiutata'; // si riprova alla prossima sincronizzazione (la chiave si scarica da sola)
+    if (!pubblica) {  // [palacan-grp3] la chiave ML-DSA-65 dell'autore non e' ancora qui: la si chiede (si scarica e si verifica), poi si riprova
+      richiediChiavePqFirma(io, contenuto.autore, contenuto.chiave_firma, fp.q);
+      return 'rifiutata';
+    }
     return verificaIbrida({ contesto: 'stato-gruppo', ed: contenuto.chiave_firma, pubblica, messaggio: testo, fe: fp.fe, fq: fp.fq })
       ? 'valida' : 'rifiutata';
   }
@@ -190,36 +207,50 @@ export function prossimiIngressi(precedente, membri, versioneNuova) {
 }
 
 // Firma valida, chiave pubblicata per l'autore, modifica permessa.
-export async function statoValido(contenuto, precedente, roomId, { verifica = verificaOlm, chiavePubblicata, io = null, ibrido = esitoIbridoStato }) {
+// [palacan-g6stato] Con la firma della CHIAVE PRINCIPALE dell'autore che regge non serve che il dispositivo che ha scritto sia ancora
+// attivo (cambio di telefono, ripristino, revoca, scadenza dopo 30 giorni): la persona e' la stessa. La firma del
+// dispositivo e le regole della modifica restano obbligatorie. Senza firma principale valida: le regole di prima.
+export async function statoValido(contenuto, precedente, roomId, { verifica = verificaOlm, chiavePubblicata, io = null, ibrido = esitoIbridoStato, principaleAutore = null, verificaPrincipale = verificaFirmaPrincipale }) {
   if (!contenuto || !contenuto.firma || !contenuto.chiave_firma) return false;
   const testoFirmato = canonico(senzaFirma(contenuto));
   if (!verifica(contenuto.chiave_firma, testoFirmato, contenuto.firma)) return false;
-  if (!(await chiavePubblicata(contenuto.autore, contenuto.chiave_firma))) return false;
-  if (ibrido({ io, contenuto, testo: testoFirmato }) === 'rifiutata') return false;  // [palacan-pq5c]
+  if (!(await firmaPrincipaleRegge(contenuto, principaleAutore, verificaPrincipale))) {  // [palacan-g6stato]
+    if (!(await chiavePubblicata(contenuto.autore, contenuto.chiave_firma))) return false;
+    if (ibrido({ io, contenuto, testo: testoFirmato }) === 'rifiutata') return false;  // [palacan-pq5c]
+  }
   return transizioneValida(precedente, contenuto, roomId);
 }
 
 function applica(roomId, contenuto) {
   stati.set(String(roomId), contenuto);
+  statiDalDisco.delete(String(roomId));  // [palacan-g5stato] confermato dal server in questa sessione
+  salvaStatiG5();  // [palacan-g5stato]
   if (contenuto.nome) imparaNomeStanza(roomId, contenuto.nome, Date.parse(contenuto.modificato_il) || 0);
 }
 
 async function leggiEVerifica(roomId, segreto, gettone, dip) {
+  await caricaStatiSalvati(dip.io);  // [palacan-g5stato] ultimo stato valido salvato sul dispositivo (una volta per utente)
   const { stato, versione } = await dip.leggi(roomId, gettone);
   if (!stato) return { versione: Number(versione) || 0, contenuto: null };
   const contenuto = await decifraStato(segreto, roomId, stato);
+  await dalDiscoSeServe(dip.io, roomId, contenuto);  // [palacan-g6stato] stato verificato arrivato dal backup (un mio altro dispositivo)
   const precedente = stati.get(String(roomId)) || null;
+  const precedenteDalDisco = Boolean(precedente) && statiDalDisco.has(String(roomId));  // [palacan-g5stato]
   const valido = contenuto.versione === Number(versione)
     && (precedente && precedente.versione === contenuto.versione
       ? canonico(precedente) === canonico(contenuto)
-      : await statoValido(contenuto, precedente, roomId, dip));
+      : (await statoValido(contenuto, precedente, roomId, dip))
+        || (precedenteDalDisco && await validoDopoRicarica(contenuto, precedente, roomId, dip)));  // [palacan-g5stato]
   if (valido) applica(roomId, contenuto);
-  if (valido) ruotaSeTolti(roomId, precedente, contenuto, dip.io, dip);  // [palacan-m6a4]
+  // [palacan-m6a4] [palacan-g5stato] chi torna dopo un ricaricamento non cambia il segreto per uscite gia' viste (e gestite) da chi c'era
+  if (valido && !precedenteDalDisco) ruotaSeTolti(roomId, precedente, contenuto, dip.io, dip);
+  if (valido && dip.io && !dip.ruota && rotazioniInSospeso.has(String(roomId))) riprovaRotazione(roomId, contenuto, dip);  // [palacan-grp1] cambio rimasto a meta'
   // [palacan-pq5c] stato con firma ibrida valida: stanza segnata (da qui niente stati con la sola ed25519);
   // stato scritto prima della chiave ML-DSA-65: valido, da riscrivere con la firma ibrida
   const esitoPq = valido && dip.io ? esitoIbridoStato({ io: dip.io, contenuto, testo: canonico(senzaFirma(contenuto)) }) : null;
   if (esitoPq === 'valida') segnaStanzaIbrida(dip.io, roomId);
-  return { versione: Number(versione) || 0, contenuto: valido ? contenuto : null, rifiutato: !valido, daAggiornare: esitoPq === 'da_aggiornare' };
+  return { versione: Number(versione) || 0, contenuto: valido ? contenuto : null, rifiutato: !valido, daAggiornare: esitoPq === 'da_aggiornare',
+    _diag: valido ? null : { contenuto, precedente, versioneServer: Number(versione) || 0 } };  // [palacan-w2] solo per la DIAG del motivo
 }
 
 async function scrivi(roomId, segreto, gettone, versioneAttuale, campi, io, dip) {
@@ -228,6 +259,7 @@ async function scrivi(roomId, segreto, gettone, versioneAttuale, campi, io, dip)
     membri: elenco(campi.membri), autore: io, chiave_firma: dip.miaChiave, modificato_il: new Date().toISOString(),
   };
   contenuto.ingressi = prossimiIngressi(stati.get(String(roomId)) || null, contenuto.membri, contenuto.versione);  // [palacan-m6a2]
+  aggiungiFirmaPrincipale(contenuto, dip);  // [palacan-g6stato] prima della firma del dispositivo, che la copre
   contenuto.firma = dip.firmatore(canonico(senzaFirma(contenuto)));
   const ibrida = firmaIbrida({ io, contesto: 'stato-gruppo', messaggio: canonico(senzaFirma(contenuto)), firmaEd: dip.firmatore });  // [palacan-pq5c]
   if (ibrida) contenuto.firma_pq = ibrida;
@@ -249,7 +281,14 @@ function dipendenze(token, altre = {}) {
     leggi: apiService.getRoomState,
     scrivi: apiService.putRoomState,
     // [palacan-n5e] /keys/query non ha mai pubblicato le chiavi di firma: si usano quelle imparate via Olm (mai dal server)
-    chiavePubblicata: async (utente, chiave) => chiaveFirmaPerQuestoAccount(utente, chiave),
+    // [palacan-g2firmav2] oppure garantita dalla chiave principale dell'autore (firma v2 di un suo dispositivo ATTIVO)
+    // [palacan-kric2] K2: una chiave imparata via Olm vale solo se il suo dispositivo e' firmato dalla chiave principale dell'autore
+    chiavePubblicata: async (utente, chiave) => (chiaveFirmaPerQuestoAccount(utente, chiave) && await chiaveOlmAncoraGarantita(altre.io, utente, chiave, { token }))
+      || chiaveGarantitaDaPrincipale(altre.io, utente, chiave, { token }),
+    // [palacan-g6stato] chiave principale dell'autore (autofirma, prima vista ricordata) e firma con la propria, se e' su questo dispositivo
+    principaleAutore: (utente) => principaleDellAutore(altre.io, utente, token),
+    firmaPrincipale: (testo) => firmaStatoConPrincipale(altre.io, testo),
+    improntaPrincipale: (chi) => improntaPrincipaleSicura(chi),
     ...altre,
   };
 }
@@ -271,7 +310,9 @@ export async function sincronizzaStatoGruppo({ roomId, utenti, io, token, firmat
     if (!contenuto.membri.includes(io)) return false;
     let membri = elenco(contenuto.membri.concat(presenti.filter((m) => !contenuto.membri.includes(m))));
     if (io === contenuto.creatore) membri = membri.filter((m) => presenti.includes(m) || m === io);
-    if (canonico(membri) === canonico(contenuto.membri) && !(daAggiornare && firmaIbridaPronta(io))) return true;  // [palacan-pq5c]
+    if (canonico(membri) === canonico(contenuto.membri) && !(daAggiornare && firmaIbridaPronta(io))
+      && !daFirmareConPrincipale(contenuto, io, dip)  // [palacan-g6stato] migrazione: stato senza la firma della chiave principale
+      && !(await daRifirmare(contenuto, io, miaChiave, token))) return true;  // [palacan-pq5c] [palacan-g2firmav2] riparazione
     return scrivi(roomId, segreto, gettone, versione, { creatore: contenuto.creatore, membri, nome: contenuto.nome ?? null }, io, dip);
   } catch (_) {
     return false;
@@ -295,11 +336,17 @@ export async function aggiornaNomeStatoGruppo({ roomId, nome, io, token, firmato
 }
 
 export function statoConosciuto(roomId) {
+  if (statiDalDisco.has(String(roomId))) return null;  // [palacan-g5stato] salvato ma non ancora confermato dal server: come prima
   return stati.get(String(roomId)) || null;
 }
 
 export function dimenticaStati() {
   stati.clear();
+  statiDalDisco.clear();  // [palacan-g5stato]
+  utentiCaricati.clear();
+  utenteSalvataggio = null;
+  clearTimeout(attesaSalvaStati);
+  dimenticaG6();  // [palacan-g6stato]
 }
 
 // [palacan-m6a4] Nello stato qualcuno non c'e' piu' (uscito o tolto): chi resta cambia il segreto di stanza. Non chi e'
@@ -307,7 +354,9 @@ export function dimenticaStati() {
 function ruotaSeTolti(roomId, precedente, contenuto, io, dip = {}) {
   if (!precedente || !io || !contenuto || !contenuto.membri.includes(io)) return;
   if (!precedente.membri.some((m) => !contenuto.membri.includes(m))) return;
-  Promise.resolve((dip.ruota || ruotaSegretoStanza)(roomId)).catch(() => false);
+  // [palacan-grp1] il segreto nuovo parte INSIEME allo stato riscritto con il segreto nuovo (prima restava cifrato con il vecchio)
+  if (dip.ruota) { Promise.resolve(dip.ruota(roomId)).catch(() => false); return; }  // prove: come prima
+  Promise.resolve(ruotaConStato(roomId, contenuto, io, dip)).catch(() => false);
 }
 
 // [palacan-m6a4] Uscita da un gruppo privato: ci si toglie dallo stato firmato (solo se stessi: regola gia' prevista).
@@ -333,10 +382,13 @@ export async function esciDaStatoGruppo({ roomId, io, token, firmatore, miaChiav
 export async function leggiStatoGruppo(roomId, io) {
   try {
     const segreto = segretoConfermato(roomId);
-    if (!segreto || !io) return null;
-    const { contenuto } = await leggiEVerifica(roomId, segreto, await gettoneDa(segreto), dipendenze(null, { io }));
-    return contenuto || null;
-  } catch (_) {
+    if (!segreto || !io) { diagnosticaStato(roomId, io, null, !segreto ? 'senza_segreto' : 'senza_utente'); return null; }  // [palacan-w1] DIAG
+    const dipW2 = dipendenze(null, { io });  // [palacan-w2]
+    const esito = await leggiEVerifica(roomId, segreto, await gettoneDa(segreto), dipW2);  // [palacan-w1] esito intero per la DIAG
+    diagnosticaStato(roomId, io, esito, esito && esito.rifiutato ? await motivoRifiuto(esito._diag, roomId, io, dipW2) : null);  // [palacan-w1] [palacan-w2] DIAG con il motivo
+    return (esito && esito.contenuto) || null;
+  } catch (e) {  // [palacan-w2] nome dell'errore (es. OperationError = lo stato non si decifra con il segreto attuale)
+    diagnosticaStato(roomId, io, null, `errore=${(e && e.name) || 'sconosciuto'}`);  // [palacan-w1] [palacan-w2] DIAG
     return null;
   }
 }
@@ -397,4 +449,336 @@ export async function aggiungiAStatoGruppo(argomenti) {
   } catch (_) {
     return false;
   }
+}
+
+
+// [palacan-w1] DIAG (da togliere prima del lancio): perche' i membri di una chat privata non si conoscono. Per ogni chat
+// solo le ultime 4 cifre, la versione, se lo stato si legge, se e' stato rifiutato, quanti membri, se ci sei e se sei il
+// creatore. Niente nomi. Si scrive solo quando cambia.
+import { diagnostica as diagnosticaW1 } from './diagnostica';
+const ultimeDiagStato = new Map();
+function diagnosticaStato(roomId, io, esito, motivo = null) {
+  try {
+    const id = String(roomId ?? '');
+    const c = esito && esito.contenuto;
+    const membri = c && Array.isArray(c.membri) ? c.membri : null;
+    const rif = esito && esito.rifiutato;
+    const riga = motivo
+      ? `motivo=${motivo}`
+      : `versione=${esito ? esito.versione : '-'} contenuto=${c ? 'si' : 'no'} rifiutato=${rif ? (typeof rif === 'string' ? rif.slice(0, 60) : 'si') : 'no'} `
+        + `membri=${membri ? membri.length : '-'} ci_sono=${membri ? (membri.includes(io) ? 'si' : 'no') : '-'} creatore_io=${c ? (c.creatore === io ? 'si' : 'no') : '-'}`;
+    if (ultimeDiagStato.get(id) === riga) return;
+    ultimeDiagStato.set(id, riga);
+    diagnosticaW1(`[DIAG] stato del gruppo ...${id.slice(-4)}: ${riga}`);
+  } catch (_) { /* solo diagnostica */ }
+}
+
+
+// [palacan-w2] DIAG (da togliere prima del lancio): PERCHE' lo stato e' stato rifiutato, ripetendo i controlli di
+// statoValido uno alla volta. Solo parole fisse e si/no: chi e' l'autore non si scrive, si dice solo se sei tu (un altro
+// tuo dispositivo) o un altro membro. Non cambia niente: lo stato resta rifiutato come prima.
+async function motivoRifiuto(d, roomId, io, dip) {
+  try {
+    if (!d || !d.contenuto) return 'rifiutato=sconosciuto';
+    const c = d.contenuto;
+    const base = `versione=${d.versioneServer} v_stato=${c.versione} autore_io=${c.autore === io ? 'si' : 'no'} firma_pq=${c.firma_pq ? 'si' : 'no'} precedente=${d.precedente ? d.precedente.versione : '-'}`;
+    let motivo = 'nessuno';
+    if (c.versione !== d.versioneServer) motivo = 'versione_diversa';
+    else if (d.precedente && d.precedente.versione === c.versione) motivo = 'diverso_dal_precedente';
+    else if (d.precedente && c.versione < d.precedente.versione) motivo = 'piu_vecchio_del_salvato';  // [palacan-g5stato]
+    else if (!c.firma || !c.chiave_firma) motivo = 'senza_firma';
+    else {
+      const testoFirmato = canonico(senzaFirma(c));
+      if (!verificaOlm(c.chiave_firma, testoFirmato, c.firma)) motivo = 'firma_ed25519';
+      else if (!(await dip.chiavePubblicata(c.autore, c.chiave_firma))) motivo = 'chiave_autore_sconosciuta';
+      else if (esitoIbridoStato({ io, contenuto: c, testo: testoFirmato }) === 'rifiutata') {
+        const impronte = improntePqFirmaPerChiave(io, c.autore, c.chiave_firma);
+        const fp = c.firma_pq && typeof c.firma_pq === 'object' ? c.firma_pq : null;
+        if (fp && impronte.includes(String(fp.q || ''))) motivo = chiavePqFirmaNota(io, fp.q) ? 'pq_firma_non_valida' : 'pq_chiave_non_scaricata';
+        else motivo = 'pq_mancante_in_stanza_ibrida';
+      } else if (!transizioneValida(d.precedente, c, roomId)) motivo = 'transizione_non_valida';
+    }
+    return `${base} rifiutato=${motivo}`;
+  } catch (e) {
+    return `rifiutato=errore_nel_motivo(${(e && e.name) || 'x'})`;
+  }
+}
+
+
+// [palacan-grp1] Cambio del segreto dopo un'uscita, con lo stato del gruppo riscritto (stessi membri, firmato da chi cambia,
+// versione + 1) e cifrato con il segreto NUOVO: il server cambia verificatore e stato insieme. Senza chi firma, o se il
+// server rifiuta (versione cambiata, rete), il segreto resta quello di prima e si riprova alla prossima lettura dello
+// stato con la stessa versione. Se un altro membro ha gia' cambiato (versione piu' alta), non si riprova.
+const rotazioniInSospeso = new Map(); // stanza -> versione dello stato con cui si e' provato
+
+function riprovaRotazione(roomId, contenuto, dip) {
+  const id = String(roomId);
+  if (rotazioniInSospeso.get(id) !== contenuto.versione) { rotazioniInSospeso.delete(id); return; }
+  Promise.resolve(ruotaConStato(id, contenuto, dip.io, dip)).catch(() => false);
+}
+
+async function ruotaConStato(roomId, contenuto, io, dip = {}) {
+  const id = String(roomId);
+  const f = conFirma({ io, firmatore: dip.firmatore, miaChiave: dip.miaChiave });
+  if (!contenuto || !Number.isInteger(contenuto.versione)) return false;
+  if (!f.io || !f.firmatore || !f.miaChiave || !contenuto.membri.includes(f.io)) {
+    rotazioniInSospeso.set(id, contenuto.versione);
+    return false;
+  }
+  let pronto = null;
+  const riuscito = await ruotaSegretoStanza(id, {
+    conStato: async (segretoNuovo) => {
+      const nuovo = {
+        v: 1, stanza: id, versione: contenuto.versione + 1, creatore: contenuto.creatore, membri: elenco(contenuto.membri),
+        nome: contenuto.nome ?? null, autore: f.io, chiave_firma: f.miaChiave, modificato_il: new Date().toISOString(),
+      };
+      nuovo.ingressi = prossimiIngressi(contenuto, nuovo.membri, nuovo.versione);
+      aggiungiFirmaPrincipale(nuovo, { firmaPrincipale: dip.firmaPrincipale || ((testo) => firmaStatoConPrincipale(f.io, testo)) });  // [palacan-g6stato]
+      nuovo.firma = f.firmatore(canonico(senzaFirma(nuovo)));
+      const ibrida = firmaIbrida({ io: f.io, contesto: 'stato-gruppo', messaggio: canonico(senzaFirma(nuovo)), firmaEd: f.firmatore });
+      if (ibrida) nuovo.firma_pq = ibrida;
+      if (!nuovo.firma || !transizioneValida(contenuto, nuovo, id)) return null;
+      pronto = nuovo;
+      return { stato: await cifraStato(segretoNuovo, id, nuovo), versione_attesa: contenuto.versione };
+    },
+  });
+  if (riuscito && pronto) {
+    rotazioniInSospeso.delete(id);
+    applica(id, pronto);
+    if (pronto.firma_pq) segnaStanzaIbrida(f.io, id);
+    return true;
+  }
+  rotazioniInSospeso.set(id, contenuto.versione);
+  return false;
+}
+
+// Solo per le prove.
+export const _ruotaConStato = ruotaConStato;
+
+
+// [palacan-g2firmav2] Riparazione: lo stato e' valido per questo dispositivo, ma la chiave che l'ha firmato NON e' garantita dalla
+// chiave principale dell'autore (la si conosce solo via Olm, e gli altri membri forse no: per esempio un dispositivo
+// revocato). Lo si riscrive uguale, firmato da qui, SOLO se la chiave di questo dispositivo e' garantita: cosi' tutti
+// lo possono verificare, e due dispositivi senza firma v2 non se lo rimpallano. Mai un'eccezione.
+async function daRifirmare(contenuto, io, miaChiave, token) {
+  try {
+    if (!contenuto || !io || !miaChiave || contenuto.chiave_firma === miaChiave) return false;
+    if (await chiaveGarantitaDaPrincipale(io, contenuto.autore, contenuto.chiave_firma, { token })) return false;
+    return await chiaveGarantitaDaPrincipale(io, io, miaChiave, { token });
+  } catch (_) {
+    return false;
+  }
+}
+
+
+
+// [palacan-g5stato] Ultimo stato valido di ogni gruppo salvato sul dispositivo (cifrato, nello stesso archivio dei segreti di
+// stanza). Dopo un ricaricamento il server non puo' piu' riproporre uno stato piu' vecchio (rollback), un altro stato con
+// la stessa versione (fork), ne' cambiare il creatore. Le modifiche fatte mentre si era via (piu' passi insieme) non si
+// possono controllare passo per passo: per quelle valgono le regole del primo stato visto, come prima di G5 (mai meno).
+const statiDalDisco = new Set();  // stanze il cui stato in memoria viene dal dispositivo e il server non l'ha ancora confermato
+const utentiCaricati = new Map();  // utente -> caricamento (una volta sola)
+let utenteSalvataggio = null;
+let attesaSalvaStati = null;
+
+async function caricaStatiSalvati(io) {
+  if (!io) return;
+  const chi = String(io);
+  utenteSalvataggio = chi;
+  if (!utentiCaricati.has(chi)) {
+    utentiCaricati.set(chi, (async () => {
+      try {
+        const salvati = await leggiDatoG5(chi, 'stati_gruppi');
+        if (!salvati || typeof salvati !== 'object') return;
+        for (const [stanza, contenuto] of Object.entries(salvati)) {
+          if (!contenuto || contenuto.v !== 1 || String(contenuto.stanza) !== stanza || !Number.isInteger(contenuto.versione)) continue;
+          if (!Array.isArray(contenuto.membri) || !contenuto.membri.includes(chi) || stati.has(stanza)) continue;
+          stati.set(stanza, contenuto);
+          statiDalDisco.add(stanza);
+        }
+      } catch (_) {
+        // niente stati salvati (o archivio non disponibile): come prima di G5
+      }
+    })());
+  }
+  await utentiCaricati.get(chi);
+}
+
+function salvaStatiG5() {
+  const chi = utenteSalvataggio;
+  if (!chi) return;
+  clearTimeout(attesaSalvaStati);
+  attesaSalvaStati = setTimeout(async () => {
+    try {
+      await utentiCaricati.get(chi);  // mai sovrascrivere il salvato prima di averlo letto
+      if (utenteSalvataggio !== chi) return;
+      const daSalvare = {};
+      // [palacan-g6stato] mai cancellare dal disco uno stato che questa pagina non conosce (arrivato dal backup, da un mio altro
+      // dispositivo, dopo il primo caricamento); quelli che conosce li decide la memoria (anche l'uscita da un gruppo)
+      const suDisco = await leggiDatoG5(chi, 'stati_gruppi').catch(() => null);
+      if (suDisco && typeof suDisco === 'object') {
+        for (const [stanza, contenuto] of Object.entries(suDisco)) {
+          if (!stati.has(stanza) && statoSalvatoValido(contenuto, stanza) && contenuto.membri.includes(chi)) daSalvare[stanza] = contenuto;
+        }
+      }
+      for (const [stanza, contenuto] of stati) {
+        if (contenuto && Array.isArray(contenuto.membri) && contenuto.membri.includes(chi)) daSalvare[stanza] = contenuto;
+      }
+      await salvaDatoG5(chi, 'stati_gruppi', daSalvare);
+    } catch (_) {
+      // il salvataggio e' un di piu': mai un errore
+    }
+  }, 300);
+}
+
+// Server avanti di piu' passi rispetto al salvato: mai indietro, stesso creatore, e le regole del primo stato visto.
+async function validoDopoRicarica(contenuto, precedente, roomId, dip) {
+  if (!contenuto || !precedente) return false;
+  if (!(contenuto.versione > precedente.versione)) return false;
+  if (contenuto.creatore !== precedente.creatore) return false;
+  return statoValido(contenuto, null, roomId, dip);
+}
+
+
+// [palacan-g6stato] FIRMA DELLA CHIAVE PRINCIPALE sullo stato dei gruppi (come Signal: conta la persona, non il telefono).
+// Prima lo stato valeva solo se il DISPOSITIVO che l'aveva scritto era ancora attivo: dopo un cambio di telefono, un
+// ripristino (ogni ripristino crea un'identita' nuova, ident1), una revoca o la scadenza dopo 30 giorni, chi non ne aveva
+// gia' una copia verificata lo rifiutava per sempre e il gruppo restava bloccato. Ora chi possiede la chiave principale
+// (ed25519 + ML-DSA-65) firma anche con quella; chi legge la verifica con la chiave principale dell'autore (autofirma, prima
+// vista ricordata, niente declassamento: fiduciaContatti) e allora non serve che quel dispositivo sia ancora attivo.
+// Contesto ibrido 'stato-gruppo', lo stesso della firma del dispositivo: il testo ibrido e' legato alle chiavi di chi
+// firma, quindi una firma del dispositivo non vale mai come firma principale, ne' il contrario.
+const CONTESTO_STATO = 'stato-gruppo';
+const PRINCIPALE_NOTA_MS = 10 * 60 * 1000;
+const PRINCIPALE_ASSENTE_MS = 60 * 1000;
+export const RILETTURA_DISCO_MS = 30 * 1000;
+const principaliAutori = new Map();  // "io|autore" -> { principale, scade }
+const migrazioniTentate = new Set();  // stanze gia' riscritte con la firma principale in questa pagina (un tentativo solo)
+const ultimeRiletture = new Map();  // stanza -> ultima volta che si e' riletto il disco per lei
+
+function dimenticaG6() {
+  principaliAutori.clear();
+  migrazioniTentate.clear();
+  ultimeRiletture.clear();
+}
+
+/** La firma della chiave principale dell'autore regge sul contenuto (senza firme)? Mai un'eccezione. */
+async function firmaPrincipaleRegge(contenuto, principaleAutore, verificaPrincipale) {
+  try {
+    const f = contenuto && contenuto.firma_principale;
+    if (!f || typeof f !== 'object' || typeof principaleAutore !== 'function' || typeof verificaPrincipale !== 'function') return false;
+    const p = await principaleAutore(contenuto.autore);
+    if (!p || !p.ed || !p.pq || !p.impronta || String(f.q || '') !== String(p.impronta)) return false;
+    return (await verificaPrincipale(p, canonico(senzaFirme(contenuto)), f)) === true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function verificaFirmaPrincipale(principale, testo, f) {
+  return verificaIbrida({ contesto: CONTESTO_STATO, ed: principale.ed, pubblica: principale.pq, messaggio: testo, fe: f.fe, fq: f.fq });
+}
+
+/** Chiave principale di "autore" vista da "io": quella del server se regge l'autofirma, altrimenti quella ricordata. */
+async function principaleDellAutore(io, autore, token, ora = Date.now()) {
+  const me = String(io || '').trim().toLowerCase();
+  const lui = String(autore || '').trim().toLowerCase();
+  if (!me || !lui) return null;
+  const k = `${me}|${lui}`;
+  const nota = principaliAutori.get(k);
+  if (nota && nota.scade > ora) return nota.principale;
+  let consegnata = null;
+  try {
+    const elenco = await apiService.getDispositiviDi(lui, token);
+    consegnata = elenco && elenco.principale ? elenco.principale : null;
+  } catch (_) {
+    consegnata = null;  // server che non risponde o utente non piu' trovato: vale quella ricordata
+  }
+  let principale = null;
+  try {
+    const v = await valutaPrincipale({ io: me, utente: lui, principale: consegnata });
+    principale = v && v.principale ? v.principale : null;
+  } catch (_) {
+    principale = null;
+  }
+  if (principaliAutori.size > 300) principaliAutori.clear();
+  principaliAutori.set(k, { principale, scade: ora + (principale ? PRINCIPALE_NOTA_MS : PRINCIPALE_ASSENTE_MS) });
+  return principale;
+}
+
+/** Firma con la chiave principale di questo account, se questo dispositivo la possiede: { q, fe, fq } oppure null. */
+function firmaStatoConPrincipale(io, testo) {
+  try {
+    const materiale = chiavePrincipalePerBackup(io);
+    if (!materiale) return null;
+    const f = firmaConPrincipale(materiale, CONTESTO_STATO, testo);
+    return f && f.fe && f.fq ? { q: materiale.impronta, fe: f.fe, fq: f.fq } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function improntaPrincipaleSicura(io) {
+  try {
+    return improntaPrincipale(io) || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function aggiungiFirmaPrincipale(contenuto, dip) {
+  delete contenuto.firma_principale;
+  try {
+    const f = dip && typeof dip.firmaPrincipale === 'function' ? dip.firmaPrincipale(canonico(senzaFirme(contenuto))) : null;
+    if (f && f.q && f.fe && f.fq) contenuto.firma_principale = { q: String(f.q), fe: String(f.fe), fq: String(f.fq) };
+  } catch (_) { /* senza firma principale: come prima */ }
+}
+
+// Migrazione: uno stato valido senza la firma della chiave principale (o, se l'autore sono io, con una mia chiave
+// principale di prima) lo riscrive uguale chi ce l'ha. Una volta per stanza in questa pagina: se la firma non riesce,
+// niente riscritture a ripetizione; una volta firmato nessuno lo riscrive piu' (niente rimpalli).
+function daFirmareConPrincipale(contenuto, io, dip) {
+  try {
+    const mia = dip && typeof dip.improntaPrincipale === 'function' ? dip.improntaPrincipale(io) : null;
+    if (!mia || !contenuto || !io) return false;
+    const f = contenuto.firma_principale;
+    const serve = !f || typeof f !== 'object' || (contenuto.autore === io && String(f.q || '') !== String(mia));
+    if (!serve) return false;
+    const stanza = String(contenuto.stanza);
+    if (migrazioniTentate.has(stanza)) return false;
+    if (migrazioniTentate.size > 2000) migrazioniTentate.clear();
+    migrazioniTentate.add(stanza);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+// Il server ha una versione che qui non si conosce ancora: se nel frattempo un mio altro dispositivo ha messo nel backup
+// (e la sincronizzazione ha portato sul disco) uno stato verificato piu' recente, lo si usa come ultimo stato valido,
+// come dopo un ricaricamento (G5). Al massimo una rilettura ogni RILETTURA_DISCO_MS per stanza. Mai un'eccezione.
+async function dalDiscoSeServe(io, roomId, contenuto, ora = Date.now()) {
+  try {
+    const id = String(roomId);
+    const chi = String(io || '');
+    if (!chi || !contenuto || !Number.isInteger(contenuto.versione)) return;
+    const attuale = stati.get(id) || null;
+    if (attuale && attuale.versione >= contenuto.versione) return;
+    if (ora - (ultimeRiletture.get(id) || 0) < RILETTURA_DISCO_MS) return;
+    if (ultimeRiletture.size > 2000) ultimeRiletture.clear();
+    ultimeRiletture.set(id, ora);
+    const salvati = await leggiDatoG5(chi, 'stati_gruppi');
+    const s = salvati && typeof salvati === 'object' ? salvati[id] : null;
+    if (!statoSalvatoValido(s, id) || !s.membri.includes(chi)) return;
+    if (attuale && (s.versione <= attuale.versione || s.creatore !== attuale.creatore)) return;
+    stati.set(id, s);
+    statiDalDisco.add(id);
+  } catch (_) {
+    // il disco non si legge: come prima
+  }
+}
+
+// Solo per le prove.
+export function _dimenticaRiletture() {
+  ultimeRiletture.clear();
 }

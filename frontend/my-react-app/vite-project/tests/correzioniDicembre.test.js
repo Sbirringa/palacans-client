@@ -31,7 +31,7 @@ describe('stanza aperta salvata', () => {
   it('App.jsx non salva piu\' l\'oggetto intero della stanza', () => {
     const app = leggi('src', 'App.jsx');
     expect(app).not.toContain('JSON.stringify(currentRoom)');
-    expect(app.match(/statoStanzaDaSalvare\(currentRoom\)/g)).toHaveLength(2);
+    expect(app.match(/statoStanzaDaSalvare\(currentRoom\)/g)).toBeNull();  // [palacan-avvio1] [palacan-notifiche9c] la chat aperta non si salva piu'
   });
 });
 

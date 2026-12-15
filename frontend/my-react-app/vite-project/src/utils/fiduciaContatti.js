@@ -12,6 +12,7 @@
 //     Signal). Non cambia quando si aggiunge un dispositivo.
 import { verificaChiavePrincipale, dispositivoFirmato } from './chiavePrincipale';
 import { avvisaNonFirmati } from './dispositiviNonFirmati';
+import { valutaElenco } from './elencoFirmato';  // [palacan-t22elenco]
 
 const t = (v) => (v == null ? '' : String(v).trim().toLowerCase());
 const archivio = (io) => `palacan_principali_contatti_${t(io)}`;
@@ -95,7 +96,10 @@ export async function filtraDispositiviFirmati({ io, utente, bundles, haVerifica
   if (!principale) return { ammessi: lista, esclusi: [], principale: null };
   const ammessi = [];
   const esclusi = [];
-  for (const b of lista) (dispositivoFirmato(utente, principale, b) ? ammessi : esclusi).push(b);
+  // [palacan-t22elenco] T2-2 solo i dispositivi dell'elenco firmato (se la persona ne ha uno): un revocato non torna in vita
+  const elenco = valutaElenco({ io, utente, elenco: bundles && bundles.elenco, principale });
+  const nellElenco = (b) => !elenco || elenco.has(String((b && b.identity_key) || '').trim());
+  for (const b of lista) (dispositivoFirmato(utente, principale, b) && nellElenco(b) ? ammessi : esclusi).push(b);
   if (typeof aggiungiNote === 'function' && ammessi.length) {
     aggiungiNote(io, utente, ammessi.map((b) => b.identity_key).filter(Boolean));
   }

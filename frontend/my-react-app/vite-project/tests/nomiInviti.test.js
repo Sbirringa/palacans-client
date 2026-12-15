@@ -76,7 +76,7 @@ describe('nome del gruppo negli inviti (metadati A3.2b-2)', () => {
     const dash = readFileSync('src/pages/Dashboard.jsx', 'utf8');
     expect(dash).toContain('return invitaConNome(roomId, username, authToken);');
     expect(dash).toContain('setPendingInvites(await apriNomiInviti(');
-    expect(readFileSync('src/components/ContactsList.jsx', 'utf8')).toContain('await invitaConNome(newRoom.id, selectedContact.username, token);');
+    // [palacan-o1segreti2] ContactsList.jsx tolto in O1: era codice morto (nessun file lo importava); Dashboard e PendingInvites restano controllati
     const pend = readFileSync('src/components/PendingInvites.jsx', 'utf8');
     expect(pend).toContain('setInvites(await apriNomiInviti(');
     expect(pend).not.toContain('setInterval(fetchInvites, 15000)');

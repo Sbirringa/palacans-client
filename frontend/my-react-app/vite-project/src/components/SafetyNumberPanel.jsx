@@ -42,7 +42,7 @@ import LettoreQr from './LettoreQr';
  */
 const TESTI_ESITO = {
   [ESITI_QR.OK]: ['safety_number.qr_ok', 'Codice corretto: il dispositivo inquadrato è verificato. Ora fate il contrario: il tuo contatto inquadra il tuo codice.'],
-  [ESITI_QR.NON_VALIDO]: ['safety_number.qr_not_valid', 'Questo non è un codice di verifica di Palacan.'],
+  [ESITI_QR.NON_VALIDO]: ['safety_number.qr_not_valid', 'Questo non è un codice di verifica di Palacans.'],
   [ESITI_QR.ALTRO_CONTATTO]: ['safety_number.qr_other_contact', 'Questo codice è di un\'altra persona, non del contatto di questa chat.'],
   [ESITI_QR.NON_PER_TE]: ['safety_number.qr_not_for_you', 'Questo codice è stato creato per una chat con un\'altra persona, non con te.'],
   [ESITI_QR.TUA_CHIAVE_DIVERSA]: ['safety_number.qr_your_key_differs', 'ATTENZIONE: il dispositivo del tuo contatto non vede la tua chiave vera. Qualcuno può essersi messo in mezzo. Non scrivere cose riservate e avvisa il contatto.'],

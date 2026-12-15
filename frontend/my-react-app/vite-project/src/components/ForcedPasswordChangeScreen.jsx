@@ -31,7 +31,8 @@
 //      password (niente Routes montate, niente navigate() possibile).
 
 import React, { useState } from 'react';
-import { Loader2, Lock, LogOut, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Lock, LogOut } from 'lucide-react';
+import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
 import PasswordRequirementsChecklist, {
   isPasswordValid,
 } from './PasswordRequirementsChecklist.jsx';
@@ -159,8 +160,7 @@ export default function ForcedPasswordChangeScreen({
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
+  // [palacan-o1segreti] l'occhio adesso e' dentro CampoSegreto, uno per campo (raggiungibile da tastiera)
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -207,54 +207,34 @@ export default function ForcedPasswordChangeScreen({
             <label style={styles.label} htmlFor="fpc-current">
               Password temporanea (fornita dalla tua azienda)
             </label>
-            <div style={styles.inputWrap}>
-              <input
-                id="fpc-current"
-                type={showCurrent ? 'text' : 'password'}
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                style={styles.input}
-                autoComplete="current-password"
-                autoFocus
-              />
-              <button
-                type="button"
-                style={styles.eyeButton}
-                onClick={() => setShowCurrent((v) => !v)}
-                tabIndex={-1}
-                aria-label={showCurrent ? 'Nascondi password' : 'Mostra password'}
-              >
-                {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
+            <CampoSegreto
+              id="fpc-current"
+              valore={currentPassword}
+              onCambia={setCurrentPassword}
+              style={styles.input}
+              autoComplete="current-password"
+              autoFocus
+              coloreOcchio="#94a3b8"
+              coloreAvviso="#B45309"
+            />
           </div>
 
           <div style={styles.fieldWrap}>
             <label style={styles.label} htmlFor="fpc-new">
               Nuova password
             </label>
-            <div style={styles.inputWrap}>
-              <input
-                id="fpc-new"
-                type={showNew ? 'text' : 'password'}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                style={{
-                  ...styles.input,
-                  ...(isSameAsCurrent ? styles.inputError : {}),
-                }}
-                autoComplete="new-password"
-              />
-              <button
-                type="button"
-                style={styles.eyeButton}
-                onClick={() => setShowNew((v) => !v)}
-                tabIndex={-1}
-                aria-label={showNew ? 'Nascondi password' : 'Mostra password'}
-              >
-                {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
+            <CampoSegreto
+              id="fpc-new"
+              valore={newPassword}
+              onCambia={setNewPassword}
+              style={{
+                ...styles.input,
+                ...(isSameAsCurrent ? styles.inputError : {}),
+              }}
+              autoComplete="new-password"
+              coloreOcchio="#94a3b8"
+              coloreAvviso="#B45309"
+            />
 
             {/* ── Checklist LIVE: ogni regola si spunta in verde man mano
                che la password digitata la soddisfa, stesso pattern delle
@@ -270,19 +250,18 @@ export default function ForcedPasswordChangeScreen({
             <label style={styles.label} htmlFor="fpc-confirm">
               Conferma nuova password
             </label>
-            <div style={styles.inputWrap}>
-              <input
-                id="fpc-confirm"
-                type={showNew ? 'text' : 'password'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                style={{
-                  ...styles.input,
-                  ...(confirmPassword.length > 0 && !passwordsMatch ? styles.inputError : {}),
-                }}
-                autoComplete="new-password"
-              />
-            </div>
+            <CampoSegreto
+              id="fpc-confirm"
+              valore={confirmPassword}
+              onCambia={setConfirmPassword}
+              style={{
+                ...styles.input,
+                ...(confirmPassword.length > 0 && !passwordsMatch ? styles.inputError : {}),
+              }}
+              autoComplete="new-password"
+              coloreOcchio="#94a3b8"
+              coloreAvviso="#B45309"
+            />
           </div>
 
           {isSameAsCurrent && (

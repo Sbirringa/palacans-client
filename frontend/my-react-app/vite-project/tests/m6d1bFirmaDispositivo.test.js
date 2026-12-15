@@ -46,6 +46,6 @@ describe('M6d1b - firma del dispositivo appena registrato', () => {
 
   it('collegamento: la firma di questo dispositivo passa da finoAlDispositivo', () => {
     const testo = readFileSync('src/utils/chiavePrincipale.js', 'utf8');
-    expect(testo).toContain('await finoAlDispositivo(() => api.putFirmaDispositivo(t(dispositivo), { impronta_principale: locale.impronta, firma_ed: f.fe, firma_pq: f.fq }, token));');
+    expect(testo).toContain('await finoAlDispositivo(() => api.putFirmaDispositivo(t(dispositivo), { impronta_principale: locale.impronta, firma_ed: f.fe, firma_pq: f.fq, ...(f2 ? { ed: t(ed), firma_ed_v2: f2.fe, firma_pq_v2: f2.fq } : {}) }, token));');  // [palacan-g2firmav2] stessa regola, con la v2
   });
 });

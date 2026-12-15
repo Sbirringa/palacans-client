@@ -74,8 +74,11 @@ describe('ContactSearch — invio richiesta di contatto', () => {
       expect(onContactAdded).toHaveBeenCalledWith('mario_rossi');
     });
 
-    // Rimosso dai risultati dopo l'invio riuscito.
-    expect(screen.queryByText((_, el) => el?.textContent === '@mario_rossi')).not.toBeInTheDocument();
+    // Rimosso dai risultati dopo l'invio riuscito. [palacan-vitest2] dentro waitFor: React aggiorna la lista un attimo
+    // dopo la chiamata a onContactAdded, e fuori dall'attesa il controllo dipendeva dai tempi (rosso con vmThreads).
+    await waitFor(() => {
+      expect(screen.queryByText((_, el) => el?.textContent === '@mario_rossi')).not.toBeInTheDocument();
+    });
   });
 
   it('se la richiesta fallisce (es. già amici), l\'utente resta nei risultati e nessun onContactAdded viene chiamato', async () => {

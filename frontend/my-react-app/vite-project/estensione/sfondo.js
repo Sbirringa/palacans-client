@@ -7,7 +7,7 @@
 // (palacan-crypto in WebAssembly); poi confronta le impronte dei file che la pagina ha caricato (le calcola
 // pagina.js) e accende l'icona: verde, rossa o grigia. Ricorda l'ultimo numero di rilascio visto: una versione piu'
 // vecchia, anche se firmata, e' rossa.
-// Non legge i messaggi, non legge le richieste del browser, vede solo il sito di Palacan.
+// Non legge i messaggi, non legge le richieste del browser, vede solo il sito di Palacans.
 
 import * as motore from './palacan_crypto.js';
 import { SITO, CHIAVE_RILASCIO } from './configurazione.js';
@@ -46,9 +46,9 @@ async function leggiScheda(id) {
 }
 
 const ASPETTO = {
-  verde: { testo: '✓', colore: '#1a7f37', titolo: 'Palacan Verifica: il sito coincide con il codice pubblicato e firmato' },
-  rosso: { testo: '!', colore: '#cf222e', titolo: 'Palacan Verifica: ATTENZIONE, il sito NON coincide con il codice firmato' },
-  grigio: { testo: '…', colore: '#6e7781', titolo: 'Palacan Verifica: controllo in corso o non completo' },
+  verde: { testo: '✓', colore: '#1a7f37', titolo: 'Palacans Verifica: il sito coincide con il codice pubblicato e firmato' },
+  rosso: { testo: '!', colore: '#cf222e', titolo: 'Palacans Verifica: ATTENZIONE, il sito NON coincide con il codice firmato' },
+  grigio: { testo: '…', colore: '#6e7781', titolo: 'Palacans Verifica: controllo in corso o non completo' },
 };
 async function mostra(tabId, s) {
   const a = ASPETTO[s.stato] || ASPETTO.grigio;

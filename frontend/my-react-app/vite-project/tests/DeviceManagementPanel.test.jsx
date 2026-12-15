@@ -90,9 +90,11 @@ describe('DeviceManagementPanel — revoca (operazione di sicurezza)', () => {
 
     await waitFor(() => screen.getByText('iPhone di Mario'));
 
-    fireEvent.click(screen.getByRole('button', { name: /revoca/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revoca' }));  // [palacan-mobile2] revoca in due passi
+    fireEvent.change(screen.getByLabelText("Password dell'account"), { target: { value: 'pw-di-prova' } });  // [palacan-r1sessioni]
+    fireEvent.click(screen.getByRole('button', { name: 'Sì, revoca' }));
 
-    expect(apiService.revokeDevice).toHaveBeenCalledWith('dev1', 'token_test');
+    expect(apiService.revokeDevice).toHaveBeenCalledWith('dev1', 'token_test', 'pw-di-prova');  // [palacan-r1sessioni]
 
     await waitFor(() => {
       expect(screen.getByText(/Revocato/)).toBeInTheDocument();
@@ -117,7 +119,9 @@ describe('DeviceManagementPanel — revoca (operazione di sicurezza)', () => {
     render(<DeviceManagementPanel token="token_test" />);
     await waitFor(() => screen.getByText('iPhone di Mario'));
 
-    const bottone = screen.getByRole('button', { name: /revoca/i });
+    fireEvent.click(screen.getByRole('button', { name: 'Revoca' }));  // [palacan-mobile2] revoca in due passi
+    fireEvent.change(screen.getByLabelText("Password dell'account"), { target: { value: 'pw-di-prova' } });  // [palacan-r1sessioni]
+    const bottone = screen.getByRole('button', { name: 'Sì, revoca' });
     fireEvent.click(bottone);
     fireEvent.click(bottone); // secondo click, mentre la prima revoca e' ancora in sospeso
     fireEvent.click(bottone); // terzo, per sicurezza
@@ -137,7 +141,9 @@ describe('DeviceManagementPanel — revoca (operazione di sicurezza)', () => {
     render(<DeviceManagementPanel token="token_test" />);
     await waitFor(() => screen.getByText('iPhone di Mario'));
 
-    fireEvent.click(screen.getByRole('button', { name: /revoca/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revoca' }));  // [palacan-mobile2] revoca in due passi
+    fireEvent.change(screen.getByLabelText("Password dell'account"), { target: { value: 'pw-di-prova' } });  // [palacan-r1sessioni]
+    fireEvent.click(screen.getByRole('button', { name: 'Sì, revoca' }));
 
     await waitFor(() => {
       expect(screen.getByText('Errore nella revoca del dispositivo.')).toBeInTheDocument();

@@ -1,5 +1,5 @@
 (* =====================================================================================================================
-   Palacan - modello formale 1: "raccogli ora, decifra dopo" (harvest now, decrypt later)        [palacan-pq6a]
+   Palacans - modello formale 1: "raccogli ora, decifra dopo" (harvest now, decrypt later)        [palacan-pq6a]
 
    Cosa modella (vedi frontend src/utils/bustePq.js, chiaviPq.js e crypto/palacan-crypto/src/pq.rs):
      - Alice manda a un dispositivo di Bob una chiave di stanza (Megolm) dentro un messaggio Olm (X25519, 3DH);
@@ -8,7 +8,7 @@
        autenticati; contesto = mittente | curva del mittente | destinatario | curva del destinatario;
      - la chiave ML-KEM di Bob arriva dal SERVER (qui: dall'attaccante) con la firma ed25519 del dispositivo, verificata
        con la chiave ed25519 di Bob nota ad Alice (imparata via Olm, TOFU);
-     - la chiave usa e getta (OTK) di Bob arriva dal server SENZA firma (come oggi in Palacan).
+     - la chiave usa e getta (OTK) di Bob arriva dal server SENZA firma (come oggi in Palacans).
    Attaccante: controlla la rete e il server (Dolev-Yao), oggi senza computer quantistico (fase 0). In FASE 1 arriva il
    computer quantistico: TUTTI i segreti classici diventano noti (logaritmi discreti X25519 di identita', OTK ed
    effimere; chiavi di firma ed25519). Le chiavi ML-KEM restano sicure.

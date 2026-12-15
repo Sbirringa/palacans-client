@@ -4,6 +4,7 @@ import { T } from './theme';
 import { useTranslation } from 'react-i18next';
 import PermissionsMatrix from './PermissionsMatrix';
 import { getRoles, createRole, updateRole, deleteRole, getPermissions } from './adminApiService';
+import { chiediConferma } from '../components/DialogoApp';  // [palacan-ui2]
 
 const EMPTY_DRAFT = {
   name: '',
@@ -113,7 +114,12 @@ export default function RolesPanel({ authToken, showToast }) {
 
   const handleDelete = async () => {
     if (!selectedRoleId) return;
-    if (!window.confirm(t('admin.roles_panel.confirm_delete'))) return;
+    if (!(await chiediConferma({  // [palacan-ui2] finestra dell'app, non quella del browser
+      messaggio: t('admin.roles_panel.confirm_delete'),
+      conferma: t('admin.roles_panel.delete_button'),
+      annulla: t('admin.roles_panel.cancel_button'),
+      pericolo: true,
+    }))) return;
     setBusy(true);
     try {
       await deleteRole(selectedRoleId, authToken);

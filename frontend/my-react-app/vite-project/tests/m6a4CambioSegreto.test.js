@@ -14,6 +14,12 @@ import {
 
 const STANZA = '44444444-4444-4444-4444-444444444444';
 const aspetta = () => new Promise((ok) => setTimeout(ok, 20));
+// [palacan-m6a4attesa] il segreto si conferma in sottofondo (calcolo crittografico): con il PC carico 20 ms fissi non bastano.
+// Si aspetta finche' la condizione e' vera, al massimo 3 secondi; poi l'expect dice comunque com'e' andata.
+async function finche(condizione, massimo = 3000) {
+  const inizio = Date.now();
+  while (!condizione() && Date.now() - inizio < massimo) await aspetta();
+}
 
 function archivioPerUtente() {
   const utenti = new Map();
@@ -37,7 +43,7 @@ async function conSegreto() {
   const segreto = nuovoSegretoStanza();
   registraStanzaSegreto(STANZA, { is_corporate: false, verificatore_accesso: await verificatoreDa(segreto) });
   await imparaSegretoStanza(STANZA, segreto);
-  await aspetta();
+  await finche(() => segretoConfermato(STANZA) === segreto);  // [palacan-m6a4attesa]
   expect(segretoConfermato(STANZA)).toBe(segreto);
   return segreto;
 }
@@ -66,7 +72,7 @@ describe('M6a4 - cambio del segreto di stanza', () => {
     const nuovo = nuovoSegretoStanza();
     expect(await imparaSegretoStanza(STANZA, nuovo)).toBe(false);  // c'e' gia' uno confermato: candidato
     registraStanzaSegreto(STANZA, { is_corporate: false, verificatore_accesso: await verificatoreDa(nuovo) });
-    await aspetta();
+    await finche(() => segretoConfermato(STANZA) === nuovo);  // [palacan-m6a4attesa]
     expect(segretoConfermato(STANZA)).toBe(nuovo);
   });
 

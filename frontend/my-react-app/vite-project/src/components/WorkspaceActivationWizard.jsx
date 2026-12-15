@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { SCHEMA_NOME_UTENTE_HTML } from '../utils/nomeUtente';  // [palacan-dic7]
+import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
 import {
   X,
   Building2,
@@ -107,7 +108,7 @@ export default function WorkspaceActivationWizard({
             className="text-lg font-bold tracking-tight text-[#1A1A1A]"
             style={{ fontFamily: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif" }}
           >
-            Palacan
+            Palacans
           </span>
         </div>
         <div className={`flex items-start justify-between border-b ${T.borderSoft} px-6 py-5`}>
@@ -201,15 +202,16 @@ export default function WorkspaceActivationWizard({
                 <KeyRound className={`h-4 w-4 ${T.textFaint}`} />
                 {t('workspace.password_label')}
               </label>
-              <input
+              <CampoSegreto
                 id="workspace-password"
-                type="password"
-                value={enterprisePassword}
-                onChange={(e) => setEnterprisePassword(e.target.value)}
+                valore={enterprisePassword}
+                onCambia={setEnterprisePassword /* [palacan-o1segreti] */}
                 placeholder={isActivationMode ? t('workspace.password_placeholder_activation') : t('workspace.password_placeholder_login')}
                 autoComplete={isActivationMode ? 'new-password' : 'current-password'}
                 disabled={loading}
                 className={`w-full rounded-xl border ${T.border} ${T.elevated} px-4 py-3 text-sm ${T.text} outline-none transition-colors duration-150 placeholder:${T.textFaint} focus:border-[#155E75]/60 disabled:cursor-not-allowed disabled:opacity-60`}
+                coloreOcchio="#6B7280"
+                coloreAvviso="#B45309"
               />
             </div>
 

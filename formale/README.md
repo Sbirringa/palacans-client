@@ -1,7 +1,7 @@
-# Modelli formali di Palacan
+# Modelli formali di Palacans
 
 In questa cartella ci sono le dimostrazioni automatiche delle proprietà di sicurezza della parte post-quantum di
-Palacan. Le controlla ProVerif (Inria) a ogni modifica, nel workflow `.github/workflows/modelli-formali.yml`.
+Palacans. Le controlla ProVerif (Inria) a ogni modifica, nel workflow `.github/workflows/modelli-formali.yml`.
 
 Il registro di tutte le garanzie dell'app (L1–L4, R1), con le prove e i limiti dichiarati, è più sotto, nella
 sezione «Chiusura dei limiti».
@@ -69,7 +69,7 @@ ProVerif ragiona sul protocollo. Il codice Rust che va online (`crypto/palacan-c
 
 Una cosa trovata da proptest e tenuta così di proposito: alterare la **seconda metà** del seme ML-KEM (`z` di
 FIPS 203) non impedisce di aprire le buste, perché `z` serve solo al rifiuto implicito e non cambia la chiave. È il
-comportamento di ML-KEM, non un difetto di Palacan: il seme resta segreto per intero.
+comportamento di ML-KEM, non un difetto di Palacans: il seme resta segreto per intero.
 
 ## Limiti (detti chiaramente)
 
@@ -101,10 +101,10 @@ quale prova. Le prove automatiche girano in CI a ogni modifica: chi vuole può r
 
 | Passo | Garanzia | Prova |
 |---|---|---|
-| **L1a** (`0329e49`) | La pagina può eseguire solo codice del sito stesso: Content-Security-Policy senza script in linea né da altri siti, più le altre intestazioni di sicurezza. Niente Google Fonts né immagini delle emoji da un CDN: nessun servizio esterno vede l'indirizzo IP di chi apre Palacan. | `frontend/my-react-app/vite-project/sicurezza/intestazioni.mjs`, `frontend/my-react-app/vite-project/tests/sicurezzaWeb.test.js`, `frontend/my-react-app/vite-project/scripts/verificaCsp.mjs` (Chromium vero, richieste esterne bloccate) |
+| **L1a** (`0329e49`) | La pagina può eseguire solo codice del sito stesso: Content-Security-Policy senza script in linea né da altri siti, più le altre intestazioni di sicurezza. Niente Google Fonts né immagini delle emoji da un CDN: nessun servizio esterno vede l'indirizzo IP di chi apre Palacans. | `frontend/my-react-app/vite-project/sicurezza/intestazioni.mjs`, `frontend/my-react-app/vite-project/tests/sicurezzaWeb.test.js`, `frontend/my-react-app/vite-project/scripts/verificaCsp.mjs` (Chromium vero, richieste esterne bloccate) |
 | **L1b** (`38aa6ab`) | Build riproducibile: dallo stesso commit esce lo stesso sito, byte per byte. La build usa solo valori pubblici e scrive l'impronta SHA-256 di ogni file. GitHub rifà la build e pubblica le impronte, e chiunque può confrontarle con il sito vero. | `frontend/my-react-app/vite-project/sicurezza/impronte.mjs`, `frontend/my-react-app/vite-project/sicurezza/configurazione-pubblica.json`, `.github/workflows/build-verificabile.yml`, `frontend/my-react-app/vite-project/scripts/verificaSito.mjs`, `frontend/my-react-app/vite-project/tests/buildVerificabile.test.js` |
 | **L1c** (`633eb7b`) | L'elenco delle impronte è **firmato** con la chiave di rilascio ibrida (ed25519 + ML-DSA-65). La parte privata non è mai stata sul server né su GitHub. Chi controlla il server può cambiare i file, ma non firmarli. Il numero di rilascio cresce sempre, quindi una versione vecchia non torna online senza che si veda. | `frontend/my-react-app/vite-project/sicurezza/rilascio.mjs`, `frontend/my-react-app/vite-project/scripts/firmaRilascio.mjs`, `strumenti/pubblica_frontend.py`, `frontend/my-react-app/vite-project/tests/firmaRilascio.test.js` |
-| **L1d** (`8a112d0`) | Estensione per il browser **Palacan Verifica** (Chrome, Edge, Brave). A ogni apertura controlla la firma con la chiave fissata nell'estensione, l'impronta della pagina e di **ogni** file che la pagina carica (anche dopo), lo script di servizio, la CSP e il numero di rilascio. L'icona è verde, rossa con il motivo, oppure grigia. | `frontend/my-react-app/vite-project/estensione/controllo.js`, `frontend/my-react-app/vite-project/tests/estensioneVerifica.test.js` (stessi esiti della verifica di L1c, con il motore vero), `frontend/my-react-app/vite-project/scripts/verificaEstensione.mjs` (Chromium vero: verde sul sito giusto, rosso per file cambiati, pagina cambiata, versione vecchia, firma tolta, firma di un'altra chiave, CSP tolta) |
+| **L1d** (`8a112d0`) | Estensione per il browser **Palacans Verifica** (Chrome, Edge, Brave). A ogni apertura controlla la firma con la chiave fissata nell'estensione, l'impronta della pagina e di **ogni** file che la pagina carica (anche dopo), lo script di servizio, la CSP e il numero di rilascio. L'icona è verde, rossa con il motivo, oppure grigia. | `frontend/my-react-app/vite-project/estensione/controllo.js`, `frontend/my-react-app/vite-project/tests/estensioneVerifica.test.js` (stessi esiti della verifica di L1c, con il motore vero), `frontend/my-react-app/vite-project/scripts/verificaEstensione.mjs` (Chromium vero: verde sul sito giusto, rosso per file cambiati, pagina cambiata, versione vecchia, firma tolta, firma di un'altra chiave, CSP tolta) |
 
 Chiave pubblica di rilascio: `frontend/my-react-app/vite-project/sicurezza/chiave-rilascio-pubblica.json`.
 Impronte: ML-DSA-65 `b17eb99909ede552…`, ed25519 `laOmhJxypCT8…`.
@@ -150,7 +150,7 @@ Impronte: ML-DSA-65 `b17eb99909ede552…`, ed25519 `laOmhJxypCT8…`.
 
 ### Limiti dichiarati (cosa NON è garantito oggi)
 
-- **Il web dipende ancora dal server, per chi non usa l'estensione.** Chi apre Palacan senza Palacan Verifica riceve
+- **Il web dipende ancora dal server, per chi non usa l'estensione.** Chi apre Palacans senza Palacans Verifica riceve
   il codice dal server a ogni apertura. Un cambio mirato a una sola persona si può scoprire solo dopo, con
   `verificaSito.mjs`, e non prima. L'obiettivo è un'app installabile (Tauri o Capacitor) firmata con la chiave di
   rilascio, che si aggiorna solo con versioni firmate.

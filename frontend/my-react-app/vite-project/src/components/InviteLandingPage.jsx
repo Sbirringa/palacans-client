@@ -1,11 +1,11 @@
 /**
- * InviteLandingPage.jsx — Palacan
+ * InviteLandingPage.jsx — Palacans
  *
  * Pagina pubblica su /i/:token. Nessuna autenticazione richiesta per vederla: chiama GET /invite-links/:token (via
  * apiService.getInviteLinkInfo, senza Authorization) per mostrare chi ha invitato PRIMA di qualunque accesso o
  * registrazione.
  *
- * Aspetto: lo stesso ingresso cinematografico della home (FragmentHero: i frammenti che si compongono in PALACAN),
+ * Aspetto: lo stesso ingresso cinematografico della home (FragmentHero: i frammenti che si compongono in PALACANS),
  * l'ambiente SfondoPalacan dietro e il selettore della lingua. Testi nelle cinque lingue dell'app (testiInvito.js),
  * inglese per impostazione predefinita.
  *
@@ -21,7 +21,7 @@
  * finisce nella console.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';  // [palacan-vitest2] useRef: il riscatto parte una volta sola
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import * as apiService from '../apiService';
@@ -97,26 +97,35 @@ export default function InviteLandingPage({
   }, [token]);
 
   /* Passo 2: se l'utente e' GIA' autenticato, ingresso immediato */
+  // [palacan-vitest2] Prima: setStatus('redeeming') cambiava 'status', l'effetto ripartiva e la sua pulizia segnava
+  // cancelled = true. Se poi onRedeemNow falliva, l'errore veniva ignorato e la pagina restava per sempre su
+  // "Invio della richiesta…". Ora il riscatto parte una volta sola (riscattoAvviato) e l'errore si mostra sempre,
+  // purche' la pagina sia ancora aperta (montato).
+  const montato = useRef(true);
+  const riscattoAvviato = useRef(false);
   useEffect(() => {
-    if (status !== 'valid' || !isAuthenticated) return;
+    montato.current = true;
+    return () => {
+      montato.current = false;
+    };
+  }, []);
 
-    let cancelled = false;
+  useEffect(() => {
+    if (status !== 'valid' || !isAuthenticated || riscattoAvviato.current) return;
+
+    riscattoAvviato.current = true;
     setStatus('redeeming');
 
     (async () => {
       try {
         await onRedeemNow?.(token);
       } catch (e) {
-        if (!cancelled) {
+        if (montato.current) {
           setError(e.message || '');
           setStatus('invalid');
         }
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, isAuthenticated, token]);
 

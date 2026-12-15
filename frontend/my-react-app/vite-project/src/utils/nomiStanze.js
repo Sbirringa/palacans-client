@@ -1,6 +1,6 @@
 // src/utils/nomiStanze.js
 //
-// Palacan - METADATI A3.1: nomi dei gruppi privati conservati sul dispositivo.
+// Palacans - METADATI A3.1: nomi dei gruppi privati conservati sul dispositivo.
 //
 // Obiettivo (A3.2-A3.3): il server non conosce piu' i nomi dei gruppi PRIVATI. Il nome viaggia dentro la chiave
 // di stanza (cifrata con Olm, e in busta sigillata dall'A2), e ogni dispositivo lo conserva cifrato nella propria

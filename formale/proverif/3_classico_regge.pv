@@ -1,5 +1,5 @@
 (* =====================================================================================================================
-   Palacan - modello formale 3: se ML-KEM e ML-DSA fossero rotti, regge comunque Olm               [palacan-pq6a]
+   Palacans - modello formale 3: se ML-KEM e ML-DSA fossero rotti, regge comunque Olm               [palacan-pq6a]
 
    La parte post-quantum AGGIUNGE protezione e non ne toglie: anche se un giorno si scoprisse un difetto in ML-KEM-768
    o ML-DSA-65 (qui: chiavi segrete post-quantum di Bob note all'attaccante fin dall'inizio), la chiave di stanza resta

@@ -9,17 +9,13 @@
 // originale - la console del browser continua a funzionare normalmente.
 
 import React, { useEffect, useState, useRef } from 'react';
+import { righeDiagnostica, EVENTO_DIAGNOSTICA } from './utils/diagnostica';  // [palacan-diag1]
+import { pannelloAcceso } from './utils/pannelloDebug';  // [palacan-debug2] acceso anche dall'app della Home (iPhone)
 
 const MAX_LINES = 80;
 
 export default function DebugLogOverlay() {
-  const [enabled] = useState(() => {
-    try {
-      return new URLSearchParams(window.location.search).get('debug') === '1';
-    } catch (_) {
-      return false;
-    }
-  });
+  const [enabled] = useState(() => pannelloAcceso());  // [palacan-debug2] ?debug=1, oppure acceso prima su questo dispositivo
   const [lines, setLines] = useState([]);
   const [collapsed, setCollapsed] = useState(false);
   const boxRef = useRef(null);
@@ -66,6 +62,16 @@ export default function DebugLogOverlay() {
       console.warn = originalWarn;
       console.error = originalError;
     };
+  }, [enabled]);
+
+  // [palacan-diag1] righe di diagnostica (utils/diagnostica.js): arrivano anche nel sito pubblicato, dove la build toglie
+  // console.log; si mostrano anche quelle scritte prima che il pannello si aprisse.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    setLines((prima) => [...righeDiagnostica(), ...prima].slice(-MAX_LINES));
+    const suRiga = (evento) => setLines((prev) => [...prev, evento.detail].slice(-MAX_LINES));
+    window.addEventListener(EVENTO_DIAGNOSTICA, suRiga);
+    return () => window.removeEventListener(EVENTO_DIAGNOSTICA, suRiga);
   }, [enabled]);
 
   useEffect(() => {

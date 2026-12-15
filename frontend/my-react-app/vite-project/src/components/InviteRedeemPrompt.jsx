@@ -18,6 +18,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import CampoSegreto, { NON_E_LA_PASSWORD } from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
 
 export default function InviteRedeemPrompt({ error, loading, onSubmit, onCancel }) {
   const [password, setPassword] = useState('');
@@ -48,11 +49,12 @@ export default function InviteRedeemPrompt({ error, loading, onSubmit, onCancel 
         </p>
 
         <form onSubmit={handleSubmit}>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+          <CampoSegreto
+            {...NON_E_LA_PASSWORD}
+            valore={password}
+            onCambia={setPassword}
             placeholder="Password stanza"
+            aria-label="Password stanza"
             autoFocus
             disabled={loading}
           />

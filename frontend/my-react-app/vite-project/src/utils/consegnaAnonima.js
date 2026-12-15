@@ -7,7 +7,7 @@
 // destinatario e non sa chi la manda. Senza la chiave di recapito del destinatario, o se il server non risponde, la
 // busta parte come prima (canale di presenza). Mai un'eccezione.
 import * as apiService from '../apiService';
-import { chiaveRecapitoDi } from './recapito';
+import { chiaveRecapitoDi, dimenticaChiaveRecapitoDi } from './recapito';
 
 function sigillata(messaggio) {
   return Boolean(messaggio) && messaggio.type === 'to_device'
@@ -21,6 +21,7 @@ function sigillata(messaggio) {
 export function spedisciAnonima(messaggio, ripiego = () => {}, opzioni = {}) {
   try {
     const chiaveDi = opzioni.chiaveDi || chiaveRecapitoDi;
+    const dimentica = opzioni.dimentica || dimenticaChiaveRecapitoDi;  // [palacan-notifiche7]
     const api = opzioni.api || apiService;
     if (!sigillata(messaggio)) return false;
     const destinatario = String(messaggio.target_username || messaggio.targetUsername || '').trim();
@@ -29,9 +30,19 @@ export function spedisciAnonima(messaggio, ripiego = () => {}, opzioni = {}) {
     const chiave = chiaveDi(destinatario);
     if (!chiave || typeof api.mandaBustaAnonima !== 'function') return false;
     Promise.resolve()
-      .then(() => api.mandaBustaAnonima(destinatario, chiave, busta))
+      .then(() => (messaggio.dispositivo  // [palacan-p6] per quale dispositivo, solo se l'app lo sa
+        ? api.mandaBustaAnonima(destinatario, chiave, busta, String(messaggio.dispositivo))
+        : api.mandaBustaAnonima(destinatario, chiave, busta)))
       .then((esito) => {  // [palacan-m6c] esito: { ok, ricevuta } oppure false
         if (!esito) {
+          ripiego(messaggio);
+          return;
+        }
+        // [palacan-notifiche7] chiave di recapito che non vale piu' (il destinatario l'ha cambiata): prima il server diceva
+        // "ok" con una ricevuta finta e la busta spariva (chiavi di stanza, segnale di sessione rotta). Ora la busta parte
+        // subito dal canale di presenza e la chiave vecchia si dimentica (si reimpara con la prossima chiave di stanza).
+        if (esito && typeof esito === 'object' && esito.ok === false) {
+          try { dimentica(destinatario, chiave); } catch (_) { /* mai bloccante */ }  // [palacan-notifiche8] la chiave rifiutata
           ripiego(messaggio);
           return;
         }

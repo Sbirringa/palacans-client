@@ -1,8 +1,8 @@
-# Palacan architecture
+# Palacans architecture
 
-This document explains where each part of Palacan runs and what the server stores and sees, for personal accounts
+This document explains where each part of Palacans runs and what the server stores and sees, for personal accounts
 and for companies. The cryptographic details are in [`PROTOCOL.md`](PROTOCOL.md); the threat model, with the attacks
-Palacan is designed to resist and its declared limits, is in [`THREAT_MODEL.md`](THREAT_MODEL.md); how to check all
+Palacans is designed to resist and its declared limits, is in [`THREAT_MODEL.md`](THREAT_MODEL.md); how to check all
 of this yourself is in [`VERIFICATION.md`](VERIFICATION.md).
 
 ## 1. Components
@@ -13,8 +13,8 @@ of this yourself is in [`VERIFICATION.md`](VERIFICATION.md).
 | Cryptography module (Rust: vodozemac, ML-KEM-768, ML-DSA-65) | in the browser, as WebAssembly | yes: `crypto/palacan-crypto` |
 | Static website hosting (nginx, strict Content-Security-Policy) | server | configuration only: `frontend/my-react-app/vite-project/nginx`, `frontend/my-react-app/vite-project/sicurezza` |
 | Backend API and WebSocket relay (Python, FastAPI, PostgreSQL) | server | no |
-| TURN relay for calls | server | no |
-| **Palacan Verifica** browser extension | in the user's browser | yes: `frontend/my-react-app/vite-project/estensione` |
+| TURN relay for calls (Cloudflare; Metered as a fallback) | third-party service | no |
+| **Palacans Verifica** browser extension | in the user's browser | yes: `frontend/my-react-app/vite-project/estensione` |
 
 **Why the server code is not published.** All encryption and decryption happen on the user's device, in the code of
 this repository, before anything leaves it. The server only stores and forwards data that is already encrypted and
@@ -32,7 +32,9 @@ What the server stores and sees is described below, and section 6 says what you 
   the website);
 - for personal accounts: the address book, contact requests, blocks and personal chat lists, kept encrypted on the
   device and in the encrypted backup;
-- the encrypted local history and the encrypted key backup.
+- the encrypted local history and the encrypted key backup;
+- keeping the last valid state of every private group and checking the person's device list, which is signed by
+  their principal key, so that the server can neither take a group back to an older state nor add a device unnoticed.
 
 **On the server:**
 
@@ -40,12 +42,17 @@ What the server stores and sees is described below, and section 6 says what you 
   lockouts live only in the server's memory and are never written to the database;
 - public keys, signatures and the encrypted backup, stored and handed out without being able to forge them;
 - relaying encrypted messages, room keys and sealed boxes, and storing them until they are delivered or expire;
-- for companies: separate workspaces, admin roles, employee accounts, departments and tasks.
+- for companies: separate workspaces, admin roles, employee accounts, departments and tasks;
+- sessions bound to the device that opened them: revoking a device, which requires the account password, closes
+  its sessions at once.
+
+The servers run on Fly.io and the database on Neon (Amazon Web Services), both in Frankfurt (Germany). The server
+connects to the database over TLS with a verified certificate.
 
 ## 3. What the server stores and sees
 
 The server **cannot** read messages, reactions, call content, group names, group state or room keys, and it cannot
-forge signatures. Some metadata is needed to deliver messages; Palacan keeps it as small as it can, and the rules are
+forge signatures. Some metadata is needed to deliver messages; Palacans keeps it as small as it can, and the rules are
 different for personal accounts and for company workspaces.
 
 ### 3.1 Personal accounts (free)
@@ -92,8 +99,13 @@ Inside a company the organisation is **declared**, because the admin manages it:
   not when an admin action happened. Where an order is needed, rows carry a sequence number instead. The time shown
   next to a message comes from inside the encrypted message. Expiries the server must enforce travel inside the item,
   signed by the server (refresh tokens, invitation links), so the database does not hold them either. The only stored
-  dates are the expiry and the revocation deadline of company licenses and, for a chat with self-deleting messages,
-  the next deletion time of that chat (rounded, and not tied to any single message).
+  time is the server's own clock: the quarter-hour of its last cleanup round, tied to no person, chat or license.
+  License expiry and revocation notice, the next deletion round of each private chat and the 30 days after which a
+  device that never comes back is revoked are kept only as a countdown of minutes left, which every cleanup round
+  lowers for all of them at once. Self-deleting messages disappear from each device (screen, memory and encrypted
+  history, with their reactions and quotes) when their timer runs out, counted from when they reached that device;
+  the server deletes its encrypted copies later, in rounds, by sequence number, without knowing when any message was
+  sent.
 - **IP addresses and browsers.** Not stored: sessions keep no IP address and no user agent.
 - **Order of chats.** The server does not know when a chat was last active. The app orders the chat list on the
   device, using the times inside the encrypted messages; the server only gives the sequence number of the last
@@ -105,7 +117,9 @@ Inside a company the organisation is **declared**, because the admin manages it:
   deleted automatically.
 - **Server logs.** In production the logs contain no identifiers, not even stable pseudonyms, no IP addresses and no
   per-request access log, and the server writes only warnings and errors. The hosting platform adds its own timestamp
-  to each log line that is written.
+  to each log line that is written. The web server that delivers the website keeps no access log either.
+- **Usernames.** The server routes messages, connections and key requests by account identifier, not by username,
+  and compares usernames by their fingerprint (the same one used to look them up).
 
 ### 3.4 What the server can still see
 
@@ -117,21 +131,49 @@ Inside a company the organisation is **declared**, because the admin manages it:
   connected, their transport-level IP addresses and the timing of their connections. These are not stored, but the
   hosting provider of the server sees the IP addresses of connections as well.
 - **Chats.** For each chat, how many messages it has (sequence numbers) and the size of the encrypted data.
-- **Calls.** That a call is taking place in a chat, and its start and end. The TURN relay sees the IP addresses of the
-  two sides (each side's address is hidden from the other, not from the relay).
+- **Calls.** That a call is taking place in a chat, and its start and end. The TURN relay (Cloudflare, or Metered as
+  a fallback) sees the IP addresses of the two sides (each side's address is hidden from the other, not from the
+  relay). TURN credentials are issued per account and expire after 24 hours. Google's public STUN servers are not
+  used.
 - **Keys and backup.** Public keys and signatures, the number of prekeys left, the size of the encrypted backup and
   its version number, and the creation time that each device signs into its post-quantum prekeys
   ([`PROTOCOL.md`](PROTOCOL.md), section 4).
-- **Push notifications** are turned off: the server accepts no push subscription, so no browser vendor's push service
-  is involved.
+- **Devices.** The list of each account's devices (signed by the account's principal key, so the server cannot add
+  one unnoticed) and, while they are connected, which of them is connected and whether the app is in the foreground,
+  so that a push wake-up goes only to the devices that need it.
+- **Push notifications** are optional, per device. If the user turns them on, the server stores that browser's push
+  subscription (an address at the browser's push service, two encryption keys and the random identifier of the
+  device). When something new arrives for a device that is not connected, the server sends it an encrypted wake-up
+  with no content. Every wake-up looks the same from outside, so the push service (Apple, Google, Mozilla or
+  Microsoft) cannot tell a message from a call: it learns that something arrived for that browser, and when. The
+  subscription is deleted when notifications are turned off, on sign-out, when the device is revoked, when the push
+  service reports it expired, and when the account is deleted.
 - **Reports.** When a user reports someone, the report (who reported whom, the reason, the optional description, and
   the chat and message concerned) is sent to the server on purpose, so that it can be reviewed.
 - **Company metadata** as listed in section 3.2.
 
+### 3.5 Deleting an account
+
+A personal account can be deleted by its owner from the app (account menu, then "Delete account"), after typing the
+username and the password. The server then removes, in a single transaction, the account and everything that points
+to it: devices, all public keys and signatures, the encrypted backup, recovery codes, sessions, contacts, contact
+requests, invitations, blocks, notifications, push subscriptions, reports and the delivery mailbox. Rows that belong
+to other people and
+only mention the deleted account keep existing without that reference (for example, a chat it created). The device
+that deleted the account also erases its keys and its local chat history.
+
+- **What stays.** Messages already delivered stay on the devices of the people who received them. Messages of
+  private chats carry no sender on the server, so the server cannot tell which of them were written by the deleted
+  account; they follow the normal retention of their chat.
+- **The username.** Only a fingerprint of the username is kept (the same one used to look it up), with no date
+  and nothing else, so that the name can never be registered again and nobody can pretend to be the person who left.
+  A retired name gets the same answer as a name already in use.
+- **Company accounts** are not deleted by their users: the company manages them.
+
 ## 4. Threat model in short
 
-Palacan is designed to protect against a **network attacker**, a **malicious or compromised server** (it cannot read
-content, replace keys without being detected, remove the post-quantum protection or, for users of the Palacan
+Palacans is designed to protect against a **network attacker**, a **malicious or compromised server** (it cannot read
+content, replace keys without being detected, remove the post-quantum protection or, for users of the Palacans
 Verifica extension, serve modified website code without being detected), **"harvest now, decrypt later"** attacks
 with a future quantum computer, the **theft of a device's state** (within the limits of the ratchets) and someone who
 reads the **browser's files**.

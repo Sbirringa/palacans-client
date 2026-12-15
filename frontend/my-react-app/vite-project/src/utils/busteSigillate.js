@@ -1,6 +1,6 @@
 // src/utils/busteSigillate.js
 //
-// Palacan - METADATI A2.2-A2.4: scambio delle chiavi di stanza in busta sigillata.
+// Palacans - METADATI A2.2-A2.4: scambio delle chiavi di stanza in busta sigillata.
 //
 // Chi manda una chiave di stanza a un altro utente la chiude nella "busta" del destinatario (A2.1):
 // mittente, chiave d'identita' del mittente, identificativo e contenuto Olm stanno DENTRO. Il server vede solo
@@ -13,7 +13,12 @@
 // getta): altrimenti un utente potrebbe dichiararsi qualcun altro e fargli attribuire dei messaggi (3.1).
 // L'identificativo dentro la busta e' un codice casuale (quello di sempre rivela stanza e nomi): questo modulo
 // lo ricorda e traduce la conferma di ricezione nell'identificativo di sempre.
-// Senza busta del destinatario, o verso i propri dispositivi, o se qualcosa va storto: il modo di oggi.
+// [palacan-dic33a] Verso ALTRI utenti solo in busta: senza una busta valida del destinatario non parte niente (si ritenta da
+// solo). Verso i PROPRI dispositivi resta il modo di oggi, finche' ogni dispositivo non ha la sua busta (dic33b).
+// [palacan-dic33b2] Una busta per OGNI DISPOSITIVO del destinatario (firmata con il device_id, server dic33b-1): con piu'
+// dispositivi tutti aprono le loro. Anche verso i PROPRI altri dispositivi (richieste di chiavi e chiavi inoltrate):
+// chi la apre accetta "mittente = me" solo se la chiave dichiarata e' di un proprio dispositivo attivo e firmato.
+// Server vecchio o dispositivo senza la sua busta: busta per utente verso gli altri, modo di oggi verso se stessi.
 
 import { sendToDevice, sendMessage } from '../wsClient';
 import { impostaDopoReset } from '../wsClient';  // [palacan-m6c]
@@ -21,8 +26,13 @@ import * as apiService from '../apiService';
 import { bustaSupportata, bustaPubblica, chiavePrivataBusta, semeBustaPq } from './busta';  // [palacan-cl2f] semeBustaPq
 import Olm from '../crypto/olm.js';  // [palacan-cl2f] busta ibrida
 import { valutaBusta } from './bustaFirmata';  // [palacan-cl2g]
+import { valutaBustaDispositivo } from './bustaFirmata';  // [palacan-dic33b2]
+import { ammessoDaChiavePrincipale } from './fiduciaContatti';  // [palacan-dic33b2]
+import { deviceIdLocale } from './busta';  // [palacan-dic33b2]
 import { segretoConfermato } from './segretiStanze';  // [palacan-m6a3]
 import { nomeLocale } from './nomiStanze';  // [palacan-m6a3]
+import { TIPI_FIRMATI, firmaSigilloQuandoPronta, valutaSigillo } from './sigilloMittente';  // [palacan-sigillo1] mittente autenticato
+import { esitoDispositivo } from './garanziaDispositivi';  // [palacan-kric3] B1 mittente: dispositivo firmato dalla chiave principale
 
 // [palacan-m6a3] buste che si aprono: chiavi di stanza e inviti ai gruppi privati (id della chat, segreto, nome)
 const TIPI_SIGILLATI = new Set(['m.room_key', 'palacan.invito']);
@@ -32,7 +42,16 @@ TIPI_SIGILLATI.add('palacan.ingresso');  // [palacan-m6a5d1] invito accettato: b
 TIPI_SIGILLATI.add('m.room_key_request');
 TIPI_SIGILLATI.add('m.forwarded_room_key');
 TIPI_SIGILLATI.add('palacan.contatto');  // [palacan-m6d2] richiesta di contatto e risposta (utils/richiesteContatto.js)
+TIPI_SIGILLATI.add('palacan.sessione_rotta');  // [palacan-olm1] sblocco di una sessione Olm incastrata (cifrato con Olm dentro)
+// [palacan-notifiche8] "mandami la tua chiave di recapito": nessun contenuto. Chi la riceve rimanda la chiave di stanza delle
+// chat in comune (con dentro la sua chiave di recapito, verificata da Olm): una richiesta falsa non insegna niente a nessuno.
+TIPI_SIGILLATI.add('palacan.recapito_richiesta');
+TIPI_SIGILLATI.add('palacan.principale');  // [palacan-f5principale] F5a: chiave principale a un proprio dispositivo appena approvato
 const TIPI_IN_BUSTA = new Set(['m.room_key', 'm.room_key_request', 'm.forwarded_room_key']);
+TIPI_IN_BUSTA.add('palacan.sessione_rotta');  // [palacan-olm1] sblocco delle sessioni incastrate: solo in busta sigillata
+// [palacan-dic33b2] tipi che si accettano da un PROPRIO altro dispositivo (recupero delle chiavi tra i propri dispositivi)
+const TIPI_DA_ME = new Set(['m.room_key_request', 'm.forwarded_room_key']);
+TIPI_DA_ME.add('palacan.principale');  // [palacan-f5principale] solo da un PROPRIO altro dispositivo attivo e firmato
 
 const ETICHETTA = new TextEncoder().encode('palacan-busta-v1');
 const VERSIONE = 1;
@@ -48,13 +67,17 @@ const MASSIMO_CONFERME = 2000;
 
 const cacheBuste = new Map(); // destinatario -> { chiave | null, scade }
 const rifiutate = new Set(); // [palacan-cl2g2] destinatari con una busta senza firma valida (all'ultima lettura)
+const chiaviRifiutate = new Map(); // [palacan-dic33b2c] destinatario -> chiave X25519 della busta per utente rifiutata
 const verificati = new Map(); // `${utente}|${chiave}` -> true
 const conferme = new Map(); // codice casuale -> identificativo di sempre
+const cacheDispositivi = new Map(); // [palacan-dic33b2] destinatario -> { voci (buste valide dei dispositivi) | null, scade }
 
 // Solo per i test: dimentica le buste dei destinatari e le verifiche gia' fatte.
 export function _azzeraCache() {
   cacheBuste.clear();
+  cacheDispositivi.clear();  // [palacan-dic33b2]
   rifiutate.clear();  // [palacan-cl2g2]
+  chiaviRifiutate.clear();  // [palacan-dic33b2c]
   verificati.clear();
 }
 
@@ -160,9 +183,11 @@ export async function chiaviBustaDi(destinatario, token, io = null) {
     if (esito === 'rifiutata') {
       console.warn(`⚠️ [busta] busta di ${destinatario} senza una firma valida della sua chiave principale: non si usa`);
       rifiutate.add(destinatario);  // [palacan-cl2g2]
+      chiaviRifiutate.set(destinatario, v.chiave);  // [palacan-dic33b2c]
       return null;
     }
     rifiutate.delete(destinatario);  // [palacan-cl2g2]
+    chiaviRifiutate.delete(destinatario);  // [palacan-dic33b2c]
     return { chiave: v.chiave, pq: v.pq || null };
   }
   const chiave = await apiService.getBustaKey(destinatario, token);
@@ -178,6 +203,85 @@ async function bustaDi(destinatario, token, io = null) {  // [palacan-cl2g] io
   return chiavi;
 }
 
+// [palacan-dic33b2] Buste dei DISPOSITIVI di "destinatario" che si possono usare: [{ device_id, identity_key, chiave, pq }]
+// (solo quelle con firma valida, vedi valutaBustaDispositivo), oppure null se il server non le da' (server vecchio,
+// errore): allora vale la busta per utente. Si ricordano pochi secondi, come la busta per utente.
+export async function busteDispositiviDi(destinatario, token, io = null) {
+  let leggi = null;
+  try {
+    leggi = typeof apiService.getBusteDispositivi === 'function' ? apiService.getBusteDispositivi : null;
+  } catch (_) {
+    leggi = null; // apiService finto dei test vecchi
+  }
+  if (!leggi) return null;
+  const ricordate = cacheDispositivi.get(destinatario);
+  if (ricordate && ricordate.scade > Date.now()) return ricordate.voci;
+  let voci = null;
+  const elenco = await leggi(destinatario, token);
+  if (elenco && Array.isArray(elenco.buste)) {
+    voci = [];
+    for (const voce of elenco.buste) {
+      const esito = await valutaBustaDispositivo({ io, utente: destinatario, voce, principale: elenco.principale || null });
+      if (esito === 'rifiutata') {
+        console.warn(`⚠️ [busta] busta di un dispositivo di ${destinatario} senza firme valide: non si usa`);
+        continue;
+      }
+      voci.push({ device_id: String(voce.device_id), identity_key: voce.identity_key || null, chiave: voce.busta_key, pq: voce.busta_pq || null });
+    }
+  }
+  cacheDispositivi.set(destinatario, { voci, scade: Date.now() + (voci && voci.length ? DURATA_BUSTA : DURATA_BUSTA_RIFIUTATA) });
+  return voci;
+}
+
+// [palacan-dic33b2] l'unica chiave d'identita' per cui e' cifrato il contenuto Olm (una per invio), o null
+function chiaveOlmDi(parametri) {
+  const mappa = parametri && parametri.content && parametri.content.ciphertext;
+  const chiavi = mappa && typeof mappa === 'object' ? Object.keys(mappa) : [];
+  return chiavi.length === 1 ? chiavi[0] : null;
+}
+
+// [palacan-dic33b2] A quali buste va questa chiave di stanza / richiesta / chiave inoltrata: [{ chiave, pq }] oppure null.
+//   - le buste dei dispositivi del destinatario (mai questo dispositivo), solo quello indicato se c'e' "dispositivo", e solo
+//     se la sua chiave d'identita' e' quella per cui e' cifrato il contenuto Olm;
+//   - nessuna: verso un altro utente la busta per utente (dic33a), verso se stessi null (modo di oggi).
+// [palacan-dic33b2d] Verso un altro utente, anche la busta per utente (valida) se non e' di NESSUN dispositivo dell'elenco:
+// account appena ripristinato in un browser nuovo, che ha la stessa chiave d'identita' del vecchio ma una busta nuova e non e'
+// ancora nell'elenco (o l'elenco ricordato e' di pochi secondi prima). Senza, le chiavi inoltrate (N5) andavano solo alla busta
+// del browser vecchio e il nuovo non leggeva i messaggi di prima. Con piu' dispositivi normali la busta per utente e' gia'
+// nell'elenco: nessuna copia in piu'.
+async function bustePer(mittente, token, parametri, versoMe) {
+  const voci = await busteDispositiviDi(parametri.targetUsername, token, mittente);
+  if (Array.isArray(voci)) {
+    const mio = versoMe ? deviceIdLocale() : null;
+    const chiaveOlm = chiaveOlmDi(parametri);
+    const scelte = voci.filter((v) => (!mio || v.device_id !== mio)
+      && (!parametri.dispositivo || v.device_id === String(parametri.dispositivo))
+      && (!chiaveOlm || !v.identity_key || v.identity_key === chiaveOlm));
+    if (scelte.length) {
+      if (!versoMe) {  // [palacan-dic33b2d]
+        const perUtente = await bustaDi(parametri.targetUsername, token, mittente);
+        if (perUtente && !voci.some((v) => v.chiave === perUtente.chiave)) scelte.push(perUtente);
+      }
+      return scelte;
+    }
+  }
+  if (versoMe) return null;
+  const chiavi = await bustaDi(parametri.targetUsername, token, mittente);
+  return chiavi ? [chiavi] : null;
+}
+
+// [palacan-dic33b2] Richiesta a TUTTI i propri dispositivi: qualcuno (attivo, non questo) non ha ancora la sua busta (app non
+// ancora aggiornata)? Allora la richiesta parte anche nel modo di oggi, o quel dispositivo non la vedrebbe.
+async function propriSenzaBusta(mittente, token, coperti) {
+  try {
+    const mio = deviceIdLocale();
+    const bundles = await apiService.getDispositiviDi(mittente, token);  // [palacan-sigillo1] nessuna chiave usa e getta consumata
+    return (Array.isArray(bundles) ? bundles : []).some((b) => b && b.device_id && b.device_id !== mio && !coperti.has(b.device_id));
+  } catch (_) {
+    return true;
+  }
+}
+
 function codiceCasuale() {
   return `k-${Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
@@ -190,49 +294,99 @@ export function idOriginaleConferma(id) {
   return originale;
 }
 
-// Al posto di sendToDevice per le chiavi di stanza verso ALTRI utenti.
+// Al posto di sendToDevice per le chiavi di stanza, le richieste di chiavi e le chiavi inoltrate.
+// [palacan-dic33a] Verso ALTRI utenti: SOLO in busta sigillata. La vecchia via diceva al server chi manda chiavi a chi e
+// per quale chat (mittente, destinatario, stanza e un identificativo con stanza, sessione e nomi). Senza una busta valida
+// del destinatario (mai pubblicata, firma della chiave principale che non regge, browser senza X25519, errore) non parte
+// NIENTE e si restituisce false: chi manda ritenta da solo (la conferma non arriva e la chiave si rimanda al giro dopo;
+// una busta mancante si rilegge dopo pochi secondi). Verso i PROPRI dispositivi resta il modo di oggi fino a dic33b.
+// [palacan-dic33b2] Una busta per ogni dispositivo del destinatario ("dispositivo": solo quello), anche verso i propri altri
+// dispositivi. Verso se stessi il modo di oggi resta SOLO per i dispositivi che non hanno ancora la loro busta.
+function modoDiOggi(parametri) {
+  return sendToDevice(parametri);  // [palacan-dic33b2] solo verso i PROPRI dispositivi senza busta (transizione, via in dic33b-3)
+}
+
 export async function inviaChiaveDiStanza(mittente, token, parametri) {
+  const versoMe = Boolean(parametri && mittente && parametri.targetUsername === mittente);  // [palacan-dic33b2]
   try {
     if (parametri && TIPI_IN_BUSTA.has(parametri.eventType) && mittente && token  // [palacan-m6b]
-        && parametri.targetUsername && parametri.targetUsername !== mittente && (await bustaSupportata())) {
-      const chiavi = await bustaDi(parametri.targetUsername, token, mittente);  // [palacan-cl2g]
-      if (chiavi) {
-        const codice = codiceCasuale();
-        const busta = await sigilla(chiavi.chiave, {
-          v: 1,
-          sender: mittente,
-          sender_key: parametri.senderKey || parametri.content?.sender_key || null,
-          event_type: parametri.eventType,  // [palacan-m6b] m.room_key, m.room_key_request o m.forwarded_room_key
-          client_msg_id: codice,
-          algorithm: parametri.algorithm || null,
-          content: parametri.content,
-        }, chiavi.pq);  // [palacan-cl2f] busta ibrida se il destinatario ha la chiave ML-KEM
-        conferme.set(codice, parametri.clientMsgId || null);
-        while (conferme.size > MASSIMO_CONFERME) conferme.delete(conferme.keys().next().value);
-        return sendMessage({
-          _conferma: codice,  // [palacan-m6c] per la ricevuta della consegna anonima (resta sul dispositivo)
-          type: 'to_device',
-          event_type: 'm.sealed',
-          eventType: 'm.sealed',
-          target_username: parametri.targetUsername,
-          targetUsername: parametri.targetUsername,
-          content: { busta },
-        });
+        && parametri.targetUsername && (await bustaSupportata())) {
+      const destinazioni = await bustePer(mittente, token, parametri, versoMe);  // [palacan-dic33b2] [palacan-cl2g]
+      if (destinazioni) {
+        let esito = false;
+        for (const chiavi of destinazioni) {
+          const codice = codiceCasuale();
+          const busta = await sigilla(chiavi.chiave, {
+            v: 1,
+            sender: mittente,
+            sender_key: parametri.senderKey || parametri.content?.sender_key || null,
+            event_type: parametri.eventType,  // [palacan-m6b] m.room_key, m.room_key_request o m.forwarded_room_key
+            client_msg_id: codice,
+            algorithm: parametri.algorithm || null,
+            content: parametri.content,
+          }, chiavi.pq);  // [palacan-cl2f] busta ibrida se il destinatario ha la chiave ML-KEM
+          conferme.set(codice, parametri.clientMsgId || null);
+          while (conferme.size > MASSIMO_CONFERME) conferme.delete(conferme.keys().next().value);
+          const inviato = sendMessage({
+            _conferma: codice,  // [palacan-m6c] per la ricevuta della consegna anonima (resta sul dispositivo)
+            type: 'to_device',
+            event_type: 'm.sealed',
+            eventType: 'm.sealed',
+            target_username: parametri.targetUsername,
+            targetUsername: parametri.targetUsername,
+            ...(chiavi.device_id ? { dispositivo: String(chiavi.device_id) } : {}),  // [palacan-p6] per quale dispositivo
+            content: { busta },
+          });
+          esito = esito || inviato;
+        }
+        // [palacan-dic33b2] richiesta a tutti i propri dispositivi: anche nel modo di oggi se qualcuno non ha la sua busta
+        if (versoMe && !parametri.dispositivo
+            && (await propriSenzaBusta(mittente, token, new Set(destinazioni.map((d) => d.device_id))))) {
+          return modoDiOggi(parametri) || esito;
+        }
+        return esito;
       }
     }
   } catch (_) {
-    /* qualunque problema: il modo di oggi */
+    /* [palacan-dic33a] qualunque problema: non parte niente (mai la vecchia via verso un altro utente) */
   }
-  return sendToDevice(parametri);
+  if (versoMe) return modoDiOggi(parametri);  // [palacan-dic33b2] proprio dispositivo senza la sua busta (o server vecchio)
+  console.warn(`⚠️ [busta] ${parametri?.eventType || 'chiave'} verso un altro utente senza una busta valida: non parte, si ritenta`);
+  return false;
 }
 
-async function mittenteVerificato(utente, chiaveIdentita, token) {
+async function mittenteVerificato(utente, chiaveIdentita, token, io = null) {  // [palacan-kric3] io: chi apre la busta
+  // [palacan-kric3] B1: con la chiave principale del mittente decide la firma del suo dispositivo (cross-signing); senza (app
+  // vecchia) o con l'elenco non leggibile resta la regola di prima, ma la chiave va cercata nella voce del mittente.
+  if (io) {
+    const esito = await esitoDispositivo(io, utente, { curve: [chiaveIdentita], token });
+    if (esito === 'firmato') return true;
+    // [palacan-kric3b] 'non_firmato' NON scarta la busta: un dispositivo appena nato (account ripristinato) manda le sue prime chiavi
+    // qualche secondo PRIMA che la sua firma sia pubblicata, e una busta scartata e' una chiave persa per sempre (CI del
+    // 13/12). Vale la regola di prima; la chiave di stanza la ricontrolla K2 prima di mostrare (con l'attesa per i nuovi).
+  }
   const voce = `${utente}|${chiaveIdentita}`;
   if (verificati.has(voce)) return true;
   const risposta = await apiService.queryMatrixKeys(utente, token);
-  const ok = Boolean(chiaveIdentita) && JSON.stringify(risposta || {}).includes(String(chiaveIdentita));
+  const sua = risposta && risposta.device_keys && typeof risposta.device_keys === 'object' && risposta.device_keys[utente] !== undefined ? risposta.device_keys[utente] : risposta;  // [palacan-kric3]
+  const ok = Boolean(chiaveIdentita) && JSON.stringify(sua || {}).includes(String(chiaveIdentita));
   if (ok) verificati.set(voce, true);
   return ok;
+}
+
+// [palacan-dic33b2] "chiave" e' la chiave d'identita' di un PROPRIO altro dispositivo attivo, firmato dalla chiave principale?
+async function mioAltroDispositivo(username, chiave, token) {
+  try {
+    const mia = chiaveMittente();
+    if (!chiave || !mia || String(chiave) === String(mia)) return false;
+    const bundles = await apiService.getDispositiviDi(username, token);  // [palacan-sigillo1] nessuna chiave usa e getta consumata
+    const lista = Array.isArray(bundles) ? bundles : [];
+    const bundle = lista.find((b) => b && b.identity_key === String(chiave));
+    if (!bundle) return false;
+    return (await ammessoDaChiavePrincipale({ io: username, utente: username, bundle, bundles })) === true;
+  } catch (_) {
+    return false;
+  }
 }
 
 // Apre una busta ricevuta e verifica il mittente dichiarato. Restituisce l'evento come quelli di sempre, o null.
@@ -242,10 +396,32 @@ export async function apriBustaRicevuta(username, token, data) {
     if (!busta || !username) return null;
     const interno = await apriSigillo(username, busta);
     if (!interno || !TIPI_SIGILLATI.has(interno.event_type) || !interno.sender || !interno.sender_key) return null;  // [palacan-m6a3]
-    if (interno.sender === username) return null;
-    if (!(await mittenteVerificato(interno.sender, interno.sender_key, token))) {
+    if (interno.sender === username) {
+      // [palacan-dic33b2] da un PROPRIO altro dispositivo: solo richieste e chiavi inoltrate, e solo se la chiave dichiarata e'
+      // di un proprio dispositivo attivo e firmato (mai questo stesso dispositivo)
+      if (!TIPI_DA_ME.has(interno.event_type) || !(await mioAltroDispositivo(username, interno.sender_key, token))) {
+        console.warn('Busta "da me" scartata: la chiave non e\' di un mio altro dispositivo firmato');
+        return null;
+      }
+    } else if (!(await mittenteVerificato(interno.sender, interno.sender_key, token, username))) {  // [palacan-kric3]
       console.warn('Busta scartata: la chiave del mittente non corrisponde a quella pubblicata');
       return null;
+    }
+    // [palacan-sigillo1] inviti, ingressi, contatti, richieste della chiave di recapito: contenuto in chiaro dentro la busta,
+    // quindi serve la FIRMA della chiave principale del mittente. Senza (o con una firma che non regge) la busta si scarta,
+    // salvo che il mittente non abbia nessuna chiave principale (account di prima: niente fiducia, niente automatismi).
+    let firmata = false;
+    if (interno.sender !== username && TIPI_FIRMATI.includes(interno.event_type)) {
+      const esito = await valutaSigillo({ io: username, interno, token, api: apiService });
+      if (esito === 'rifiutata') {
+        console.warn('Busta scartata: il mittente non e\' autenticato dalla sua chiave principale');
+        return null;
+      }
+      if (esito === 'senza_firma') {  // [palacan-f5principale] F5b: chi ha una chiave principale firma sempre (i dispositivi approvati la ricevono, F5a)
+        console.warn(`Busta scartata: ${interno.event_type} senza la firma del mittente, che ha una chiave principale`);
+        return null;
+      }
+      firmata = esito === 'firmata';
     }
     return {
       ...data,
@@ -264,6 +440,7 @@ export async function apriBustaRicevuta(username, token, data) {
       roomId: null,
       content: interno.content,
       _sigillata: true,
+      _firmata: firmata,  // [palacan-sigillo1] mittente autenticato dalla sua chiave principale
     };
   } catch (_) {
     return null;
@@ -282,6 +459,42 @@ export function impostaChiaveMittente(fn) {
   chiaveMittente = typeof fn === 'function' ? fn : () => null;
 }
 
+// [palacan-dic33b2] Busta (invito, ingresso, contatto) per OGNI dispositivo del destinatario con una busta valida; senza,
+// la busta per utente come prima. Ogni copia ha il suo codice casuale. false se non e' partito niente.
+// [palacan-dic33b2c] La busta per utente e' quella dell'ULTIMO dispositivo che l'ha pubblicata: se non e' tra quelle dei
+// dispositivi (account appena ripristinato in un browser non ancora registrato, app non aggiornata) parte una copia anche
+// li'. Se c'e' ma non e' ancora firmata, si restituisce false: chi chiama riprova (ogni ricevente ignora le copie ripetute)
+// e la consegna non si ferma a un dispositivo vecchio che magari non si apre piu'.
+async function sigillaPerOgniDispositivo(mittente, token, destinatario, interno) {
+  if (interno && TIPI_FIRMATI.includes(interno.event_type)) {  // [palacan-sigillo1] firma della chiave principale
+    const firma = await firmaSigilloQuandoPronta(mittente, interno, destinatario);  // [palacan-sigillo2] aspetta la chiave principale
+    if (firma) interno = { ...interno, firma_mittente: firma };
+  }
+  const voci = await busteDispositiviDi(destinatario, token, mittente);
+  const destinazioni = Array.isArray(voci) ? [...voci] : [];
+  let completa = true;
+  const perUtente = await bustaDi(destinatario, token, mittente);
+  if (perUtente) {
+    if (!destinazioni.some((d) => d.chiave === perUtente.chiave)) destinazioni.push(perUtente);
+  } else if (rifiutate.has(destinatario) && !destinazioni.some((d) => d.chiave === chiaviRifiutate.get(destinatario))) {
+    completa = false;
+  }
+  if (!destinazioni.length) return false;
+  for (const chiavi of destinazioni) {
+    const busta = await sigilla(chiavi.chiave, { ...interno, client_msg_id: codiceCasuale() }, chiavi.pq);
+    sendMessage({
+      type: 'to_device',
+      event_type: 'm.sealed',
+      eventType: 'm.sealed',
+      target_username: destinatario,
+      targetUsername: destinatario,
+      ...(chiavi.device_id ? { dispositivo: String(chiavi.device_id) } : {}),  // [palacan-p6] per quale dispositivo
+      content: { busta },
+    });
+  }
+  return completa;  // [palacan-dic33b2c]
+}
+
 // [palacan-m6a3] Invito a un gruppo privato in busta sigillata: id della chat, segreto di stanza e nome DENTRO; il
 // server vede solo il destinatario. Solo se il segreto e' confermato (chat privata). Mai un'eccezione.
 export async function inviaInvitoSigillato(mittente, token, { destinatario, stanza } = {}) {
@@ -290,25 +503,13 @@ export async function inviaInvitoSigillato(mittente, token, { destinatario, stan
     const senderKey = chiaveMittente();
     if (!mittente || !token || !destinatario || destinatario === mittente || !segreto || !senderKey) return false;
     if (!(await bustaSupportata())) return false;
-    const chiavi = await bustaDi(destinatario, token, mittente);
-    if (!chiavi) return false;
-    const busta = await sigilla(chiavi.chiave, {
+    return await sigillaPerOgniDispositivo(mittente, token, destinatario, {  // [palacan-dic33b2]
       v: 1,
       sender: mittente,
       sender_key: senderKey,
       event_type: 'palacan.invito',
-      client_msg_id: codiceCasuale(),
       content: { stanza: String(stanza), segreto, nome: nomeLocale(stanza) || '' },
-    }, chiavi.pq);
-    sendMessage({
-      type: 'to_device',
-      event_type: 'm.sealed',
-      eventType: 'm.sealed',
-      target_username: destinatario,
-      targetUsername: destinatario,
-      content: { busta },
     });
-    return true;
   } catch (_) {
     return false;
   }
@@ -321,25 +522,13 @@ export async function inviaIngressoSigillato(mittente, token, { destinatario, st
     const senderKey = chiaveMittente();
     if (!mittente || !token || !destinatario || destinatario === mittente || !stanza || !senderKey) return false;
     if (!(await bustaSupportata())) return false;
-    const chiavi = await bustaDi(destinatario, token, mittente);
-    if (!chiavi) return false;
-    const busta = await sigilla(chiavi.chiave, {
+    return await sigillaPerOgniDispositivo(mittente, token, destinatario, {  // [palacan-dic33b2]
       v: 1,
       sender: mittente,
       sender_key: senderKey,
       event_type: 'palacan.ingresso',
-      client_msg_id: codiceCasuale(),
       content: { stanza: String(stanza) },
-    }, chiavi.pq);
-    sendMessage({
-      type: 'to_device',
-      event_type: 'm.sealed',
-      eventType: 'm.sealed',
-      target_username: destinatario,
-      targetUsername: destinatario,
-      content: { busta },
     });
-    return true;
   } catch (_) {
     return false;
   }
@@ -353,25 +542,32 @@ export async function inviaContattoSigillato(mittente, token, { destinatario, co
     const senderKey = chiaveMittente();
     if (!mittente || !token || !destinatario || destinatario === mittente || !contenuto || !senderKey) return false;
     if (!(await bustaSupportata())) return false;
-    const chiavi = await bustaDi(destinatario, token, mittente);
-    if (!chiavi) return false;
-    const busta = await sigilla(chiavi.chiave, {
+    return await sigillaPerOgniDispositivo(mittente, token, destinatario, {  // [palacan-dic33b2]
       v: 1,
       sender: mittente,
       sender_key: senderKey,
       event_type: 'palacan.contatto',
-      client_msg_id: codiceCasuale(),
       content: contenuto,
-    }, chiavi.pq);
-    sendMessage({
-      type: 'to_device',
-      event_type: 'm.sealed',
-      eventType: 'm.sealed',
-      target_username: destinatario,
-      targetUsername: destinatario,
-      content: { busta },
     });
-    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+// [palacan-notifiche8] Richiesta della chiave di recapito di "destinatario" (il server l'ha rifiutata o non la conosciamo).
+// Nessun contenuto: la risposta arriva con la prossima chiave di stanza delle chat in comune. Mai un'eccezione.
+export async function inviaRichiestaRecapito(mittente, token, { destinatario } = {}) {
+  try {
+    const senderKey = chiaveMittente();
+    if (!mittente || !token || !destinatario || destinatario === mittente || !senderKey) return false;
+    if (!(await bustaSupportata())) return false;
+    return await sigillaPerOgniDispositivo(mittente, token, destinatario, {
+      v: 1,
+      sender: mittente,
+      sender_key: senderKey,
+      event_type: 'palacan.recapito_richiesta',
+      content: {},
+    });
   } catch (_) {
     return false;
   }
@@ -381,6 +577,7 @@ export async function inviaContattoSigillato(mittente, token, { destinatario, co
 // all'ultimo giro non era ancora firmata, la risposta negativa resterebbe ricordata per un minuto.
 export function dimenticaBustaDi(destinatario) {
   cacheBuste.delete(destinatario);
+  cacheDispositivi.delete(destinatario);  // [palacan-dic33b2]
 }
 
 // [palacan-m6a5d3b] Busta di migrazione: la scrive il SERVER (backend/utils/busta_migrazione.py) quando toglie le iscrizioni delle
@@ -415,4 +612,24 @@ try {
   impostaDopoReset((chi) => dimenticaBustaDi(chi));
 } catch (_) {
   /* nei test con wsClient finto */
+}
+
+
+// [palacan-f5principale] F5a: chiave principale a un PROPRIO dispositivo appena approvato, nella SUA busta (quella coperta dal codice
+// confrontato, mai riletta dal server) e solo a lui (dispositivo). Mai un'eccezione: false se non e' partita.
+export async function inviaPrincipaleSigillata(mittente, { deviceId, busta, contenuto } = {}) {
+  try {
+    const senderKey = chiaveMittente();
+    if (!mittente || !deviceId || !busta || !busta.chiave || !contenuto || !senderKey) return false;
+    if (!(await bustaSupportata())) return false;
+    const sigillata = await sigilla(busta.chiave, {
+      v: 1, sender: mittente, sender_key: senderKey, event_type: 'palacan.principale', client_msg_id: codiceCasuale(), content: contenuto,
+    }, busta.pq || null);
+    return Boolean(sendMessage({
+      type: 'to_device', event_type: 'm.sealed', eventType: 'm.sealed', target_username: mittente, targetUsername: mittente,
+      dispositivo: String(deviceId), content: { busta: sigillata },
+    }));
+  } catch (_) {
+    return false;
+  }
 }

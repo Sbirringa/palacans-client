@@ -1,6 +1,6 @@
 // src/utils/busta.js
 //
-// Palacan - METADATI A2.1: chiave "busta" per lo scambio delle chiavi senza mittente.
+// Palacans - METADATI A2.1: chiave "busta" per lo scambio delle chiavi senza mittente.
 //
 // Ogni utente ha, su questo dispositivo, una coppia X25519 generata dal browser: la chiave privata NON e'
 // esportabile (nemmeno il codice dell'app puo' leggerla) e resta nell'archivio del dispositivo; la pubblica
@@ -13,6 +13,8 @@ import * as apiService from '../apiService';
 import Olm from '../crypto/olm.js';  // [palacan-cl2f] ML-KEM-768 per la busta ibrida
 import { firmaBusta } from './bustaFirmata';  // [palacan-cl2g]
 import { EVENTO_STATO_DISPOSITIVO } from './chiavePrincipale';  // [palacan-cl2g]
+import { firmaBustaDispositivo } from './bustaFirmata';  // [palacan-dic33b2]
+import { finoAlDispositivo } from './chiavePrincipale';  // [palacan-dic33b2]
 
 const PREFISSO = 'palacan_busta_';
 const ALGORITMO = { name: 'X25519' };
@@ -49,6 +51,7 @@ let fabbrica = archivioIndexedDB;
 const coppie = new Map(); // username -> Promise<CryptoKeyPair>
 const semi = new Map(); // [palacan-cl2f] username -> Promise<seme ML-KEM-768>
 const pubblicate = new Map(); // [palacan-cl2g] username -> true se pubblicata con la firma della chiave principale
+const conDispositivo = new Map(); // [palacan-dic33b2b] username -> { chiave, pq } pubblicata sulla riga di questo dispositivo
 
 // Solo per i test: archivio in memoria al posto di IndexedDB.
 export function _usaArchivio(nuova) {
@@ -56,6 +59,7 @@ export function _usaArchivio(nuova) {
   coppie.clear();
   semi.clear();
   pubblicate.clear();
+  conDispositivo.clear();  // [palacan-dic33b2b]
 }
 
 let supporto = null;
@@ -162,7 +166,50 @@ export async function bustaPqPubblica(username) {
 // [palacan-cl2g] con la FIRMA della chiave principale, se questo dispositivo la possiede. Pubblicata senza firma (chiave
 // principale non ancora pronta all'accesso), si ripubblica firmata appena lo e' (evento di chiavePrincipale.js).
 let ultimaRichiesta = null;  // [palacan-cl2g]
-export async function pubblicaBustaSeServe(username, token, invia = (pubblica, t, pq, firma) => apiService.publishBustaKeys(pubblica, pq, t, firma)) {
+
+// [palacan-dic33b2] device_id di questo browser (lo crea olmService all'accesso): si legge e basta, mai crearlo qui
+export function deviceIdLocale() {
+  try {
+    const id = localStorage.getItem('palacan_device_id');
+    return id && String(id).trim() ? String(id).trim() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+// [palacan-dic33b2] Con il device_id la busta si salva anche sulla riga di QUESTO dispositivo, con la firma sul testo che
+// lo contiene (se questo dispositivo ha la chiave principale).
+// [palacan-dic33b2c] Dispositivo non ancora registrato (404, di solito un account appena ripristinato): SUBITO la busta per
+// utente (chi scrive raggiunge cosi' questo dispositivo anche prima che sia registrato), poi si riprova a breve quella del
+// dispositivo. Le firme si calcolano a OGNI tentativo: se la chiave principale arriva durante le attese, la busta parte
+// firmata (prima un tentativo tardivo senza firma cancellava quella appena pubblicata).
+async function inviaConDispositivo(invia, nome, pubblica, token, pq) {
+  const deviceId = deviceIdLocale();
+  const perUtente = () => invia(pubblica, token, pq, firmaBusta(nome, pubblica, pq));
+  if (!deviceId) {
+    await perUtente();
+    return true;
+  }
+  const conIlDispositivo = () => invia(pubblica, token, pq, firmaBusta(nome, pubblica, pq),
+    { deviceId, firmaDispositivo: firmaBustaDispositivo(nome, deviceId, pubblica, pq) });
+  try {
+    await conIlDispositivo();
+  } catch (e) {
+    if (!(e && e.status === 404)) throw e;
+    await perUtente();
+    try {
+      await finoAlDispositivo(conIlDispositivo);
+    } catch (e2) {
+      if (!(e2 && e2.status === 404)) throw e2;
+      console.warn('[busta] dispositivo non ancora registrato: pubblicata la sola busta per utente');
+      return false;
+    }
+  }
+  conDispositivo.set(nome, { chiave: pubblica, pq: pq || null });  // [palacan-dic33b2b] per il codice di approvazione
+  return true;
+}
+
+export async function pubblicaBustaSeServe(username, token, invia = (pubblica, t, pq, firma, dispositivo) => apiService.publishBustaKeys(pubblica, pq, t, firma, dispositivo)) {
   if (!username || !token) return false;
   const nome = String(username);
   ultimaRichiesta = { username: nome, token, invia };  // [palacan-cl2g]
@@ -178,8 +225,9 @@ export async function pubblicaBustaSeServe(username, token, invia = (pubblica, t
     }
     let firma = firmaBusta(nome, pubblica, pq);  // [palacan-cl2g]
     if (pubblicate.has(nome) && !firma) return false;  // gia' pubblicata senza firma e ancora niente chiave principale
+    let completa = true;  // [palacan-dic33b2] anche sulla riga del dispositivo
     try {
-      await invia(pubblica, token, pq, firma);
+      completa = await inviaConDispositivo(invia, nome, pubblica, token, pq);  // [palacan-dic33b2] [palacan-dic33b2c]
     } catch (e) {
       // [palacan-cl2f2] chiave ML-KEM rifiutata (server vecchio o formato diverso): mai restare senza busta, si
       // pubblica la sola X25519 (chi scrive usa la busta v1) e lo si segnala
@@ -187,9 +235,65 @@ export async function pubblicaBustaSeServe(username, token, invia = (pubblica, t
       console.warn('[busta] chiave ML-KEM della busta non accettata dal server: pubblicata la sola X25519');
       pq = null;
       firma = firmaBusta(nome, pubblica, null);  // [palacan-cl2g] la firma copre anche la chiave ML-KEM: si rifa'
-      await invia(pubblica, token, null, firma);
+      completa = await inviaConDispositivo(invia, nome, pubblica, token, null);  // [palacan-dic33b2] [palacan-dic33b2c]
     }
-    pubblicate.set(nome, Boolean(firma));  // [palacan-cl2g]
+    firma = firmaBusta(nome, pubblica, pq);  // [palacan-dic33b2c] come all'ultimo invio (la chiave principale puo' essere arrivata)
+    pubblicate.set(nome, Boolean(firma) && completa);  // [palacan-cl2g] [palacan-dic33b2]
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+// [palacan-dic33b2b] Busta di QUESTO dispositivo per il codice di approvazione: quella pubblicata sulla sua riga (con o senza
+// ML-KEM, come l'ha accettata il server) o, se non ancora pubblicata, quella che si pubblichera'. null senza busta (browser
+// senza X25519): il codice resta quello di prima. Mai un'eccezione.
+export async function bustaPerApprovazione(username) {
+  try {
+    const nome = String(username || '').trim();
+    if (!nome) return null;
+    if (conDispositivo.has(nome)) return { ...conDispositivo.get(nome) };
+    if (!(await bustaSupportata())) return null;
+    const chiave = await bustaPubblica(nome);
+    let pq = null;
+    try {
+      pq = await bustaPqPubblica(nome);
+    } catch (_) {
+      pq = null;
+    }
+    return { chiave, pq };
+  } catch (_) {
+    return null;
+  }
+}
+
+// [palacan-dic33b2b] Busta di un ALTRO proprio dispositivo come la elenca il server ({ chiave, pq }), per il codice di
+// approvazione calcolato da chi approva. null se il server non ne da' una (o non risponde). Mai un'eccezione.
+export async function bustaDiUnMioDispositivo({ io, token, deviceId, api = apiService }) {
+  try {
+    const nome = String(io || '').trim();
+    const id = String(deviceId || '').trim();
+    if (!nome || !token || !id || typeof api.getBusteDispositivi !== 'function') return null;
+    const elenco = await api.getBusteDispositivi(nome, token);
+    const voce = elenco && Array.isArray(elenco.buste) ? elenco.buste.find((b) => b && b.device_id === id) : null;
+    return voce && voce.busta_key ? { chiave: voce.busta_key, pq: voce.busta_pq || null } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+// [palacan-dic33b2] Approvazione (L4c4) di un ALTRO proprio dispositivo senza la chiave principale: la sua busta la firma, nello
+// stesso momento, questo dispositivo (che la chiave principale ce l'ha). Il server la salva solo se e' ancora quella.
+// [palacan-dic33b2b] Si firma SOLO la busta coperta dal codice confrontato ("busta": { chiave, pq }), mai una riletta dal
+// server dopo il confronto. Senza busta non si firma niente. Mai un'eccezione: false se non si e' potuto.
+export async function firmaBustaAltroDispositivo({ io, token, deviceId, busta = null, api = apiService }) {
+  try {
+    const nome = String(io || '').trim();
+    const id = String(deviceId || '').trim();
+    if (!nome || !token || !id || !busta || !busta.chiave) return false;
+    const firma = firmaBustaDispositivo(nome, id, busta.chiave, busta.pq || null);
+    if (!firma) return false;
+    await api.putFirmaBustaDispositivo(id, { firma, busta_key: busta.chiave, busta_pq: busta.pq || null }, token);
     return true;
   } catch (_) {
     return false;

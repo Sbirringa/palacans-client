@@ -37,10 +37,10 @@ describe('gruppi privati senza nome sul server (metadati A3.2a)', () => {
     expect(crea.mock.calls[0][0]).toBe('');
   });
 
-  it('App, ContactsList e Dashboard usano i percorsi senza nome', () => {
+  it('App e Dashboard usano i percorsi senza nome', () => {
     const app = readFileSync('src/App.jsx', 'utf8');
     expect(app).toContain("apiService.createRoom(currentWorkspaceId ? name : ''");
-    expect(readFileSync('src/components/ContactsList.jsx', 'utf8')).toContain('creaStanzaSenzaNome(newRoomName');
+    // [palacan-o1segreti2] ContactsList.jsx tolto in O1: era codice morto (nessun file lo importava), i percorsi vivi sono qui
     const dash = readFileSync('src/pages/Dashboard.jsx', 'utf8');
     expect(dash).toContain("if (!privato) await apiService.renameRoom(room.id, value.trim(), authToken)");
   });

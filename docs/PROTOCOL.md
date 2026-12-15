@@ -1,6 +1,6 @@
-# Palacan protocol
+# Palacans protocol
 
-This document describes how Palacan encrypts messages and manages keys. It is written for security researchers and
+This document describes how Palacans encrypts messages and manages keys. It is written for security researchers and
 for anyone who wants to check the code. Everything described here runs on the user's device, in the code of this
 repository. The server only stores and forwards data that is already encrypted.
 
@@ -55,12 +55,23 @@ Each person has one **principal key** (`chiave principale`): an Ed25519 key (in 
 only for signing) plus an ML-DSA-65 key (`src/utils/chiavePrincipale.js`).
 
 - It is published with a hybrid **self-signature** of `palacan-principale-v1|<user>|<ed25519>|<ML-DSA fingerprint>`.
-- It signs each of the person's devices: `palacan-firma-dispositivo-v1|<user>|<device id>|<curve25519 key>`.
+- It signs each of the person's devices: `palacan-firma-dispositivo-v1|<user>|<device id>|<curve25519 key>`. Since
+  version 2 the signature also vouches for the device's signing key, as in Matrix cross-signing
+  (`src/utils/firmaDispositiviV2.js`).
 - Senders trust the person once (safety number, section 9) and then trust every device signed by that principal key.
   A device that is **not signed** is shown as such and **does not receive room keys**.
 - A new device gets the principal key from the encrypted backup (section 10) or is approved from an existing device
-  by comparing a code.
-- The principal key never replaces itself silently. If it changes, contacts see an identity-change warning.
+  by comparing a code; the approving device then hands it the principal key in a sealed box addressed to that device
+  (`src/utils/consegnaPrincipale.js`), as in Matrix.
+- **Signed device list.** The principal key also signs the list of the person's devices (`src/utils/elencoFirmato.js`),
+  so a device that the server adds, or a revoked device that the server shows again, is not trusted. Revoking a device
+  requires the account password; the device leaves the signed list and its sessions on the server are closed.
+- **Only signed devices count.** Messages, group states and room keys are accepted only from devices signed by their
+  owner's principal key (`src/utils/garanziaDispositivi.js`, `src/utils/garanziaMittente.js`). A device that has just
+  been restored from the backup is given up to 10 minutes to receive its signature.
+- The principal key never replaces itself silently: a device keeps its own principal key even if the server shows
+  another one, and if a contact's principal key changes, the app shows an identity-change warning. Changing one's own
+  principal key requires the account password.
 
 ## 3. Hybrid signatures
 
@@ -135,6 +146,21 @@ The server does not store when someone joined: it gives each member the **member
 (the counter that increases whenever someone joins or leaves), and each device records the membership version when it
 creates a room key. A key without a recorded version is never forwarded.
 
+**Checks on receipt** (`src/utils/controlliRicezione.js`). Besides the signature checks of section 2.2:
+
+- a room key is valid only in the chat it was created for;
+- the same room key is never accepted twice (no replay);
+- a forwarded room key (`m.forwarded_room_key`) is accepted only if this device asked for it, and only from another
+  device of the same person, signed by the principal key;
+- in a private group, room keys are accepted only from members listed in the signed group state (section 7.2), and
+  the chat name carried with a key is taken only from the group's creator;
+- the app does not send in a group whose current members it does not know: the message stays unsent, with a warning.
+
+**Stuck sessions.** When an Olm message cannot be decrypted, the device publishes new one-time keys and tells the
+sender to open a new session. An Olm message that was already opened on this device and is delivered again (for
+example after a reload) is recognised by its fingerprint, which the device keeps instead of the message, and is
+discarded without any repair (`src/utils/olmMessaggiAperti.js`).
+
 ## 6. Sealed delivery of room keys (hiding the sender)
 
 To keep the server from seeing **who** sends a room key to whom, the Olm message is put in a **sealed box**
@@ -146,11 +172,21 @@ Sender, sender identity key and Olm content are **inside**: the server only sees
   `0x01 ‖ ephemeral public (32) ‖ nonce (12) ‖ ciphertext + tag`.
 - **v2** (hybrid, used when the recipient has an ML-KEM envelope key): the v1 box sealed again with the post-quantum
   envelope of section 5, context `palacan-busta-v2|<recipient X25519 key>`, prefixed with `2:`.
-- The recipient checks that the identity key inside the box is the one published for the claimed sender.
-- **Signed envelope keys.** Each person's envelope keys are signed by their principal key (context `busta`, text
-  `palacan-busta-v1|<user>|<X25519 key>|<ML-KEM key>`). If the sender has already seen the recipient's principal key,
-  or the server delivers a valid one, the box is used **only** with a valid signature. Otherwise the room key goes the
-  usual way (Olm to signed devices only), without hiding the sender.
+- **Authenticated sender.** The box carries a signature made by the sender's device, which the recipient checks
+  against the sender's device list signed by their principal key (`src/utils/sigilloMittente.js`). Invitations,
+  contact requests and joins without a valid signature, from someone who has a principal key, are discarded, as in
+  Signal. Only for people who have no principal key yet, the recipient falls back to checking that the identity key
+  inside the box is the one published for the claimed sender.
+- **One box per device.** Each device has its own envelope key pair (section 2.1). A room key is sealed separately
+  for every device of the recipient, and also for the sender's own other devices. The server records which device a
+  box is for, and deletes the boxes still waiting for a device when that device is revoked.
+- **Signed envelope keys.** Envelope keys are signed by the person's principal key (context `busta`): each device's
+  keys over `palacans-busta-dispositivo-v1|<user>|<device id>|<X25519 key>|<ML-KEM key>`; the first version, one
+  key per person, over `palacan-busta-v1|<user>|<X25519 key>|<ML-KEM key>`. If the sender has already seen the
+  recipient's principal key, or the server delivers a valid one, a box is sealed **only** to keys with a valid
+  signature.
+- **No fallback.** Room keys for other people travel only in sealed boxes: there is no path that shows the server
+  the sender.
 - **Group invitations.** Invitations to private groups, with the group's name and secret, are sealed in the same way
   (section 7.4), so the server never sees them.
 - **Contact requests** of personal accounts and their answers are sealed boxes too (section 7.6).
@@ -186,11 +222,19 @@ without being able to read it:
 - signed by the device of whoever changes it, over the canonical text of the state (keys in a fixed order): Ed25519,
   plus the hybrid signature of section 3 (context `stato-gruppo`). The signing key must be the one published for the
   author;
-- with a version that always grows.
+- with a version that always grows;
+- vouched for by the author's principal key, through the signed device list (section 2.2). States restored from the
+  encrypted backup are checked the same way (`src/utils/unioneStatiGruppi.js`).
 
 The rules are enforced by the app of every member, not by the server: only the creator renames the group or removes
 other members; anyone can leave; any member can add members; the creator never changes. The app sends room keys to
 the members listed in the latest valid state.
+
+Each device keeps the last valid state of every group, so a server cannot take a group back to an older state,
+split it into two versions or change its creator, not even after a reload.
+
+The chat secret and the group state change together: when the secret is rotated, the state is encrypted again with
+the new secret in the same request, and the server refuses a new secret for a chat that has a state without it.
 
 ### 7.3 Creating a chat
 
@@ -247,6 +291,11 @@ the chat's Megolm key and authenticated, with replay protection and a validity o
 travel encrypted, so the server cannot put itself in the middle of a call. Media is always relayed through a TURN
 server, so the other person never sees the user's IP address.
 
+The TURN service is Cloudflare, with Metered as a fallback; its credentials are issued per account and expire after
+24 hours. Google's public STUN servers are not used. When the network changes during a call, the new connection
+offer is encrypted like the rest of the signalling. A call to someone whose app is closed arrives as a push wake-up
+with no content, identical to the one for messages.
+
 ## 9. Verifying contacts
 
 - Device keys are trusted on first use (TOFU), per device. If a contact's key changes, the app shows a warning.
@@ -262,9 +311,12 @@ the server:
 
 - the backup key is derived from the user's passphrase with **Argon2id**; the backup is encrypted with AES-256-GCM
   in the browser before it is uploaded. The server never sees the passphrase or the keys;
-- devices of the same account merge their backups instead of overwriting each other, so no room key is lost.
+- devices of the same account merge their backups instead of overwriting each other, so no room key is lost;
+- the backup also carries, encrypted, the person's chat list, chat names and secrets, group keys and the last valid
+  group states, so the person's devices stay in sync. Only one upload runs at a time.
 
-A new device can restore everything from the backup. Without a backup, it must be approved from an existing device
+A new device can restore everything from the backup; it then creates its own device identity instead of reusing the
+identity of the device that made the backup. Without a backup, it must be approved from an existing device
 (section 2.2).
 
 ## 11. Storage on the device
@@ -273,7 +325,9 @@ A new device can restore everything from the backup. Without a backup, it must b
   app's own code can read it, and keeps it in IndexedDB.
 - The Olm and Megolm state, the ML-KEM and ML-DSA seeds, the principal key, login data, drafts and the local message
   history are stored **encrypted** with that key, each item bound to its own name.
-- The local history is deleted when the user logs out.
+- The local history is deleted when the user logs out. Self-deleting messages are removed from the screen, from
+  memory and from the local history when their timer runs out, together with their reactions and quotes.
+- The times of chats are not kept in clear on the device either.
 - In browsers without IndexedDB the app runs in a reduced mode ("reserve" mode) with weaker local protection.
 
 This protects against someone reading the browser's files and against other websites. It does not protect against
@@ -298,6 +352,9 @@ Results, exact claims and limits: [`formale/README.md`](../formale/README.md). H
   with. Post-quantum prekeys stolen with the state stay usable until they are renewed (at most 7 days with the app
   open), and an attacker who also controls the server can keep serving them for at most 21 days from their creation,
   or publish new ones signed with the stolen signing keys until the device is removed.
+- **Revoking a device does not change the principal key.** The revoked device leaves the signed device list, but if
+  it was compromised it may have learned the principal key. The owner can change the principal key (with the account
+  password); contacts then see an identity-change warning.
 - **Signed envelope keys.** If the sender has never seen the recipient's principal key and the server does not
   deliver it, the envelope key is used without a signature (trust on first use).
 - **Group rules are enforced by the members' apps** (section 7.2). A modified app can break them on its own screen,

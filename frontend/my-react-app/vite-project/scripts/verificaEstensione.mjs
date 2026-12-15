@@ -1,6 +1,6 @@
 // scripts/verificaEstensione.mjs  [palacan-l1d]
 //
-// Prova l'estensione "Palacan Verifica" in un Chromium vero (quello di Playwright), con il motore vero.
+// Prova l'estensione "Palacans Verifica" in un Chromium vero (quello di Playwright), con il motore vero.
 //
 //   node scripts/verificaEstensione.mjs                 (dopo npm run build) PROVA IN LOCALE, niente esce dal PC:
 //       serve dist/ con le stesse intestazioni di nginx, firma l'elenco con una chiave di PROVA (solo in memoria),

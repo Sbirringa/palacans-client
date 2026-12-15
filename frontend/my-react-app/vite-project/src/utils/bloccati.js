@@ -1,6 +1,6 @@
 // src/utils/bloccati.js
 //
-// Palacan - contatti bloccati applicati dal dispositivo (metadati fase 3.4d, corretta con i periodi).
+// Palacans - contatti bloccati applicati dal dispositivo (metadati fase 3.4d, corretta con i periodi).
 //
 // Dal canale anonimo (3.4c) il server non sa chi scrive nelle chat private e non puo' piu' scartare i
 // messaggi di un contatto bloccato. Li nasconde l'app di chi ha bloccato: nelle chat DIRETTE i messaggi del

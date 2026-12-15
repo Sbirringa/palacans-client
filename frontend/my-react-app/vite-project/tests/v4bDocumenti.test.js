@@ -28,7 +28,7 @@ describe('V4b - pagina Documenti', () => {
     expect(DOCUMENTI.length).toBe(5);
     expect(DOCUMENTI[0].key).toBe('whitepaper');
     for (const d of DOCUMENTI) {
-      expect(d.file, d.key).toMatch(/^\/whitepapers\/palacan-[a-z-]+\.pdf$/);
+      expect(d.file, d.key).toMatch(/^\/whitepapers\/palacans-[a-z-]+\.pdf$/);
       const p = join('public', d.file);
       expect(existsSync(p), d.file).toBe(true);
       const byte = readFileSync(p);
@@ -78,7 +78,7 @@ describe('V4b - pagina Documenti', () => {
       expect(leggi(...f), f.join('/')).toContain("{ label: t.nav.documents, href: '/documenti' }");
     }
     const app = leggi('src', 'App.jsx');
-    expect(app).toContain("import DocumentsPage from './public/DocumentsPage.jsx';");
+    expect(app).toContain("const DocumentsPage = conRicarica(() => import('./public/DocumentsPage.jsx'));");  // [palacan-bundle1] si scarica quando si apre
     expect(app.match(/<Route path="\/documenti" element={<DocumentsPage \/>} \/>/g) || []).toHaveLength(2);
   });
 

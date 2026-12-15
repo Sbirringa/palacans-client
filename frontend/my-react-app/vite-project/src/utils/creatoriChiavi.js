@@ -1,6 +1,6 @@
 // src/utils/creatoriChiavi.js
 //
-// Palacan - mittente verificato (metadati fase 3.1) e chiavi per stanza (fasi 3.4b e 3.4d).
+// Palacans - mittente verificato (metadati fase 3.1) e chiavi per stanza (fasi 3.4b e 3.4d).
 //
 // 3.1: il nome del mittente arrivava dal server; un server compromesso poteva presentare in un gruppo
 // il messaggio di Alice come se fosse di Bob. Ora:

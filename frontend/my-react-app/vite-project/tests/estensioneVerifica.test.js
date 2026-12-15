@@ -1,11 +1,11 @@
 // tests/estensioneVerifica.test.js  [palacan-l1d]
 //
-// L1d (Chiusura limiti): estensione "Palacan Verifica". Si prova che:
+// L1d (Chiusura limiti): estensione "Palacans Verifica". Si prova che:
 //   - la verifica della firma dell'estensione (WebCrypto, per il browser) da' ESATTAMENTE gli stessi esiti di
 //     sicurezza/rilascio.mjs (L1c), con il motore vero: firma giusta, elenco/commit/numero cambiati, altra chiave,
 //     chiave mista, versione vecchia, formato sbagliato;
 //   - i file caricati dalla pagina si confrontano con l'elenco firmato (le pagine dell'app = index.html);
-//   - la CSP vera di Palacan e' riconosciuta sicura, e una indebolita no;
+//   - la CSP vera di Palacans e' riconosciuta sicura, e una indebolita no;
 //   - l'esito complessivo: verde solo se tutto torna; rosso vince sempre;
 //   - la cartella dell'estensione ha la chiave PUBBLICA del repository, il motore dell'app e permessi minimi.
 // La prova nel browser vero (con gli attacchi simulati) e' scripts/verificaEstensione.mjs.
@@ -36,7 +36,7 @@ beforeAll(async () => {
   altra = r.nuovaChiaveRilascio(motore);
 });
 
-describe('L1d - estensione Palacan Verifica', () => {
+describe('L1d - estensione Palacans Verifica', () => {
   it('i moduli esistono', () => {
     expect(c, 'L1D: manca estensione/controllo.js: nessuna verifica automatica nel browser').not.toBeNull();
     expect(prep, 'L1D: manca scripts/preparaEstensione.mjs').not.toBeNull();
@@ -92,7 +92,7 @@ describe('L1d - estensione Palacan Verifica', () => {
     expect(c.peggiore('ok', 'sconosciuto')).toBe('sconosciuto');
   });
 
-  it('CSP: quella vera di Palacan e\' sicura, una indebolita no', () => {
+  it('CSP: quella vera di Palacans e\' sicura, una indebolita no', () => {
     const vera = politicaContenuti('https://api.palacan.example');
     expect(c.cspSicura(vera)).toBe(true);
     expect(c.cspSicura(`${vera}, default-src *`)).toBe(true);  // due politiche: valgono entrambe

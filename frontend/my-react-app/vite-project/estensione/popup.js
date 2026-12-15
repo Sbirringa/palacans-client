@@ -24,9 +24,9 @@ async function main() {
   let presente = null;
   try {
     presente = await chrome.tabs.sendMessage(scheda.id, { tipo: 'ci_sei' });
-  } catch (_) { /* nessuna pagina di Palacan in questa scheda */ }
+  } catch (_) { /* nessuna pagina di Palacans in questa scheda */ }
   if (!presente) {
-    $('stato').textContent = 'Questa scheda non e\' Palacan';
+    $('stato').textContent = 'Questa scheda non e\' Palacans';
     return;
   }
   const { scheda: s } = await chrome.runtime.sendMessage({ tipo: 'stato', tabId: scheda.id });

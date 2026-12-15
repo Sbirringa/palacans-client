@@ -51,6 +51,12 @@ export function testoFirmaDispositivo(utente, deviceId, curva) {
   return `palacan-firma-dispositivo-v1|${t(utente).toLowerCase()}|${t(deviceId)}|${t(curva)}`;
 }
 
+// [palacan-g2firmav2] firma v2 del dispositivo: la chiave principale garantisce anche la sua chiave di FIRMA ed25519 (quella che
+// firma, per esempio, lo stato dei gruppi). Chi non conosce quella chiave via Olm la verifica con questa.
+export function testoFirmaDispositivoV2(utente, deviceId, curva, ed) {
+  return `palacan-firma-dispositivo-v2|${t(utente).toLowerCase()}|${t(deviceId)}|${t(curva)}|${t(ed)}`;
+}
+
 function base64(byte) {
   let s = '';
   for (let i = 0; i < byte.length; i += 1) s += String.fromCharCode(byte[i]);
@@ -197,7 +203,7 @@ async function leggiDalServer(api, io, token) {
  *                    o con l'approvazione da un altro dispositivo (L4c4);
  *   'errore'         rete o server: si riprova piu' tardi.
  */
-export function assicuraChiavePrincipale({ io, token, dispositivo, curva, api = apiService, ora = () => Date.now() }) {
+export function assicuraChiavePrincipale({ io, token, dispositivo, curva, ed = null, api = apiService, ora = () => Date.now() }) {  // [palacan-g2firmav2] ed
   const me = t(io);
   if (!me || !token || !t(dispositivo) || !t(curva)) return Promise.resolve({ stato: 'errore', errore: 'dati mancanti' });
   return inEsclusiva(me, async () => {
@@ -219,6 +225,7 @@ export function assicuraChiavePrincipale({ io, token, dispositivo, curva, api = 
       daRipristinare = null;
       if (locale && sulServer && locale.impronta !== t(sulServer.impronta)) {
         // un altro dispositivo ha pubblicato un'altra chiave (o l'account e' stato ripristinato): quella locale non vale
+        await mettiDaPartePrincipale(me, locale, t(sulServer.impronta));  // [palacan-t2principale] T2-1 prima da parte, mai persa
         await scriviLocale(me, null);
         locale = null;
       }
@@ -264,14 +271,16 @@ export function assicuraChiavePrincipale({ io, token, dispositivo, curva, api = 
       }
       mia = { io: me, ...locale };
       const segno = leggiJson(archivioSegno(me));
-      const per = `${t(dispositivo)}|${t(curva)}|${locale.impronta}`;
+      const per = `${t(dispositivo)}|${t(curva)}|${locale.impronta}${t(ed) ? `|${t(ed)}` : ''}`;  // [palacan-g2firmav2] con la chiave di firma: si rifirma subito una volta
       if (!segno || segno.per !== per || ora() - (Number(segno.quando) || 0) > RIFIRMA_MS) {
         const f = firmaConPrincipale(locale, CONTESTO_DISPOSITIVO, testoFirmaDispositivo(me, dispositivo, curva));
+        const f2 = t(ed) ? firmaConPrincipale(locale, CONTESTO_DISPOSITIVO, testoFirmaDispositivoV2(me, dispositivo, curva, ed)) : null;  // [palacan-g2firmav2]
         // [palacan-m6d1b] dispositivo appena ripristinato: la sua registrazione sul server puo' arrivare un attimo dopo (404)
-        await finoAlDispositivo(() => api.putFirmaDispositivo(t(dispositivo), { impronta_principale: locale.impronta, firma_ed: f.fe, firma_pq: f.fq }, token));
+        await finoAlDispositivo(() => api.putFirmaDispositivo(t(dispositivo), { impronta_principale: locale.impronta, firma_ed: f.fe, firma_pq: f.fq, ...(f2 ? { ed: t(ed), firma_ed_v2: f2.fe, firma_pq_v2: f2.fq } : {}) }, token));  // [palacan-g2firmav2]
         scriviJson(archivioSegno(me), { per, quando: ora() });
         console.log('🛡️ [L4c] questo dispositivo e\' firmato dalla chiave principale');
       }
+      pubblicaElencoDispositivi({ io: me, token, api }).catch(() => {});  // [palacan-t22elenco] T2-2 elenco firmato aggiornato (in sottofondo)
       ricordaStato(me, dispositivo, curva, 'firmato');  // [palacan-l4c4]
       return { stato: 'firmato', impronta: locale.impronta };
     } catch (e) {
@@ -335,4 +344,130 @@ export function _azzeraChiavePrincipale() {
   ultimo = null;
   daRipristinare = null;
   coda = Promise.resolve();
+}
+
+
+/**
+ * [palacan-g2firmav2] La chiave di firma ed25519 "ed" e' del dispositivo "bundle" (device_id, identity_key, firma_principale) di
+ * "utente", garantita dalla sua chiave principale "principale" (gia' verificata)? Solo con la firma v2 sullo stesso
+ * dispositivo, la stessa chiave principale e la stessa ed25519.
+ */
+export function dispositivoFirmatoV2(utente, principale, bundle, ed) {
+  const f = bundle && bundle.firma_principale;
+  if (!principale || !f || !t(ed) || t(f.ed) !== t(ed) || t(f.impronta) !== t(principale.impronta)) return false;
+  return verifica(CONTESTO_DISPOSITIVO, principale.ed, principale.pq,
+    testoFirmaDispositivoV2(utente, bundle.device_id, bundle.identity_key, ed), f.firma_ed_v2, f.firma_pq_v2);
+}
+
+
+// [palacan-t2principale] T2-1 (server malevolo): se sul server compare un'altra chiave principale, quella di questo
+// dispositivo NON si cancella piu'. Prima bastava che il server (o chi lo controlla) pubblicasse una chiave principale sua,
+// con un'autofirma valida, perche' ogni dispositivo dell'account buttasse la chiave vera: persa per sempre, senza
+// nessun avviso. Ora si mette da parte, cifrata con la chiave del dispositivo come quella attiva, e si segnala; il
+// dispositivo si comporta come prima (non la usa: aspetta il backup o l'approvazione). Si tiene la PRIMA messa da parte:
+// un secondo cambio non la sovrascrive. Mai un'eccezione.
+const archivioDaParte = (io) => `palacan_chiave_principale_da_parte_${t(io)}`;
+const etichettaDaParte = (io) => `palacan-chiave-principale-da-parte:${t(io)}`;
+export const EVENTO_PRINCIPALE_PROPRIA_CAMBIATA = 'palacan:principale-propria-cambiata';
+
+export async function mettiDaPartePrincipale(io, materiale, improntaNuova) {
+  const me = t(io);
+  try {
+    if (!me || !materialeValido(materiale)) return false;
+    if (!localStorage.getItem(archivioDaParte(me))) {
+      const voce = { ...materiale, sostituitaDa: t(improntaNuova), quando: Date.now() };
+      localStorage.setItem(archivioDaParte(me), await cifraConDispositivo(JSON.stringify(voce), etichettaDaParte(me)));
+    }
+    console.warn('⚠️ [T2] la chiave principale del tuo account sul server non e\' quella di questo dispositivo: la vecchia resta da parte');
+    try {
+      if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent(EVENTO_PRINCIPALE_PROPRIA_CAMBIATA, { detail: { impronta: t(materiale.impronta), nuova: t(improntaNuova) } }));
+      }
+    } catch (_) { /* solo interfaccia */ }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/** La chiave principale messa da parte (materiale completo, per un ripristino deciso dall'utente) oppure null. */
+export async function principaleMessaDaParte(io) {
+  const me = t(io);
+  try {
+    const grezzo = me ? localStorage.getItem(archivioDaParte(me)) : null;
+    if (!grezzo) return null;
+    const voce = JSON.parse(await decifraConDispositivo(grezzo, etichettaDaParte(me)));
+    return materialeValido(voce) ? voce : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+
+// [palacan-t22elenco] T2-2: ELENCO DEI DISPOSITIVI firmato dalla chiave principale, con una versione che solo sale. Il testo
+// ha un prefisso suo (mai uguale a quello delle firme dei singoli dispositivi) e le voci in ordine fisso.
+export function testoElenco(utente, versione, impronta, voci) {
+  const righe = (Array.isArray(voci) ? voci : [])
+    .map((v) => `${t(v && v.device_id)},${t(v && v.identity_key)}`)
+    .sort();
+  return `palacan-elenco-dispositivi-v1|${t(utente).toLowerCase()}|${Number(versione)}|${t(impronta)}|${righe.join(';')}`;
+}
+
+/** L'elenco (dal server) e' firmato dalla chiave principale "principale" (gia' verificata) di "utente"? */
+export function verificaFirmaElenco(utente, principale, elenco) {
+  if (!principale || !elenco || t(elenco.impronta) !== t(principale.impronta)) return false;
+  const versione = Number(elenco.versione);
+  if (!Number.isInteger(versione) || versione < 1) return false;
+  if (!Array.isArray(elenco.dispositivi) || elenco.dispositivi.length > 100) return false;
+  return verifica(CONTESTO_DISPOSITIVO, principale.ed, principale.pq,
+    testoElenco(utente, versione, elenco.impronta, elenco.dispositivi), elenco.firma_ed, elenco.firma_pq);
+}
+
+const archivioVersioneElenco = (io) => `palacan_elenco_proprio_versione_${t(io)}`;
+
+/**
+ * Pubblica l'elenco firmato dei PROPRI dispositivi attivi e firmati, se e' cambiato. Serve la chiave principale su questo
+ * dispositivo. La versione e' la piu' alta fra quella del server e quella ricordata qui, piu' uno: un server che dice
+ * una versione piu' bassa non fa pubblicare un elenco che i contatti rifiuterebbero. Mai un'eccezione: false se niente.
+ */
+let codaElenco = Promise.resolve();
+export function pubblicaElencoDispositivi(argomenti = {}) {
+  // uno alla volta su questo dispositivo; un altro dispositivo che pubblica nello stesso momento: 409 e si riprova una volta
+  const giro = codaElenco.then(() => pubblicaElencoUnaVolta(argomenti, 0)).then((esito) => (esito === 'ripeti' ? pubblicaElencoUnaVolta(argomenti, 1) : esito));
+  codaElenco = giro.catch(() => {});
+  return giro.then((esito) => esito === true);
+}
+
+async function pubblicaElencoUnaVolta({ io, token, api = apiService } = {}, tentativo) {
+  const me = t(io);
+  try {
+    if (!mia || mia.io !== me || !token) return false;
+    if (typeof api.getMyDevices !== 'function' || typeof api.getDispositiviDi !== 'function' || typeof api.putElencoDispositivi !== 'function') return false;
+    const principale = { ed: mia.ed, pq: mia.pq, impronta: mia.impronta };
+    const miei = await api.getMyDevices(token);
+    const voci = (Array.isArray(miei) ? miei : [])
+      .filter((d) => d && !d.revoked_at && t(d.device_id) && t(d.identity_key)
+        && dispositivoFirmato(me, principale, { device_id: d.device_id, identity_key: d.identity_key, firma_principale: d.firma_principale }))
+      .map((d) => ({ device_id: t(d.device_id), identity_key: t(d.identity_key) }));
+    if (!voci.length) return false;
+    const attuali = await api.getDispositiviDi(me, token);
+    const sulServer = attuali && attuali.elenco && t(attuali.elenco.impronta) === mia.impronta ? attuali.elenco : null;
+    const chiave = (lista) => (Array.isArray(lista) ? lista : []).map((v) => `${t(v && v.device_id)},${t(v && v.identity_key)}`).sort().join(';');
+    if (sulServer && chiave(sulServer.dispositivi) === chiave(voci)) return false;
+    let ricordata = 0;
+    try {
+      const v = JSON.parse(localStorage.getItem(archivioVersioneElenco(me)) || 'null');
+      if (v && v.impronta === mia.impronta) ricordata = Number(v.versione) || 0;
+    } catch (_) { ricordata = 0; }
+    const versione = Math.max(ricordata, sulServer ? Number(sulServer.versione) || 0 : 0) + 1;
+    const f = firmaConPrincipale(mia, CONTESTO_DISPOSITIVO, testoElenco(me, versione, mia.impronta, voci));
+    await api.putElencoDispositivi({ impronta: mia.impronta, versione, dispositivi: voci, firma_ed: f.fe, firma_pq: f.fq }, token);
+    try { localStorage.setItem(archivioVersioneElenco(me), JSON.stringify({ impronta: mia.impronta, versione })); } catch (_) { /* niente */ }
+    console.log(`🛡️ [T2-2] elenco dei dispositivi firmato pubblicato (versione ${versione}, ${voci.length} dispositivi)`);
+    return true;
+  } catch (e) {
+    if (e && e.status === 409 && tentativo === 0) return 'ripeti';
+    console.warn('[T2-2] elenco dei dispositivi non pubblicato (si riprova al prossimo cambio):', e && (e.status || e.message));
+    return false;
+  }
 }

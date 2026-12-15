@@ -1,6 +1,6 @@
 // src/utils/reazioni.js
 //
-// Palacan - reazioni come piccoli messaggi cifrati (metadati fase 3.6) + salvataggio sul dispositivo
+// Palacans - reazioni come piccoli messaggi cifrati (metadati fase 3.6) + salvataggio sul dispositivo
 // (cronologia cifrata, passo 2).
 //
 // Una reazione e' un evento cifrato { tipo: 'reazione', bersaglio, emoji } che viaggia come un messaggio:
@@ -88,4 +88,17 @@ export function importaStanza(roomId, dati) {
 
 export function dimenticaReazioni() {
   stanze.clear();
+}
+
+// [palacan-autoelim3] Messaggi scaduti: via anche le loro reazioni (chi ha reagito, con che cosa), in memoria e poi
+// sul dispositivo (l'avviso fa risalvare le reazioni della chat). Restituisce quante voci ha tolto.
+export function togliReazioniDi(roomId, bersagli = []) {
+  const perBersaglio = stanze.get(String(roomId));
+  if (!perBersaglio) return 0;
+  let tolte = 0;
+  for (const b of bersagli) {
+    if (b != null && perBersaglio.delete(String(b))) tolte += 1;
+  }
+  if (tolte) avvisa();
+  return tolte;
 }

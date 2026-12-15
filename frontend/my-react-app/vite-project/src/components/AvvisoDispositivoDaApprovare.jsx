@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ShieldAlert, X } from 'lucide-react';
 import { statoQuestoDispositivo, EVENTO_STATO_DISPOSITIVO } from '../utils/chiavePrincipale';
 import { codiceApprovazione } from '../utils/approvazioneDispositivi';
+import { bustaPerApprovazione } from '../utils/busta';  // [palacan-dic33b2b]
 
 /**
  * [palacan-l4c5] Avviso "questo dispositivo aspetta l'approvazione", visibile appena si entra nella chat.
@@ -43,7 +44,8 @@ export default function AvvisoDispositivoDaApprovare({ onApri }) {
       setCodice(null);
       return undefined;
     }
-    codiceApprovazione(stato.io, stato.dispositivo, stato.curva)
+    bustaPerApprovazione(stato.io)  // [palacan-dic33b2b] il codice copre anche la busta di questo dispositivo
+      .then((busta) => codiceApprovazione(stato.io, stato.dispositivo, stato.curva, busta))
       .then((c) => { if (!annullato) setCodice(c); })
       .catch(() => {});
     return () => {

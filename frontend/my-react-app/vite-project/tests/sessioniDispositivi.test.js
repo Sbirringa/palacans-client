@@ -70,7 +70,7 @@ describe('PQ7b - sessioni Olm verso i singoli dispositivi', () => {
   it('sessione incastrata (dropStaleSessionForPeer): anche quelle per dispositivo si ritirano', () => {
     const m = { bob: [nuova()], 'bob::device::D1': [nuova()] };
     svc.dropStaleSessionForPeer('alice_r3', 'bob', m);
-    expect(m.bob).toBeUndefined();
+    expect(svc.sessioneDaUsare('alice_r3', 'bob', m.bob)).toBeNull();  // [palacan-olm3] ritirata, non buttata
     expect(svc.sessioneDaUsare('alice_r3', 'bob::device::D1', m['bob::device::D1']), 'sessione verso il dispositivo D1 non ritirata').toBeNull();
   });
 
