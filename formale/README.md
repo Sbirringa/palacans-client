@@ -167,8 +167,8 @@ Impronte: ML-DSA-65 `b17eb99909ede552…`, ed25519 `laOmhJxypCT8…`.
   orari, indirizzi IP, né il mittente in chiaro dei messaggi, e la lunghezza dei messaggi delle chat private è nascosta.
   Restano visibili: chi cerca quale nome utente esatto, chi scarica le chiavi pubbliche di chi, quando account e
   dispositivi sono collegati e da quale indirizzo IP (visti durante la consegna, non conservati), numero e dimensione
-  dei messaggi di una chat. Nelle aziende l'organizzazione è dichiarata (dipendenti, reparti, contatti) e il mittente
-  si conserva solo sigillato per la chiave dell'azienda, che l'amministratore può aprire. Dettagli in inglese:
+  dei messaggi di una chat. Nelle aziende l'organizzazione è dichiarata (dipendenti, reparti, contatti, ruoli); i nomi
+  di reparti, chat e ruoli sono cifrati con la chiave dell'azienda e il mittente dei messaggi non si conserva. Dettagli in inglese:
   `docs/ARCHITECTURE.md` e `docs/THREAT_MODEL.md`. [palacan-d1] [palacan-documenti_m6]
 - **Chiamate.** Il rifiuto e la fine di una chiamata viaggiano in chiaro. Chi controlla il server può chiudere una
   chiamata o impedirla (negazione del servizio), ma non ascoltarla né inserirsi. Il server di supporto della

@@ -18,7 +18,7 @@ import { chiavePrincipalePerBackup, firmaConPrincipale, verificaChiavePrincipale
 import { principaleDelContatto } from './fiduciaContatti';
 
 export const CONTESTO_SIGILLO = 'sigillo';
-export const TIPI_FIRMATI = Object.freeze(['palacan.invito', 'palacan.ingresso', 'palacan.contatto', 'palacan.recapito_richiesta']);
+export const TIPI_FIRMATI = Object.freeze(['palacan.invito', 'palacan.ingresso', 'palacan.contatto', 'palacan.recapito_richiesta', 'palacan.chiave_azienda', 'palacan.attivita_stato']);  // [palacan-chiaveaz2] [palacan-attivita1]
 export const DURATA_PRINCIPALE_MS = 60 * 1000;
 const t = (v) => (v == null ? '' : String(v).trim());
 const cache = new Map(); // mittente -> { vista | null, scade }

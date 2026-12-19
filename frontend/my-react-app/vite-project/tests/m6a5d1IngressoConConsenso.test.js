@@ -40,6 +40,13 @@ import { impostaFirmaStato, statoInizialeGruppo, aggiungiAStatoGruppo, dimentica
 
 const STANZA = '77777777-7777-4777-8777-777777777777';
 const aspetta = () => new Promise((ok) => setTimeout(ok, 30));
+// [palacan-attesa1] il segreto si conferma in sottofondo (calcolo crittografico): con il PC carico 30 ms fissi non
+// bastavano e il test falliva a volte nel giro completo. Si aspetta finche' la condizione e' vera, al massimo 3 secondi;
+// poi l'expect dice comunque com'e' andata (come in m6a4CambioSegreto).
+async function finche(condizione, massimo = 3000) {
+  const inizio = Date.now();
+  while (!condizione() && Date.now() - inizio < massimo) await aspetta();
+}
 
 function archivioPerUtente() {
   const utenti = new Map();
@@ -99,7 +106,7 @@ describe('M6a5d1 - segreto confermato con la scheda (senza elenco del server)', 
     const segreto = nuovoSegretoStanza();
     finti.scheda = await schedaPer(segreto);
     await imparaSegretoStanza(STANZA, segreto);
-    await aspetta();
+    await finche(() => segretoConfermato(STANZA) === segreto);
     expect(segretoConfermato(STANZA)).toBe(segreto);
   });
 
@@ -121,7 +128,7 @@ describe('M6a5d1 - segreto confermato con la scheda (senza elenco del server)', 
     expect(segretoConfermato(STANZA)).toBe(vecchio);
     finti.scheda = await schedaPer(nuovo);  // ora il verificatore e' quello nuovo
     riprovaCandidato(STANZA);
-    await aspetta();
+    await finche(() => segretoConfermato(STANZA) === nuovo);
     expect(segretoConfermato(STANZA)).toBe(nuovo);
   });
 
@@ -142,7 +149,7 @@ describe('M6a5d1 - ingresso nello stato solo con invito e consenso', () => {
     await registraInvitoPrivato('bob', { stanza: STANZA, segreto, nome: 'Gita' });
     const avvisi = [];
     expect(await accettaInvitoPrivato(STANZA, { token: 't', avvisaChiInvita: async (...a) => { avvisi.push(a); return true; } })).toBe(true);
-    await aspetta();
+    await finche(() => avvisi.length > 0 && segretoConfermato(STANZA) === segreto);
     expect(avvisi).toEqual([['alice', 't', { destinatario: 'bob', stanza: STANZA }]]);
     expect(segretoConfermato(STANZA)).toBe(segreto);
   });

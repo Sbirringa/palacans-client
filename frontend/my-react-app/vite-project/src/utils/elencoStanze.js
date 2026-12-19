@@ -5,6 +5,9 @@
 // (datiPersonali, voce "elenco_stanze"). Il server non deve sapere quali chat private segui, quali hai tra i preferiti
 // o silenziato: preferiti e silenziate delle chat private non gli vengono piu' mandati.
 // Le chat aziendali restano come prima (appartenenza ai reparti dichiarata: la gestisce l'amministratore).
+// [palacan-a2] Blocco A, passo A2: anche delle chat AZIENDALI preferita, silenziata e letto fino a vivono qui (voce
+// "aziendale", separata dalle private: le funzioni delle chat private non la vedono). Alla prima volta si importano
+// dal server; poi il server non le riceve piu'. L'appartenenza ai reparti resta dichiarata (passo A4).
 // In questo passo il server da' ancora l'elenco: il dispositivo lo ricorda (per il taglio M6a5, quando il server non
 // sapra' piu' chi e' in quale chat privata) e alla prima volta importa le preferenze che il server aveva.
 
@@ -76,7 +79,27 @@ export async function applicaElenco(elenco, { rientro = false } = {}) {
   const tolte = new Set();
   const uscita = elenco.map((stanza) => {
     const id = idDi(stanza);
-    if (!id || !stanzaPrivata(stanza)) return stanza;
+    if (!id) return stanza;
+    if (!stanzaPrivata(stanza)) {  // [palacan-a2] chat aziendale: preferenze e letto fino a sul dispositivo
+      const primaAz = stanze.get(id);
+      const ultimoAz = numero(stanza.ultimo_numero ?? stanza.ultimoNumero);
+      const voceAz = primaAz && primaAz.aziendale ? { ...primaAz } : {
+        aziendale: true,
+        preferita: Boolean(stanza.is_favorite ?? stanza.isFavorite),
+        silenziata: Boolean(stanza.notifications_muted ?? stanza.notificationsMuted),
+        letto: lettoIniziale(ultimoAz, stanza.unread_count ?? stanza.unreadCount),
+      };
+      if (ultimoAz !== null) voceAz.ultimo = ultimoAz;
+      if (!primaAz || JSON.stringify(primaAz) !== JSON.stringify(voceAz)) {
+        stanze.set(id, voceAz);
+        cambiato = true;
+      }
+      return {
+        ...stanza,
+        is_favorite: Boolean(voceAz.preferita), isFavorite: Boolean(voceAz.preferita),
+        notifications_muted: Boolean(voceAz.silenziata), notificationsMuted: Boolean(voceAz.silenziata),
+      };
+    }
     if (eLasciata(lasciate[id])) {
       if (!rientro) { tolte.add(stanza); return stanza; }
       segnaRientro(id);
@@ -115,10 +138,25 @@ export async function privataNota(roomId) {
   return Boolean(voce && voce.privata);
 }
 
+// [palacan-a2] true se la stanza e' una chat aziendale gia' nota a questo dispositivo (preferenze e letto restano qui).
+export async function aziendaleNota(roomId) {
+  if (!(await pronto())) return false;
+  const voce = stanze.get(String(roomId ?? '').trim());
+  return Boolean(voce && voce.aziendale);
+}
+
+// [palacan-a2] La prima volta: letto fino a = ultimo numero meno i non letti che il server conosceva (i contatori non
+// saltano). Senza non letti: letto fino all'ultimo numero.
+function lettoIniziale(ultimo, nonLetti) {
+  if (ultimo === null) return null;
+  const n = numero(nonLetti);
+  return n === null ? ultimo : Math.max(0, ultimo - n);
+}
+
 // Preferita / silenziata: solo sul dispositivo. Restituisce true se l'ha salvata qui (chat privata nota).
 export async function impostaPreferenza(roomId, nome, valore) {
   const id = String(roomId ?? '').trim();
-  if (!['preferita', 'silenziata'].includes(nome) || !(await privataNota(id))) return false;
+  if (!['preferita', 'silenziata'].includes(nome) || !((await privataNota(id)) || (await aziendaleNota(id)))) return false;  // [palacan-a2] anche aziendali
   stanze.set(id, { ...stanze.get(id), [nome]: Boolean(valore) });
   salva();
   return true;
@@ -128,7 +166,7 @@ export async function impostaPreferenza(roomId, nome, valore) {
 // [palacan-m6a5b] "fino": ultimo numero d'ordine appena chiesto al server con il gettone (piu' recente dell'elenco).
 export async function segnaLetta(roomId, fino = null) {
   const id = String(roomId ?? '').trim();
-  if (!(await privataNota(id))) return false;
+  if (!((await privataNota(id)) || (await aziendaleNota(id)))) return false;  // [palacan-a2] anche aziendali
   const voce = stanze.get(id);
   const n = numero(fino);
   const ultimo = n !== null ? Math.max(n, numero(voce.ultimo) ?? n) : voce.ultimo;

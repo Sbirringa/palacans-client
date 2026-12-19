@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import PermissionsMatrix from './PermissionsMatrix';
 import { getRoles, createRole, updateRole, deleteRole, getPermissions } from './adminApiService';
 import { chiediConferma } from '../components/DialogoApp';  // [palacan-ui2]
+import { ruoliDaMostrare, ruoloPerIlServer } from '../utils/nomiAziendaliApp';  // [palacan-chiaveaz3] ruoli cifrati con la chiave dell'azienda
 
 const EMPTY_DRAFT = {
   name: '',
@@ -33,7 +34,7 @@ export default function RolesPanel({ authToken, showToast }) {
         getRoles(authToken),
         getPermissions(authToken),
       ]);
-      setRoles(Array.isArray(rolesData) ? rolesData : []);
+      setRoles(await ruoliDaMostrare(Array.isArray(rolesData) ? rolesData : []));  // [palacan-chiaveaz3]
       setPermissions(Array.isArray(permsData) ? permsData : []);
     } catch (e) {
       showToast?.(e.message || t('admin.roles_panel.error_loading'), 'error');
@@ -97,10 +98,10 @@ export default function RolesPanel({ authToken, showToast }) {
         permission_keys: draft.permission_keys,
       };
       if (isNew) {
-        await createRole(payload, authToken);
+        await createRole(await ruoloPerIlServer(payload), authToken);
         showToast?.(t('admin.roles_panel.role_created'));
       } else {
-        await updateRole(selectedRoleId, payload, authToken);
+        await updateRole(selectedRoleId, await ruoloPerIlServer(payload), authToken);
         showToast?.(t('admin.roles_panel.role_updated'));
       }
       cancelEdit();

@@ -121,9 +121,9 @@ const en = {
       eyebrow: 'FOR YOUR COMPANY',
       title: 'Your team, safe.', dim: 'No blind spots.',
       text: "A space of your own, separate from personal accounts. Employees, departments, tasks, roles and permissions in one panel. Password-protected rooms you can archive or lock when needed, and participants you can mute.",
-      admin: "The admin can see who sent each message. What it says, no: not even the admin has the keys.",
+      admin: "The admin manages accounts, not conversations: they read only the chats they belong to, like anyone else. The server does not keep who wrote what.",  // [palacan-testiaz1]
       tip: 'A tip for employees: after your first sign-in, compare safety numbers with your colleagues.',
-      panel: 'SALES DEPARTMENT · ADMIN VIEW', people: ['Giulia', 'Marco', 'Giulia'], hidden: 'Content not visible',
+      panel: 'ENCRYPTED NAME · SERVER VIEW', people: ['—', '—', '—'], hidden: 'Content not visible',
     },
     close: { title: 'Pick your name.', text: 'It takes a minute. The rest stays between you and whoever reads you.' },
   },
@@ -146,7 +146,7 @@ const en = {
         { q: "How do I delete my account?", a: "From the app: account menu, then \"Delete account\". You confirm with your username and password, and everything the server keeps about you is deleted at once. Messages you already sent stay with the people who received them, and your username stays reserved so that nobody can pretend to be you. Company accounts are closed by the company." },  // [palacan-dic21]
       ] },
       { title: 'COMPANIES', items: [
-        { q: 'Can the admin read employees\' messages?', a: 'No. The admin can see who sent each message, but not what it says: the keys stay on the employees\' devices.' },
+        { q: "Can the admin read employees' messages?", a: "Only in the chats they are a member of, like any colleague. The keys stay on the members' devices, and the server does not keep who wrote what." },
         { q: 'What should I do after my first sign-in as an employee?', a: 'Choose your own password, then compare safety numbers with your colleagues: the first password was chosen by the admin.' },
       ] },
       { title: 'THE PROJECT', items: [
@@ -273,9 +273,9 @@ const it = {
       eyebrow: 'PER LA TUA AZIENDA',
       title: 'Il tuo team, al sicuro.', dim: "Senza zone d'ombra.",
       text: "Uno spazio tutto vostro, separato dagli account personali. Dipendenti, reparti, attività, ruoli e permessi da un unico pannello. Stanze con password, da archiviare o bloccare quando serve, e partecipanti da silenziare.",
-      admin: "L'amministratore vede chi ha scritto ogni messaggio. Cosa c'è scritto, no: nemmeno lui ha le chiavi.",
+      admin: "L'amministratore gestisce gli account, non le conversazioni: legge solo le chat di cui fa parte, come chiunque. Il server non conserva chi ha scritto cosa.",
       tip: 'Un consiglio ai dipendenti: dopo il primo accesso, confrontate il numero di sicurezza con i colleghi.',
-      panel: 'REPARTO VENDITE · VISTA AMMINISTRATORE', people: ['Giulia', 'Marco', 'Giulia'], hidden: 'Contenuto non visibile',
+      panel: 'NOME CIFRATO · VISTA DEL SERVER', people: ['—', '—', '—'], hidden: 'Contenuto non visibile',
     },
     close: { title: 'Scegli il tuo nome.', text: 'Ci vuole un minuto. Il resto resta tra te e chi ti legge.' },
   },
@@ -298,7 +298,7 @@ const it = {
         { q: "Come elimino il mio account?", a: "Dall'app: menu dell'account, poi \"Elimina account\". Confermi con nome utente e password, e tutto ciò che il server conserva di te viene cancellato subito. I messaggi che hai già inviato restano a chi li ha ricevuti, e il tuo nome utente resta riservato perché nessuno possa farsi passare per te. Gli account aziendali li chiude l'azienda." },  // [palacan-dic21]
       ] },
       { title: 'AZIENDE', items: [
-        { q: "L'amministratore può leggere i messaggi dei dipendenti?", a: "No. Vede chi ha inviato ogni messaggio, ma non cosa c'è scritto: le chiavi restano sui dispositivi dei dipendenti." },
+        { q: "L'amministratore può leggere i messaggi dei dipendenti?", a: "Solo nelle chat di cui fa parte, come qualsiasi collega. Le chiavi restano sui dispositivi dei membri, e il server non conserva chi ha scritto cosa." },
         { q: 'Cosa devo fare dopo il primo accesso come dipendente?', a: "Scegli una password tua, poi confronta il numero di sicurezza con i colleghi: la prima password l'ha scelta l'amministratore." },
       ] },
       { title: 'IL PROGETTO', items: [
@@ -425,9 +425,9 @@ const fr = {
       eyebrow: 'POUR TON ENTREPRISE',
       title: 'Ton équipe, en sécurité.', dim: "Sans zones d'ombre.",
       text: "Un espace à vous, séparé des comptes personnels. Employés, services, tâches, rôles et permissions dans un seul panneau. Des salons protégés par mot de passe, à archiver ou verrouiller si besoin, et des participants à rendre muets.",
-      admin: "L'administrateur voit qui a envoyé chaque message. Ce qu'il contient, non : même lui n'a pas les clés.",
+      admin: "L'administrateur gère les comptes, pas les conversations : il ne lit que les discussions dont il est membre, comme tout le monde. Le serveur ne garde pas qui a écrit quoi.",
       tip: 'Un conseil aux employés : après votre première connexion, comparez votre numéro de sécurité avec vos collègues.',
-      panel: 'SERVICE COMMERCIAL · VUE ADMINISTRATEUR', people: ['Giulia', 'Marco', 'Giulia'], hidden: 'Contenu non visible',
+      panel: 'NOM CHIFFRÉ · VUE DU SERVEUR', people: ['—', '—', '—'], hidden: 'Contenu non visible',
     },
     close: { title: 'Choisis ton nom.', text: "Il faut une minute. Le reste reste entre toi et ceux qui te lisent." },
   },
@@ -450,7 +450,7 @@ const fr = {
         { q: "Comment supprimer mon compte ?", a: "Depuis l'app : menu du compte, puis « Supprimer le compte ». Tu confirmes avec ton nom d'utilisateur et ton mot de passe, et tout ce que le serveur garde sur toi est supprimé aussitôt. Les messages déjà envoyés restent chez les personnes qui les ont reçus, et ton nom d'utilisateur reste réservé pour que personne ne puisse se faire passer pour toi. Les comptes d'entreprise sont fermés par l'entreprise." },  // [palacan-dic21]
       ] },
       { title: 'ENTREPRISES', items: [
-        { q: "L'administrateur peut-il lire les messages des employés ?", a: "Non. Il voit qui a envoyé chaque message, mais pas ce qu'il contient : les clés restent sur les appareils des employés." },
+        { q: "L'administrateur peut-il lire les messages des employés ?", a: "Seulement dans les discussions dont il est membre, comme n'importe quel collègue. Les clés restent sur les appareils des membres, et le serveur ne garde pas qui a écrit quoi." },
         { q: 'Que faire après ma première connexion en tant qu\'employé ?', a: "Choisis ton propre mot de passe, puis compare ton numéro de sécurité avec tes collègues : le premier mot de passe a été choisi par l'administrateur." },
       ] },
       { title: 'LE PROJET', items: [
@@ -577,9 +577,9 @@ const es = {
       eyebrow: 'PARA TU EMPRESA',
       title: 'Tu equipo, a salvo.', dim: 'Sin zonas oscuras.',
       text: 'Un espacio solo vuestro, separado de las cuentas personales. Empleados, departamentos, tareas, roles y permisos desde un único panel. Salas con contraseña, que puedes archivar o bloquear cuando haga falta, y participantes a los que silenciar.',
-      admin: 'El administrador ve quién envió cada mensaje. Lo que dice, no: ni siquiera él tiene las claves.',
+      admin: 'El administrador gestiona las cuentas, no las conversaciones: solo lee los chats de los que es miembro, como cualquiera. El servidor no guarda quién escribió qué.',
       tip: 'Un consejo para los empleados: tras el primer acceso, comparad el número de seguridad con vuestros compañeros.',
-      panel: 'DEPARTAMENTO DE VENTAS · VISTA DEL ADMINISTRADOR', people: ['Giulia', 'Marco', 'Giulia'], hidden: 'Contenido no visible',
+      panel: 'NOMBRE CIFRADO · VISTA DEL SERVIDOR', people: ['—', '—', '—'], hidden: 'Contenido no visible',
     },
     close: { title: 'Elige tu nombre.', text: 'Es cuestión de un minuto. Lo demás queda entre tú y quien te lee.' },
   },
@@ -602,7 +602,7 @@ const es = {
         { q: "¿Cómo elimino mi cuenta?", a: "Desde la app: menú de la cuenta y luego \"Eliminar cuenta\". Confirmas con tu nombre de usuario y tu contraseña, y todo lo que el servidor guarda de ti se borra al momento. Los mensajes que ya enviaste se quedan con quien los recibió, y tu nombre de usuario queda reservado para que nadie pueda hacerse pasar por ti. Las cuentas de empresa las cierra la empresa." },  // [palacan-dic21]
       ] },
       { title: 'EMPRESAS', items: [
-        { q: '¿Puede el administrador leer los mensajes de los empleados?', a: 'No. Ve quién envió cada mensaje, pero no lo que dice: las claves se quedan en los dispositivos de los empleados.' },
+        { q: '¿Puede el administrador leer los mensajes de los empleados?', a: 'Solo en los chats de los que es miembro, como cualquier compañero. Las claves se quedan en los dispositivos de los miembros, y el servidor no guarda quién escribió qué.' },
         { q: '¿Qué debo hacer tras mi primer acceso como empleado?', a: 'Elige tu propia contraseña y compara el número de seguridad con tus compañeros: la primera contraseña la eligió el administrador.' },
       ] },
       { title: 'EL PROYECTO', items: [
@@ -729,9 +729,9 @@ const de = {
       eyebrow: 'FÜR DEIN UNTERNEHMEN',
       title: 'Dein Team, geschützt.', dim: 'Ohne Grauzonen.',
       text: 'Ein eigener Bereich, getrennt von privaten Konten. Mitarbeitende, Abteilungen, Aufgaben, Rollen und Rechte in einem Panel. Räume mit Passwort, die sich archivieren oder sperren lassen, und Teilnehmende, die sich stummschalten lassen.',
-      admin: 'Der Admin sieht, wer jede Nachricht gesendet hat. Was darin steht, nicht: Auch er hat die Schlüssel nicht.',
+      admin: 'Der Admin verwaltet Konten, keine Gespräche: Er liest nur die Chats, in denen er Mitglied ist, wie alle anderen. Der Server speichert nicht, wer was geschrieben hat.',
       tip: 'Ein Tipp für Mitarbeitende: Vergleicht nach der ersten Anmeldung eure Sicherheitsnummer mit den Kolleginnen und Kollegen.',
-      panel: 'VERTRIEB · ANSICHT DES ADMINS', people: ['Giulia', 'Marco', 'Giulia'], hidden: 'Inhalt nicht sichtbar',
+      panel: 'VERSCHLÜSSELTER NAME · ANSICHT DES SERVERS', people: ['—', '—', '—'], hidden: 'Inhalt nicht sichtbar',
     },
     close: { title: 'Wähle deinen Namen.', text: 'Das dauert eine Minute. Der Rest bleibt zwischen dir und denen, die dich lesen.' },
   },
@@ -754,7 +754,7 @@ const de = {
         { q: "Wie lösche ich mein Konto?", a: "In der App: Kontomenü, dann „Konto löschen“. Du bestätigst mit Benutzername und Passwort, und alles, was der Server über dich speichert, wird sofort gelöscht. Bereits gesendete Nachrichten bleiben bei den Empfängern, und dein Benutzername bleibt reserviert, damit sich niemand als dich ausgeben kann. Firmenkonten schließt die Firma." },  // [palacan-dic21]
       ] },
       { title: 'UNTERNEHMEN', items: [
-        { q: 'Kann der Admin die Nachrichten der Mitarbeitenden lesen?', a: 'Nein. Er sieht, wer jede Nachricht gesendet hat, aber nicht, was darin steht: Die Schlüssel bleiben auf den Geräten der Mitarbeitenden.' },
+        { q: 'Kann der Admin die Nachrichten der Mitarbeitenden lesen?', a: 'Nur in den Chats, in denen er Mitglied ist, wie jede Kollegin und jeder Kollege. Die Schlüssel bleiben auf den Geräten der Mitglieder, und der Server speichert nicht, wer was geschrieben hat.' },
         { q: 'Was sollte ich nach meiner ersten Anmeldung als Mitarbeitende(r) tun?', a: 'Wähle ein eigenes Passwort und vergleiche dann die Sicherheitsnummer mit deinen Kolleginnen und Kollegen: Das erste Passwort hat der Admin gewählt.' },
       ] },
       { title: 'DAS PROJEKT', items: [

@@ -16,7 +16,7 @@ A good report includes:
 - the steps to reproduce it, or a proof of concept;
 - whether you think it is already being exploited.
 
-You can write in English or Italian. The same contact is published on the website in
+The same contact is published on the website in
 `/.well-known/security.txt` ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)).
 
 ## What happens next

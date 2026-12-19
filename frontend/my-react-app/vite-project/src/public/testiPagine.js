@@ -91,8 +91,8 @@ const en = {
         'If you use Palacans privately, nobody administers your account. In a company workspace there is an administrator, but administering and reading are separate by design, not by promise.',
       ],
       canTitle: 'An administrator can', can: ['Create and manage employee accounts', 'Assign roles', 'Manage the workspace and its tasks'],
-      cannotTitle: 'An administrator cannot', cannot: ['Read conversations', 'Recover users\' keys or passphrases'],
-      after: 'The keys are not on the server, so an administrator has no way to open a conversation, even if they wanted to.',
+      cannotTitle: 'An administrator cannot', cannot: ['Read a chat they are not in, or join one without the members seeing it', 'Recover users\' keys or passphrases'],  // [palacan-testiaz1]
+      after: 'The keys are not on the server: an administrator who is not in a chat has no way to open it, even if they wanted to.',
     },
   },
   openSource: {
@@ -254,8 +254,8 @@ const it = {
         'Se usi Palacans da privato, nessuno amministra il tuo account. In uno spazio aziendale c\'è un amministratore, ma amministrare e leggere sono separati per progettazione, non per promessa.',
       ],
       canTitle: 'Un amministratore può', can: ['Creare e gestire gli account dei dipendenti', 'Assegnare ruoli', 'Gestire lo spazio aziendale e le sue attività'],
-      cannotTitle: 'Un amministratore non può', cannot: ['Leggere le conversazioni', 'Recuperare chiavi o passphrase degli utenti'],
-      after: 'Le chiavi non sono sul server, quindi un amministratore non ha modo di aprire una conversazione, nemmeno volendo.',
+      cannotTitle: 'Un amministratore non può', cannot: ['Leggere una chat di cui non fa parte, o entrarci senza che i membri lo vedano', 'Recuperare chiavi o passphrase degli utenti'],
+      after: 'Le chiavi non sono sul server: un amministratore che non fa parte di una chat non ha modo di aprirla, nemmeno volendo.',
     },
   },
   openSource: {
@@ -417,8 +417,8 @@ const fr = {
         'Si vous utilisez Palacans à titre personnel, personne n\'administre votre compte. Dans un espace d\'entreprise il y a un administrateur, mais administrer et lire sont séparés par conception, pas par promesse.',
       ],
       canTitle: 'Un administrateur peut', can: ['Créer et gérer les comptes des employés', 'Attribuer des rôles', 'Gérer l\'espace d\'entreprise et ses tâches'],
-      cannotTitle: 'Un administrateur ne peut pas', cannot: ['Lire les conversations', 'Récupérer les clés ou phrases secrètes des utilisateurs'],
-      after: 'Les clés ne sont pas sur le serveur : un administrateur n\'a donc aucun moyen d\'ouvrir une conversation, même s\'il le voulait.',
+      cannotTitle: 'Un administrateur ne peut pas', cannot: ['Lire une discussion dont il n\'est pas membre, ou y entrer sans que les membres le voient', 'Récupérer les clés ou phrases secrètes des utilisateurs'],
+      after: 'Les clés ne sont pas sur le serveur : un administrateur qui n\'est pas membre d\'une discussion n\'a aucun moyen de l\'ouvrir, même s\'il le voulait.',
     },
   },
   openSource: {
@@ -580,8 +580,8 @@ const es = {
         'Si usas Palacans a título personal, nadie administra tu cuenta. En un espacio de empresa hay un administrador, pero administrar y leer están separados por diseño, no por promesa.',
       ],
       canTitle: 'Un administrador puede', can: ['Crear y gestionar las cuentas de los empleados', 'Asignar roles', 'Gestionar el espacio de empresa y sus tareas'],
-      cannotTitle: 'Un administrador no puede', cannot: ['Leer las conversaciones', 'Recuperar las claves o frases de contraseña de los usuarios'],
-      after: 'Las claves no están en el servidor, así que un administrador no tiene forma de abrir una conversación, aunque quisiera.',
+      cannotTitle: 'Un administrador no puede', cannot: ['Leer un chat del que no es miembro, o entrar sin que los miembros lo vean', 'Recuperar las claves o frases de contraseña de los usuarios'],
+      after: 'Las claves no están en el servidor: un administrador que no es miembro de un chat no tiene forma de abrirlo, aunque quisiera.',
     },
   },
   openSource: {
@@ -743,8 +743,8 @@ const de = {
         'Wenn du Palacans privat nutzt, verwaltet niemand dein Konto. In einem Unternehmensbereich gibt es einen Administrator, aber Verwalten und Lesen sind durch das Design getrennt, nicht durch ein Versprechen.',
       ],
       canTitle: 'Ein Administrator kann', can: ['Konten der Mitarbeitenden anlegen und verwalten', 'Rollen vergeben', 'Den Unternehmensbereich und seine Aufgaben verwalten'],
-      cannotTitle: 'Ein Administrator kann nicht', cannot: ['Gespräche lesen', 'Schlüssel oder Passphrasen der Nutzer wiederherstellen'],
-      after: 'Die Schlüssel liegen nicht auf dem Server, deshalb kann ein Administrator ein Gespräch nicht öffnen, selbst wenn er wollte.',
+      cannotTitle: 'Ein Administrator kann nicht', cannot: ['Einen Chat lesen, in dem er nicht ist, oder ihm beitreten, ohne dass die Mitglieder es sehen', 'Schlüssel oder Passphrasen der Nutzer wiederherstellen'],
+      after: 'Die Schlüssel liegen nicht auf dem Server: Ein Administrator, der nicht in einem Chat ist, kann ihn nicht öffnen, selbst wenn er wollte.',
     },
   },
   openSource: {

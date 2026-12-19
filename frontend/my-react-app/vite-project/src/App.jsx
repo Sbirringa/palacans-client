@@ -268,6 +268,9 @@ import { attendiPrincipalePrimaDiFirmare } from './utils/sigilloMittente';  // [
 import { recapitoDaRinnovare } from './utils/recapito';  // [palacan-metadati-a4.4c3]
 import { gettoneInMemoria } from './utils/segretiStanze';  // [palacan-metadati-a4.4b]
 import { esportaDatiPersonali, importaDatiPersonali } from './utils/datiPersonali';  // [palacan-metadati-a4.3a]
+import { riceviChiaveAzienda } from './utils/chiaveAzienda';  // [palacan-chiaveaz3] chiave dell'azienda in busta
+import { avviaChiaveAzienda } from './utils/nomiAziendaliApp';  // [palacan-chiaveaz3]
+import { preparaGettoniAttivita, conservaGettoniAttivita, consegnaGettoneStato, riceviGettoneStato, impostaUtenteGettoni } from './utils/gettoniAttivita';  // [palacan-attivita1]
 import { riassuntoRipristino } from './utils/datiPersonali';  // [palacan-ripr1] diagnostica del ripristino: solo quanti
 import { diagnostica } from './utils/diagnostica';  // [palacan-diag1] arriva al pannello ?debug=1 anche nel sito pubblicato
 import { EVENTO_DISPOSITIVO_REVOCATO, controllaDispositivo, ricordaAvvisoScollegato, prendiAvvisoScollegato } from './utils/statoDispositivo';  // [palacan-disp2]
@@ -2088,7 +2091,7 @@ const checkKeysHealth = useCallback(
      applicata al contenuto del task invece che al testo del messaggio.
      Nessuna nuova primitiva di cifratura: stesso layer, stesso codice. ---- */
   const handleCreateTask = useCallback(
-    async (roomId, { title, description = '', assignedToUserId = null, dueDate = null }) => {
+    async (roomId, { title, description = '', assignedToUserId = null, assignedToUsername = null, dueDate = null }) => {  // [palacan-attivita1] ECCEZIONE MIRATA (approvata il 19/12)
       const username = currentUsernameRef.current;
       const token = authTokenRef.current;
       const normalizedRoom = normalizeRoomId(roomId);
@@ -2108,10 +2111,17 @@ const checkKeysHealth = useCallback(
       );
       olmService.saveOutboundGroupSession(username, normalizedRoom, outboundGroupSession);
 
+      // [palacan-attivita1] assegnatario e creatore solo DENTRO il contenuto cifrato; al server le impronte dei due gettoni
+      impostaUtenteGettoni(username);
+      const assegnato = assignedToUserId ? { id: String(assignedToUserId), username: assignedToUsername || null } : null;
+      const gettoni = await preparaGettoniAttivita({ conAssegnatario: Boolean(assegnato) });
+
       const encryptedPayload = olmService.encryptGroupMessage(outboundGroupSession, {
         title: title.trim(),
         description: description || '',
         due_date: dueDate || null,  // [palacan-m3b] la scadenza viaggia cifrata
+        assegnato,  // [palacan-attivita1]
+        creatore: username,
       });
 
       /* -- stesso fix v1.6-F di handleSendMessage: encryptGroupMessage avanza
@@ -2127,8 +2137,10 @@ const checkKeysHealth = useCallback(
       const created = await apiService.createTask(
         normalizedRoom,
         {
-          assigned_to_user_id: assignedToUserId || null,
+          assigned_to_user_id: null,  // [palacan-attivita1] l'assegnatario e' solo nel contenuto cifrato
           due_date: null,  // [palacan-m3b] mai in chiaro al server
+          edit_token_hash: gettoni.improntaModifica,  // [palacan-attivita1]
+          status_token_hash: gettoni.improntaStato,
           payload: {
             algorithm: 'm.megolm.v1.aes-sha2',
             session_id: outboundGroupSession.session_id(),
@@ -2140,6 +2152,15 @@ const checkKeysHealth = useCallback(
         token
       );
 
+      // [palacan-attivita1] il gettone di modifica resta qui (e nel backup cifrato); quello di stato va all'assegnatario
+      if (created && created.id) {
+        await conservaGettoniAttivita(username, created.id, { modifica: gettoni.modifica });
+        if (assegnato && assegnato.username && assegnato.username !== username && gettoni.stato) {
+          const consegnato = await consegnaGettoneStato({ io: username, token, destinatario: assegnato.username, attivita: created.id, stanza: normalizedRoom, gettone: gettoni.stato });
+          if (!consegnato) console.warn("Gettone dell'attivita' non consegnato all'assegnatario: potra' cambiarne lo stato il creatore o un amministratore");
+        }
+        return { ...created, due_date: dueDate || null, assegnato, creatore: username };
+      }
       return created;
     },
     [ensureRoomKeyShared]
@@ -2152,6 +2173,7 @@ const checkKeysHealth = useCallback(
      prossimo refresh la trovera'). Un task non decifrabile viene marcato
      undecryptable invece di essere scartato. ----------------------------- */
   const decryptTaskList = useCallback((rawTasks) => {
+    impostaUtenteGettoni(currentUsernameRef.current);  // [palacan-attivita1] di chi sono i gettoni da presentare
     const inboundMap = inboundGroupSessionsRef.current || {};
 
     return (Array.isArray(rawTasks) ? rawTasks : []).map((task) => {
@@ -2177,6 +2199,8 @@ const checkKeysHealth = useCallback(
           title: (parsed && parsed.title) || '',
           description: (parsed && parsed.description) || '',
           due_date: (parsed && parsed.due_date) || null,  // [palacan-m3b] dal contenuto cifrato
+          assegnato: parsed && parsed.assegnato && typeof parsed.assegnato === 'object' ? parsed.assegnato : null,  // [palacan-attivita1]
+          creatore: (parsed && typeof parsed.creatore === 'string' && parsed.creatore) || null,
           undecryptable: false,
         };
       } catch (e) {
@@ -2947,6 +2971,28 @@ const checkKeysHealth = useCallback(
           // [palacan-sigillo1] solo se il mittente e' AUTENTICATO dalla sua chiave principale: un invito senza firma resta da
           // accettare a mano (prima chiunque conoscesse la nostra busta poteva farsi passare per un contatto)
           if (data._firmata === true) accettaDirettaSeContatto(data.sender, data.content, token).catch(() => false);
+          try {
+            sendAck({ eventId: data.id || null, clientMsgId: data.client_msg_id || data.clientMsgId || null, roomId: null, targetUsername: null });
+          } catch (_) {
+            /* senza conferma il server la riconsegna */
+          }
+          return;
+        }
+        if ((data.event_type || data.eventType) === 'palacan.attivita_stato') {  // [palacan-attivita1] ECCEZIONE MIRATA (approvata il 19/12): gettone di stato
+          // si accetta solo firmato dalla chiave principale di un altro utente (utils/gettoniAttivita.js)
+          await riceviGettoneStato(username, data);
+          try {
+            sendAck({ eventId: data.id || null, clientMsgId: data.client_msg_id || data.clientMsgId || null, roomId: null, targetUsername: null });
+          } catch (_) {
+            /* senza conferma il server la riconsegna */
+          }
+          return;
+        }
+        if ((data.event_type || data.eventType) === 'palacan.chiave_azienda') {  // [palacan-chiaveaz3] ECCEZIONE MIRATA (approvata il 15/12): chiave dell'azienda
+          // si accetta solo firmata (o da un mio dispositivo), della mia azienda, con l'impronta registrata e mai diversa da
+          // quella gia' tenuta (utils/chiaveAzienda.js); adottata, i nomi di reparti e ruoli diventano leggibili
+          const esitoChiave = await riceviChiaveAzienda(username, data, { azienda: await getSecureItem('workspace_id').catch(() => null), token });
+          if (esitoChiave === 'adottata') window.dispatchEvent(new CustomEvent('palacan:stanze-cambiate'));
           try {
             sendAck({ eventId: data.id || null, clientMsgId: data.client_msg_id || data.clientMsgId || null, roomId: null, targetUsername: null });
           } catch (_) {
@@ -5138,6 +5184,26 @@ const handleHideMessageForMe = async (msg) => {
       : null));
     dimenticaInvitiPrivati();  // si ricaricano per l'utente attuale al primo uso
   }, [authToken, currentUsername]);
+
+  // [palacan-chiaveaz3] chiave dell'azienda (ECCEZIONE MIRATA, approvata il 15/12): poco dopo l'accesso e ogni 10 minuti.
+  // Se sono amministratore: la registro (se l'azienda non l'ha ancora), la consegno in busta ai dispositivi che non
+  // l'hanno, ricifro i nomi rimasti in chiaro. Per tutti: controllo che quella tenuta sia quella registrata.
+  useEffect(() => {
+    if (!authToken || !currentUsername || !currentWorkspaceId) return undefined;
+    const amministratore = currentUserRole === 'admin' || currentUserRole === 'owner';
+    let fermo = false;
+    const giro = () => {
+      if (fermo || !authTokenRef.current) return;
+      avviaChiaveAzienda({ io: currentUsername, token: authTokenRef.current, azienda: currentWorkspaceId, amministratore }).catch(() => null);
+    };
+    const primo = setTimeout(giro, 3000);
+    const ogni = setInterval(giro, 10 * 60 * 1000);
+    return () => {
+      fermo = true;
+      clearTimeout(primo);
+      clearInterval(ogni);
+    };
+  }, [authToken, currentUsername, currentWorkspaceId, currentUserRole]);
 
   // [palacan-l4c2] chiave principale (ed25519 + ML-DSA-65): creata o adottata, pubblicata, e questo dispositivo firmato.
   // In sottofondo, non blocca niente. Due tentativi: il dispositivo va prima registrato (chiavi PQ, PQ4).

@@ -95,3 +95,11 @@ export function riassuntoRipristino(bundle) {
     + `nomi=${conta(dati && dati.nomi_stanze)} inviti=${conta(dati && dati.inviti_privati)} `
     + `rubrica=${conta(dati && dati.rubrica_contatti)} chiavi_gruppi=${conta(bundle && bundle.inboundGroupSessions)}`;
 }
+
+// [palacan-chiaveaz2] chiave dell'azienda (utils/chiaveAzienda.js): nel backup cifrato con la passphrase, cosi' un nuovo
+// dispositivo dell'amministratore la ritrova. Il server non la vede mai.
+VOCI_DATI_PERSONALI.push('chiave_azienda');
+
+// [palacan-attivita1] gettoni delle attivita' (utils/gettoniAttivita.js): nel backup cifrato con la passphrase, cosi'
+// un nuovo dispositivo puo' ancora modificare le proprie attivita'. Il server non li vede mai (solo le impronte).
+VOCI_DATI_PERSONALI.push('gettoni_attivita');

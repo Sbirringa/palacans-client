@@ -13,7 +13,7 @@ in English, Italian, French, Spanish and German.
   (ML-KEM-768, ML-DSA-65).
 - Voice and video calls, always relayed, so the other person never sees your IP address.
 - Safety numbers to verify a contact, and a warning if a contact's key changes.
-- Several devices on the same account, and an encrypted backup protected by your password.
+- Several devices on the same account, and an encrypted backup protected by a passphrase you choose.
 - Your chat history is stored encrypted on your device.
 - Reactions are end-to-end encrypted too, like messages.
 - Nobody can write to you out of the blue: an invite link only lets someone *find* you, and you accept the request.
@@ -29,8 +29,9 @@ in English, Italian, French, Spanish and German.
 - No email or phone number needed for company accounts either.
 - Company accounts are fully separate: employees cannot find or contact free users, or employees of other companies.
 - Admin roles, employee accounts created by the admin, and tasks.
-- Company chats are end-to-end encrypted too: the admin cannot read them. The server does not store the sender in
-  clear, only sealed to the company's key for the admin. Company messages are never deleted automatically.
+- Company chats are end-to-end encrypted too: the admin can read only the chats they are a member of. The server does
+  not store the sender of any message, and the names of departments, chats and roles are encrypted with a company key
+  that only the company's devices have. Company messages are never deleted automatically.
 
 ## This repository
 
@@ -39,7 +40,7 @@ This repository contains **only the code that runs on your device**: the Palacan
 
 License: **all rights reserved**. You may only read and verify this code (see `LICENSE`).
 
-Exported from the development repository, commit `140689c` (2026-12-15).
+Exported from the development repository, commit `0070aa8` (2026-12-19).
 
 ## Why the server code is not here
 

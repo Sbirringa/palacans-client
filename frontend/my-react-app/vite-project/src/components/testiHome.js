@@ -140,8 +140,8 @@ const en = {
     points: [
       'Activate your workspace with a licence code and create the first admin in minutes.',
       'Granular roles and permissions, from a single room to the whole organization.',
-      'Encryption protects every conversation even from admins: not even a compromised account can read it.',
-      "The admin log records actions in order, without times and without ever touching message content.",
+      'Encryption protects every conversation from admins who are not part of it: managing accounts gives no access to messages.',  // [palacan-testiaz1]
+      "The admin log records actions in order, without times and without ever touching message content. Who acted and on whom can be read only with the company key.",
     ],
     activate: 'Activate your company', login: 'Business login',
   },
@@ -283,8 +283,8 @@ const it = {
     points: [
       'Attiva lo spazio aziendale con un codice di licenza e crea il primo amministratore in pochi minuti.',
       "Ruoli e permessi granulari, da una singola stanza all'intera organizzazione.",
-      'La cifratura protegge ogni conversazione anche dagli amministratori: nemmeno un account compromesso può leggerla.',
-      "Il registro degli amministratori segna le azioni in ordine, senza orari e senza mai toccare il contenuto dei messaggi.",
+      'La cifratura protegge ogni conversazione dagli amministratori che non ne fanno parte: gestire gli account non dà accesso ai messaggi.',
+      "Il registro degli amministratori segna le azioni in ordine, senza orari e senza mai toccare il contenuto dei messaggi. Chi ha agito e su chi si legge solo con la chiave dell'azienda.",
     ],
     activate: 'Attiva la tua azienda', login: 'Accesso aziendale',
   },
@@ -426,8 +426,8 @@ const fr = {
     points: [
       'Activez votre espace avec un code de licence et créez le premier administrateur en quelques minutes.',
       "Rôles et permissions précis, d'un simple salon à toute l'organisation.",
-      'Le chiffrement protège chaque conversation même des administrateurs : même un compte compromis ne peut pas la lire.',
-      "Le journal des administrateurs enregistre les actions dans l'ordre, sans heure et sans jamais toucher au contenu des messages.",
+      'Le chiffrement protège chaque conversation des administrateurs qui n\'en font pas partie : gérer les comptes ne donne pas accès aux messages.',
+      "Le journal des administrateurs enregistre les actions dans l'ordre, sans heure et sans jamais toucher au contenu des messages. Qui a agi et sur qui ne se lit qu'avec la clé de l'entreprise.",
     ],
     activate: 'Activer votre entreprise', login: 'Connexion entreprise',
   },
@@ -569,8 +569,8 @@ const es = {
     points: [
       'Activa tu espacio con un código de licencia y crea el primer administrador en minutos.',
       'Roles y permisos detallados, desde una sala hasta toda la organización.',
-      'El cifrado protege cada conversación incluso de los administradores: ni una cuenta comprometida puede leerla.',
-      "El registro de administradores anota las acciones en orden, sin horas y sin tocar nunca el contenido de los mensajes.",
+      'El cifrado protege cada conversación de los administradores que no forman parte de ella: gestionar las cuentas no da acceso a los mensajes.',
+      "El registro de administradores anota las acciones en orden, sin horas y sin tocar nunca el contenido de los mensajes. Quién actuó y sobre quién solo se lee con la clave de la empresa.",
     ],
     activate: 'Activa tu empresa', login: 'Acceso para empresas',
   },
@@ -712,8 +712,8 @@ const de = {
     points: [
       'Aktiviere deinen Workspace mit einem Lizenzcode und lege in Minuten den ersten Admin an.',
       'Feingranulare Rollen und Rechte, vom einzelnen Raum bis zur ganzen Organisation.',
-      'Die Verschlüsselung schützt jedes Gespräch auch vor Admins: Nicht einmal ein kompromittiertes Konto kann es lesen.',
-      "Das Admin-Protokoll hält Aktionen der Reihe nach fest, ohne Uhrzeiten und ohne je Nachrichteninhalte zu berühren.",
+      'Die Verschlüsselung schützt jedes Gespräch vor Admins, die nicht dazugehören: Konten zu verwalten gibt keinen Zugriff auf Nachrichten.',
+      "Das Admin-Protokoll hält Aktionen der Reihe nach fest, ohne Uhrzeiten und ohne je Nachrichteninhalte zu berühren. Wer gehandelt hat und an wem, lässt sich nur mit dem Schlüssel des Unternehmens lesen.",
     ],
     activate: 'Unternehmen aktivieren', login: 'Unternehmens-Login',
   },

@@ -3,6 +3,7 @@ import { Loader2, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { T } from './theme';
 import { useTranslation } from 'react-i18next';
 import { getAuditLog } from './adminApiService';
+import { registroDaMostrare } from '../utils/nomiAziendaliApp';  // [palacan-chiaveaz3] nomi di reparti e ruoli dagli identificativi
 
 export default function AuditLogPanel({ authToken, showToast }) {
   const { t } = useTranslation();
@@ -49,7 +50,7 @@ export default function AuditLogPanel({ authToken, showToast }) {
     setLoading(true);
     try {
       const data = await getAuditLog(authToken, { page: targetPage, page_size: pageSize });
-      setEntries(Array.isArray(data?.entries) ? data.entries : []);
+      setEntries(await registroDaMostrare(Array.isArray(data?.entries) ? data.entries : [], authToken));  // [palacan-chiaveaz3]
       setTotal(data?.total || 0);
       setPage(data?.page || targetPage);
     } catch (e) {

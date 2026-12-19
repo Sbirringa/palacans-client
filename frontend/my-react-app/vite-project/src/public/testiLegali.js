@@ -11,7 +11,7 @@
 import { useTranslation } from 'react-i18next';
 
 export const TITOLARE = { nome: 'Palacans', email: 'info@palacans.com' };  // [palacan-dic28] casella del progetto, mai un'email personale
-export const DATA_TESTI_LEGALI = '2026-12-15';  // [palacan-testi1] nome utente cifrato, messaggi fino all'eliminazione [palacan-pushprivacy] notifiche push descritte come sono; prima: 2026-12-08 [palacan-testi-autoelim]
+export const DATA_TESTI_LEGALI = '2026-12-19';  // [palacan-testi1] nome utente cifrato, messaggi fino all'eliminazione [palacan-pushprivacy] notifiche push descritte come sono; prima: 2026-12-08 [palacan-testi-autoelim]  // [palacan-testiaz1] era 2026-12-15
 export const ETA_MINIMA = 16;
 
 const en = {
@@ -40,7 +40,7 @@ const en = {
       ] },
       { key: 'required', title: "What you must provide", paragraphs: ["A username and a password are needed to create an account: without them the service cannot work. We ask for nothing else. The encrypted key backup, notifications and reports are optional: you decide whether to use them."] },  // [palacan-docs1]
       { key: 'company', title: 'In company workspaces', paragraphs: [
-        'In a company the organisation is declared, because the admin manages it: the server knows the employees, departments, roles, chats and tasks of the company. The title, description and due date of tasks are encrypted. The sender of each message is sealed with the company key: the admin can read it, the server cannot. The log of admin actions contains no times.',
+        'In a company the organisation is declared, because the admin manages it. The server knows the name of the company, its employees, which departments and chats exist and who is in them, the permissions of each role, and which tasks exist, but not who created them or who they are assigned to. The names of departments, chats and roles, and the title, description and due date of tasks, are encrypted with a company key that only the company\'s devices have. The server does not keep the sender of any message: only the members of a chat see who wrote what. The log of admin actions contains no times and no names: who acted, on whom and the details can be opened only with the company key, and the server sees only the type of action.',  // [palacan-testiaz1] [palacan-testiaz2] attivita' e registro dopo A3
         'For employees\' data, the company that uses Palacans is the controller and Palacans processes the data on its behalf. The company must inform its employees.',
       ] },
       { key: 'notcollect', title: 'What we do not collect', items: [
@@ -68,7 +68,8 @@ const en = {
       ] },
       { key: 'rights', title: 'Your rights', paragraphs: [
         'You can ask to access your data, correct it, delete it, restrict its processing, receive it in a readable format or object to its processing. To do so, write to the contact above. You can delete your account yourself, at any time, from the app: account menu, then "Delete account"; company accounts are closed by the company. We cannot give you the content of messages or other encrypted data: we do not have the keys.',
-        'If you believe your data is not handled correctly, you can lodge a complaint with the data protection authority of your country; in Italy this is the Garante per la protezione dei dati personali.',
+        'If you believe your data is not handled correctly, you can lodge a complaint with the data protection authority of the country where you live or work. Because Palacans is based in Italy, our lead authority is the Garante per la protezione dei dati personali.',  // [palacan-testiaz1] pubblico mondiale
+        'We apply the same protections to everyone, wherever you live, and we do not sell or share personal data. If a law where you live gives you further rights, for example in California or in Brazil, you can exercise them by writing to the contact above.',
       ] },
       { key: 'cookies', title: "Cookies and automated decisions", paragraphs: ["The site uses no cookies. To work, it stores your keys and chat history in your browser, encrypted: this is technical storage that the service needs, it is not used to track you, and you can delete it by clearing the site data in your browser.", "We make no automated decisions about you and do no profiling."] },
       { key: 'age', title: 'Minimum age', paragraphs: ['Palacans is only for people who are at least 16 years old.'] },
@@ -107,7 +108,7 @@ const en = {
         'What you write stays yours. We cannot read it and we do not use it for any other purpose. If you receive illegal content you can block the sender and report it: a report sends us only what you choose.',
       ] },
       { key: 'companies', title: 'For companies', paragraphs: [
-        'The admin manages employee accounts and can see who sends each message, but not what it says. The company must tell its employees how it uses Palacans and comply with the employment and privacy laws of its country.',
+        'The admin manages employee accounts but does not have the keys to their messages. Like anyone else, the admin reads only the chats they are a member of, and the server does not record who wrote what. The company must tell its employees how it uses Palacans and comply with the employment and privacy laws that apply to it.',  // [palacan-testiaz1]
       ] },
       { key: 'suspension', title: 'Suspension and closure', paragraphs: [
         'We may restrict or close an account that breaks these terms or puts the security of the service or of other people at risk. You can stop using Palacans at any time and delete your account yourself from the app; company accounts are closed by the company.',
@@ -154,7 +155,7 @@ const it = {
       ] },
       { key: 'required', title: "Cosa sei tenuto a fornire", paragraphs: ["Nome utente e password servono per creare l'account: senza, il servizio non può funzionare. Non ti chiediamo nient'altro. Il backup cifrato delle chiavi, le notifiche e le segnalazioni sono facoltativi: decidi tu se usarli."] },
       { key: 'company', title: 'Negli spazi aziendali', paragraphs: [
-        "In un'azienda l'organizzazione è dichiarata, perché l'amministratore la gestisce: il server conosce i dipendenti, i reparti, i ruoli, le chat e le attività dell'azienda. Titolo, descrizione e scadenza delle attività sono cifrati. Il mittente di ogni messaggio è sigillato con la chiave dell'azienda: lo può leggere l'amministratore, non il server. Il registro delle azioni amministrative non contiene orari.",
+        "In un'azienda l'organizzazione è dichiarata, perché l'amministratore la gestisce. Il server conosce il nome dell'azienda, i dipendenti, quali reparti e chat esistono e chi ne fa parte, i permessi di ogni ruolo e quali attività esistono, ma non chi le ha create né a chi sono assegnate. I nomi di reparti, chat e ruoli, e titolo, descrizione e scadenza delle attività, sono cifrati con una chiave dell'azienda che hanno solo i suoi dispositivi. Il server non conserva il mittente di nessun messaggio: chi ha scritto cosa lo vedono solo i membri della chat. Il registro delle azioni amministrative non contiene né orari né nomi: chi ha agito, su chi e i dettagli si possono aprire solo con la chiave dell'azienda, e il server vede solo il tipo di azione.",
         "Per i dati dei dipendenti, il titolare è l'azienda che usa Palacans, e Palacans li tratta per suo conto. L'azienda deve informare i propri dipendenti.",
       ] },
       { key: 'notcollect', title: 'Cosa non raccogliamo', items: [
@@ -182,7 +183,8 @@ const it = {
       ] },
       { key: 'rights', title: 'I tuoi diritti', paragraphs: [
         "Puoi chiedere di accedere ai tuoi dati, correggerli, cancellarli, limitarne il trattamento, riceverli in un formato leggibile o opporti al trattamento. Per farlo, scrivi al contatto indicato sopra. Il tuo account puoi eliminarlo da solo, quando vuoi, dall'app: menu dell'account, poi “Elimina account”; gli account aziendali li chiude l'azienda. Del contenuto dei messaggi e degli altri dati cifrati non possiamo darti niente: non abbiamo le chiavi.",
-        "Se ritieni che i tuoi dati non siano trattati correttamente puoi presentare un reclamo all'autorità di controllo del tuo Paese; in Italia è il Garante per la protezione dei dati personali.",
+        "Se ritieni che i tuoi dati non siano trattati correttamente puoi presentare un reclamo all'autorità per la protezione dei dati del Paese in cui vivi o lavori. Poiché Palacans ha sede in Italia, la nostra autorità capofila è il Garante per la protezione dei dati personali.",
+        "Applichiamo le stesse protezioni a tutti, ovunque tu viva, e non vendiamo né condividiamo dati personali. Se la legge del luogo in cui vivi ti dà diritti in più, per esempio in California o in Brasile, puoi esercitarli scrivendo al contatto indicato sopra.",
       ] },
       { key: 'cookies', title: "Cookie e decisioni automatiche", paragraphs: ["Il sito non usa cookie. Per funzionare salva nel tuo browser le chiavi e la cronologia delle chat, cifrate: è una memoria tecnica necessaria al servizio, non serve a tracciarti e puoi cancellarla svuotando i dati del sito nel browser.", "Non prendiamo decisioni automatizzate su di te e non facciamo profilazione."] },
       { key: 'age', title: 'Età minima', paragraphs: ['Palacans è riservato a chi ha almeno 16 anni.'] },
@@ -221,7 +223,7 @@ const it = {
         'Quello che scrivi resta tuo. Non possiamo leggerlo e non lo usiamo per nessun altro scopo. Se ricevi contenuti illeciti puoi bloccare chi li invia e segnalarli: la segnalazione ci invia solo quello che scegli.',
       ] },
       { key: 'companies', title: 'Per le aziende', paragraphs: [
-        "L'amministratore gestisce gli account dei dipendenti e vede chi invia ogni messaggio, ma non cosa c'è scritto. L'azienda deve spiegare ai dipendenti come usa Palacans e rispettare le leggi sul lavoro e sulla privacy del proprio Paese.",
+        "L'amministratore gestisce gli account dei dipendenti ma non ha le chiavi dei loro messaggi. Come chiunque, legge solo le chat di cui fa parte, e il server non registra chi ha scritto cosa. L'azienda deve spiegare ai dipendenti come usa Palacans e rispettare le leggi sul lavoro e sulla privacy che la riguardano.",
       ] },
       { key: 'suspension', title: 'Sospensione e chiusura', paragraphs: [
         "Possiamo limitare o chiudere un account che viola questi termini o mette a rischio la sicurezza del servizio o di altre persone. Puoi smettere di usare Palacans quando vuoi ed eliminare da solo il tuo account dall'app; gli account aziendali li chiude l'azienda.",
@@ -268,7 +270,7 @@ const fr = {
       ] },
       { key: 'required', title: "Ce que tu dois fournir", paragraphs: ["Un nom d'utilisateur et un mot de passe sont nécessaires pour créer un compte : sans eux, le service ne peut pas fonctionner. Nous ne te demandons rien d'autre. La sauvegarde chiffrée des clés, les notifications et les signalements sont facultatifs : c'est toi qui décides de les utiliser."] },
       { key: 'company', title: "Dans les espaces d'entreprise", paragraphs: [
-        "Dans une entreprise, l'organisation est déclarée, car l'administrateur la gère : le serveur connaît les employés, les services, les rôles, les discussions et les tâches de l'entreprise. Le titre, la description et l'échéance des tâches sont chiffrés. L'expéditeur de chaque message est scellé avec la clé de l'entreprise : l'administrateur peut le lire, pas le serveur. Le journal des actions d'administration ne contient aucune heure.",
+        "Dans une entreprise, l'organisation est déclarée, car l'administrateur la gère. Le serveur connaît le nom de l'entreprise, ses employés, les services et les discussions qui existent et qui en fait partie, les permissions de chaque rôle, ainsi que les tâches qui existent, mais pas qui les a créées ni à qui elles sont attribuées. Les noms des services, des discussions et des rôles, ainsi que le titre, la description et l'échéance des tâches, sont chiffrés avec une clé de l'entreprise que seuls ses appareils possèdent. Le serveur ne conserve l'expéditeur d'aucun message : seuls les membres d'une discussion voient qui a écrit quoi. Le journal des actions d'administration ne contient ni heure ni nom : qui a agi, sur qui et les détails ne peuvent être ouverts qu'avec la clé de l'entreprise, et le serveur ne voit que le type d'action.",
         "Pour les données des employés, le responsable du traitement est l'entreprise qui utilise Palacans, et Palacans les traite pour son compte. L'entreprise doit informer ses employés.",
       ] },
       { key: 'notcollect', title: 'Ce que nous ne collectons pas', items: [
@@ -296,7 +298,8 @@ const fr = {
       ] },
       { key: 'rights', title: 'Tes droits', paragraphs: [
         "Tu peux demander à accéder à tes données, les rectifier, les effacer, en limiter le traitement, les recevoir dans un format lisible ou t'opposer à leur traitement. Pour cela, écris au contact indiqué ci-dessus. Tu peux supprimer ton compte toi-même, à tout moment, depuis l'app : menu du compte, puis « Supprimer le compte » ; les comptes d'entreprise sont fermés par l'entreprise. Nous ne pouvons pas te fournir le contenu des messages ni des autres données chiffrées : nous n'avons pas les clés.",
-        "Si tu estimes que tes données ne sont pas traitées correctement, tu peux introduire une réclamation auprès de l'autorité de protection des données de ton pays ; en France, c'est la CNIL, en Italie le Garante per la protezione dei dati personali.",
+        "Si tu estimes que tes données ne sont pas traitées correctement, tu peux introduire une réclamation auprès de l'autorité de protection des données du pays où tu vis ou travailles. Palacans étant basé en Italie, notre autorité chef de file est le Garante per la protezione dei dati personali.",
+        "Nous appliquons les mêmes protections à tout le monde, où que tu vives, et nous ne vendons ni ne partageons de données personnelles. Si la loi de l'endroit où tu vis te donne des droits supplémentaires, par exemple en Californie ou au Brésil, tu peux les exercer en écrivant au contact indiqué ci-dessus.",
       ] },
       { key: 'cookies', title: "Cookies et décisions automatisées", paragraphs: ["Le site n'utilise pas de cookies. Pour fonctionner, il enregistre dans ton navigateur tes clés et l'historique des discussions, chiffrés : c'est un stockage technique nécessaire au service, qui ne sert pas à te pister et que tu peux effacer en supprimant les données du site dans ton navigateur.", "Nous ne prenons aucune décision automatisée te concernant et ne faisons aucun profilage."] },
       { key: 'age', title: 'Âge minimum', paragraphs: ['Palacans est réservé aux personnes âgées d’au moins 16 ans.'] },
@@ -335,7 +338,7 @@ const fr = {
         "Ce que tu écris reste à toi. Nous ne pouvons pas le lire et nous ne l'utilisons à aucune autre fin. Si tu reçois des contenus illicites, tu peux bloquer l'expéditeur et les signaler : un signalement ne nous envoie que ce que tu choisis.",
       ] },
       { key: 'companies', title: 'Pour les entreprises', paragraphs: [
-        "L'administrateur gère les comptes des employés et voit qui envoie chaque message, mais pas ce qu'il contient. L'entreprise doit expliquer à ses employés comment elle utilise Palacans et respecter le droit du travail et les règles de protection des données de son pays.",
+        "L'administrateur gère les comptes des employés mais n'a pas les clés de leurs messages. Comme tout le monde, il ne lit que les discussions dont il est membre, et le serveur n'enregistre pas qui a écrit quoi. L'entreprise doit expliquer à ses employés comment elle utilise Palacans et respecter le droit du travail et les règles de protection des données qui s'appliquent à elle.",
       ] },
       { key: 'suspension', title: 'Suspension et fermeture', paragraphs: [
         "Nous pouvons restreindre ou fermer un compte qui enfreint ces conditions ou met en danger la sécurité du service ou d'autres personnes. Tu peux arrêter d'utiliser Palacans à tout moment et supprimer toi-même ton compte depuis l'app ; les comptes d'entreprise sont fermés par l'entreprise.",
@@ -382,7 +385,7 @@ const es = {
       ] },
       { key: 'required', title: "Qué debes facilitar", paragraphs: ["Un nombre de usuario y una contraseña son necesarios para crear una cuenta: sin ellos el servicio no puede funcionar. No te pedimos nada más. La copia cifrada de las claves, las notificaciones y los avisos son opcionales: tú decides si usarlos."] },
       { key: 'company', title: 'En los espacios de empresa', paragraphs: [
-        'En una empresa la organización es declarada, porque la gestiona el administrador: el servidor conoce los empleados, departamentos, roles, chats y tareas de la empresa. El título, la descripción y la fecha límite de las tareas están cifrados. El remitente de cada mensaje está sellado con la clave de la empresa: el administrador puede leerlo, el servidor no. El registro de acciones de administración no contiene horas.',
+        'En una empresa la organización es declarada, porque la gestiona el administrador. El servidor conoce el nombre de la empresa, sus empleados, qué departamentos y chats existen y quién está en ellos, los permisos de cada rol, y qué tareas existen, pero no quién las creó ni a quién están asignadas. Los nombres de departamentos, chats y roles, y el título, la descripción y la fecha límite de las tareas, están cifrados con una clave de la empresa que solo tienen sus dispositivos. El servidor no guarda el remitente de ningún mensaje: solo los miembros de un chat ven quién escribió qué. El registro de acciones de administración no contiene horas ni nombres: quién actuó, sobre quién y los detalles solo se pueden abrir con la clave de la empresa, y el servidor solo ve el tipo de acción.',
         'Para los datos de los empleados, el responsable del tratamiento es la empresa que usa Palacans, y Palacans los trata por su cuenta. La empresa debe informar a sus empleados.',
       ] },
       { key: 'notcollect', title: 'Qué no recogemos', items: [
@@ -410,7 +413,8 @@ const es = {
       ] },
       { key: 'rights', title: 'Tus derechos', paragraphs: [
         'Puedes pedir acceder a tus datos, rectificarlos, borrarlos, limitar su tratamiento, recibirlos en un formato legible u oponerte a su tratamiento. Para ello, escribe al contacto indicado arriba. Puedes eliminar tu cuenta tú mismo, cuando quieras, desde la app: menú de la cuenta y luego "Eliminar cuenta"; las cuentas de empresa las cierra la empresa. No podemos darte el contenido de los mensajes ni de otros datos cifrados: no tenemos las claves.',
-        'Si crees que tus datos no se tratan correctamente, puedes presentar una reclamación ante la autoridad de protección de datos de tu país; en España es la AEPD, en Italia el Garante per la protezione dei dati personali.',
+        'Si crees que tus datos no se tratan correctamente, puedes presentar una reclamación ante la autoridad de protección de datos del país donde vives o trabajas. Como Palacans tiene su sede en Italia, nuestra autoridad principal es el Garante per la protezione dei dati personali.',
+        'Aplicamos las mismas protecciones a todos, vivas donde vivas, y no vendemos ni compartimos datos personales. Si la ley del lugar donde vives te da más derechos, por ejemplo en California o en Brasil, puedes ejercerlos escribiendo al contacto indicado arriba.',
       ] },
       { key: 'cookies', title: "Cookies y decisiones automatizadas", paragraphs: ["El sitio no usa cookies. Para funcionar guarda en tu navegador tus claves y el historial de los chats, cifrados: es un almacenamiento técnico necesario para el servicio, no sirve para rastrearte y puedes borrarlo eliminando los datos del sitio en tu navegador.", "No tomamos decisiones automatizadas sobre ti ni elaboramos perfiles."] },
       { key: 'age', title: 'Edad mínima', paragraphs: ['Palacans es solo para personas de al menos 16 años.'] },
@@ -449,7 +453,7 @@ const es = {
         'Lo que escribes sigue siendo tuyo. No podemos leerlo y no lo usamos para ningún otro fin. Si recibes contenidos ilícitos puedes bloquear a quien los envía y denunciarlos: un aviso solo nos envía lo que eliges.',
       ] },
       { key: 'companies', title: 'Para empresas', paragraphs: [
-        'El administrador gestiona las cuentas de los empleados y ve quién envía cada mensaje, pero no lo que dice. La empresa debe explicar a sus empleados cómo usa Palacans y cumplir las leyes laborales y de privacidad de su país.',
+        'El administrador gestiona las cuentas de los empleados, pero no tiene las claves de sus mensajes. Como cualquiera, solo lee los chats de los que es miembro, y el servidor no registra quién escribió qué. La empresa debe explicar a sus empleados cómo usa Palacans y cumplir las leyes laborales y de privacidad que le son aplicables.',
       ] },
       { key: 'suspension', title: 'Suspensión y cierre', paragraphs: [
         'Podemos limitar o cerrar una cuenta que infrinja estos términos o ponga en riesgo la seguridad del servicio o de otras personas. Puedes dejar de usar Palacans cuando quieras y eliminar tú mismo tu cuenta desde la app; las cuentas de empresa las cierra la empresa.',
@@ -496,7 +500,7 @@ const de = {
       ] },
       { key: 'required', title: "Was du angeben musst", paragraphs: ["Benutzername und Passwort sind nötig, um ein Konto zu erstellen: Ohne sie kann der Dienst nicht funktionieren. Mehr verlangen wir nicht. Das verschlüsselte Schlüssel-Backup, Benachrichtigungen und Meldungen sind freiwillig: Du entscheidest, ob du sie nutzt."] },
       { key: 'company', title: 'In Firmenbereichen', paragraphs: [
-        'In einem Unternehmen ist die Organisation offengelegt, weil der Admin sie verwaltet: Der Server kennt die Mitarbeitenden, Abteilungen, Rollen, Chats und Aufgaben des Unternehmens. Titel, Beschreibung und Fälligkeit der Aufgaben sind verschlüsselt. Der Absender jeder Nachricht ist mit dem Schlüssel des Unternehmens versiegelt: Der Admin kann ihn lesen, der Server nicht. Das Protokoll der Admin-Aktionen enthält keine Uhrzeiten.',
+        'In einem Unternehmen ist die Organisation offengelegt, weil der Admin sie verwaltet. Der Server kennt den Namen des Unternehmens, die Mitarbeitenden, welche Abteilungen und Chats es gibt und wer darin ist, die Rechte jeder Rolle sowie, welche Aufgaben es gibt, aber nicht, wer sie erstellt hat oder wem sie zugewiesen sind. Die Namen von Abteilungen, Chats und Rollen sowie Titel, Beschreibung und Fälligkeit der Aufgaben sind mit einem Schlüssel des Unternehmens verschlüsselt, den nur seine Geräte haben. Der Server speichert bei keiner Nachricht den Absender: Wer was geschrieben hat, sehen nur die Mitglieder eines Chats. Das Protokoll der Admin-Aktionen enthält weder Uhrzeiten noch Namen: Wer gehandelt hat, an wem und die Details lassen sich nur mit dem Schlüssel des Unternehmens öffnen, und der Server sieht nur die Art der Aktion.',
         'Für die Daten der Mitarbeitenden ist das Unternehmen, das Palacans nutzt, der Verantwortliche; Palacans verarbeitet sie in seinem Auftrag. Das Unternehmen muss seine Mitarbeitenden informieren.',
       ] },
       { key: 'notcollect', title: 'Was wir nicht erheben', items: [
@@ -524,7 +528,8 @@ const de = {
       ] },
       { key: 'rights', title: 'Deine Rechte', paragraphs: [
         'Du kannst Auskunft über deine Daten verlangen, sie berichtigen, löschen, ihre Verarbeitung einschränken, sie in einem lesbaren Format erhalten oder der Verarbeitung widersprechen. Dafür schreib an den oben genannten Kontakt. Dein Konto kannst du jederzeit selbst in der App löschen: Kontomenü, dann „Konto löschen“; Firmenkonten schließt die Firma. Den Inhalt von Nachrichten und anderen verschlüsselten Daten können wir dir nicht geben: Wir haben die Schlüssel nicht.',
-        'Wenn du meinst, dass deine Daten nicht korrekt verarbeitet werden, kannst du dich bei der Datenschutzaufsichtsbehörde deines Landes beschweren; in Italien ist das der Garante per la protezione dei dati personali.',
+        'Wenn du meinst, dass deine Daten nicht korrekt verarbeitet werden, kannst du dich bei der Datenschutzaufsichtsbehörde des Landes beschweren, in dem du lebst oder arbeitest. Da Palacans seinen Sitz in Italien hat, ist unsere federführende Behörde der Garante per la protezione dei dati personali.',
+        'Wir wenden für alle denselben Schutz an, egal wo du lebst, und wir verkaufen oder teilen keine personenbezogenen Daten. Wenn dir das Recht an deinem Wohnort weitere Rechte gibt, zum Beispiel in Kalifornien oder Brasilien, kannst du sie ausüben, indem du an den oben genannten Kontakt schreibst.',
       ] },
       { key: 'cookies', title: "Cookies und automatisierte Entscheidungen", paragraphs: ["Die Website verwendet keine Cookies. Damit sie funktioniert, speichert sie deine Schlüssel und den Chatverlauf verschlüsselt in deinem Browser: Das ist technisch notwendiger Speicher, er dient nicht dazu, dich zu verfolgen, und du kannst ihn löschen, indem du die Website-Daten in deinem Browser entfernst.", "Wir treffen keine automatisierten Entscheidungen über dich und erstellen keine Profile."] },
       { key: 'age', title: 'Mindestalter', paragraphs: ['Palacans ist nur für Personen ab 16 Jahren.'] },
@@ -563,7 +568,7 @@ const de = {
         'Was du schreibst, gehört dir. Wir können es nicht lesen und nutzen es für keinen anderen Zweck. Wenn du rechtswidrige Inhalte erhältst, kannst du den Absender blockieren und melden: Eine Meldung schickt uns nur, was du auswählst.',
       ] },
       { key: 'companies', title: 'Für Unternehmen', paragraphs: [
-        'Der Admin verwaltet die Konten der Mitarbeitenden und sieht, wer jede Nachricht sendet, aber nicht, was darin steht. Das Unternehmen muss seinen Mitarbeitenden erklären, wie es Palacans nutzt, und die Arbeits- und Datenschutzgesetze seines Landes einhalten.',
+        'Der Admin verwaltet die Konten der Mitarbeitenden, hat aber nicht die Schlüssel zu ihren Nachrichten. Wie alle anderen liest er nur die Chats, in denen er Mitglied ist, und der Server speichert nicht, wer was geschrieben hat. Das Unternehmen muss seinen Mitarbeitenden erklären, wie es Palacans nutzt, und die für es geltenden Arbeits- und Datenschutzgesetze einhalten.',
       ] },
       { key: 'suspension', title: 'Sperrung und Schließung', paragraphs: [
         'Wir können ein Konto einschränken oder schließen, das gegen diese Bedingungen verstößt oder die Sicherheit des Dienstes oder anderer Menschen gefährdet. Du kannst Palacans jederzeit nicht mehr nutzen und dein Konto selbst in der App löschen; Firmenkonten schließt die Firma.',

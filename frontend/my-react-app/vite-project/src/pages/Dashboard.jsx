@@ -43,6 +43,7 @@ import { usaAnteprime, ricordaAnteprima } from '../utils/anteprimeChat';  // [pa
 import { timerAttivo } from '../utils/timerStanza';  // [palacan-antep1]
 import { eGruppoPrivato, imparaNomeStanza } from '../utils/nomiStanze';  // [palacan-metadati-a3.2a]
 import { nomeLocale } from '../utils/nomiStanze';  // [palacan-correzioni-prove]
+import { eNomeCifrato } from '../utils/chiaveAzienda';  // [palacan-chiaveaz3] mai mostrare un nome cifrato
 import { invitaConNome, apriNomiInviti } from '../utils/nomiInviti';  // [palacan-metadati-a3.2b2]
 import { ruotaRecapito, segnaSbloccato } from '../utils/recapito';  // [palacan-metadati-a4.4c3]
 import { leggiLocale, salvaLocale } from '../utils/datiLocaliCifrati';  // [palacan-9a2]
@@ -652,6 +653,7 @@ function TaskPanel({
         description: description.trim(),
         dueDate: dueDate ? new Date(dueDate).toISOString() : null,
         assignedToUserId: assignedToUserId || null,
+        assignedToUsername: (roomMembers.find((m) => String(m.id) === String(assignedToUserId)) || {}).username || null,  // [palacan-attivita1]
       });
       setTitle('');
       setDescription('');
@@ -787,6 +789,9 @@ function TaskPanel({
                         </p>
                         {task.description && (
                           <p className={`mt-0.5 text-xs ${T.textFaint}`}>{task.description}</p>
+                        )}
+                        {task.assegnato && task.assegnato.username && (  /* [palacan-attivita1] dal contenuto cifrato */
+                          <p className={`mt-0.5 text-[11px] ${T.textFaint}`}>→ {task.assegnato.username}</p>
                         )}
                       </>
                     )}
@@ -3269,11 +3274,11 @@ const ChatLayout = ({
   }, [showTaskPanel, loadTasks]);
 
   const handleTaskCreate = useCallback(
-    async ({ title, description, dueDate, assignedToUserId }) => {
+    async ({ title, description, dueDate, assignedToUserId, assignedToUsername }) => {  // [palacan-attivita1]
       if (!currentRoom?.id || typeof onCreateTask !== 'function') {
         throw new Error(t('dashboard.chat_layout.error_task_unavailable'));
       }
-      const created = await onCreateTask(currentRoom.id, { title, description, dueDate, assignedToUserId });
+      const created = await onCreateTask(currentRoom.id, { title, description, dueDate, assignedToUserId, assignedToUsername });
 
       /* -- Fix: il creatore ha solo la sessione OUTBOUND per il proprio
          task, non una inbound per se stesso -- decryptTaskList fallirebbe
@@ -3302,7 +3307,8 @@ const ChatLayout = ({
   const handleTaskToggle = useCallback(
     async (task) => {
       const nextStatus = task.status === 'done' ? 'open' : 'done';
-      await apiService.updateTaskStatus(task.id, nextStatus, authToken);
+      const { gettoneAttivita } = await import('../utils/gettoniAttivita');  // [palacan-attivita1]
+      await apiService.updateTaskStatus(task.id, nextStatus, authToken, await gettoneAttivita(task, 'stato'));
       await loadTasks();
     },
     [apiService, authToken, loadTasks]
@@ -3310,7 +3316,8 @@ const ChatLayout = ({
 
   const handleTaskDelete = useCallback(
     async (task) => {
-      await apiService.deleteTask(task.id, authToken);
+      const { gettoneAttivita } = await import('../utils/gettoniAttivita');  // [palacan-attivita1]
+      await apiService.deleteTask(task.id, authToken, await gettoneAttivita(task, 'modifica'));
       await loadTasks();
     },
     [apiService, authToken, loadTasks]
@@ -3405,7 +3412,7 @@ const ChatLayout = ({
       case 'room_invite_received':
         showToast(
           `${contactLiveEvent.from_username || t('dashboard.chat_layout.someone')} ${t('dashboard.chat_layout.invited_you_to')} "${
-            contactLiveEvent.room_name || t('dashboard.chat_layout.default_room_name_event')
+            (eNomeCifrato(contactLiveEvent.room_name) ? '' : contactLiveEvent.room_name) || t('dashboard.chat_layout.default_room_name_event')
           }"`
         );
         break;

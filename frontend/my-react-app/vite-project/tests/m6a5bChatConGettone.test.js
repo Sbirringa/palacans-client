@@ -132,9 +132,11 @@ describe('M6a5b - chat private con il gettone di stanza', () => {
     expect(chiamata(`POST /rooms/${ID}/read`)).toEqual([]);
     expect(chiamata(`GET /rooms/${ID}/scheda`).every(conGettoneSenzaAccesso)).toBe(true);
     expect(voceElenco(ID).letto).toBe(12);
-    // aziendale: come prima
+    // [palacan-a2] aziendale: anche qui solo sul dispositivo (il server dice l'ultimo numero, senza salvarlo)
+    server[`GET /rooms/${AZ}/letture-membro`] = { ultimo_numero: 5, non_letti: 0 };
     await api.markRoomRead(AZ, 't');
-    expect(chiamata(`POST /rooms/${AZ}/read`).length).toBe(1);
+    expect(chiamata(`POST /rooms/${AZ}/read`)).toEqual([]);
+    expect(voceElenco(AZ).letto).toBe(5);
   });
 
   it('non letti: contati dal server con il gettone dopo il "letto fino a" del dispositivo', async () => {

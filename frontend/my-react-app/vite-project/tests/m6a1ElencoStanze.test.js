@@ -55,8 +55,10 @@ describe('M6a1 - elenco e preferenze delle chat private sul dispositivo', () => 
     expect(await privataNota(AZIENDALE.id)).toBe(false);
     await _salvaSubito();
     const salvato = await leggiDato('alice', VOCE_ELENCO);
-    expect(Object.keys(salvato)).toEqual([PRIVATA.id]);
+    expect(Object.keys(salvato).sort()).toEqual([PRIVATA.id, AZIENDALE.id].sort());  // [palacan-a2] anche la chat aziendale
     expect(salvato[PRIVATA.id]).toMatchObject({ privata: true, preferita: true, silenziata: false, ultimo: 7 });
+    expect(salvato[AZIENDALE.id]).toMatchObject({ aziendale: true, preferita: false, silenziata: true, ultimo: 3, letto: 3 });
+    expect(salvato[AZIENDALE.id].privata).toBeUndefined();
     expect(VOCI_DATI_PERSONALI).toContain(VOCE_ELENCO);
   });
 
@@ -72,14 +74,17 @@ describe('M6a1 - elenco e preferenze delle chat private sul dispositivo', () => 
     expect(dopo.notifications_muted).toBe(true);  // il server dice ancora "preferita, non silenziata": vale il dispositivo
   });
 
-  it('chat aziendale: preferiti e silenziate vanno al server come prima', async () => {
+  it('[palacan-a2] chat aziendale: preferiti e silenziate solo sul dispositivo, niente al server', async () => {
     await api.getRooms('t');
     chiamate = [];
     await api.favoriteRoom(AZIENDALE.id, 't');
     await api.unmuteRoomNotifications(AZIENDALE.id, 't');
-    expect(chiamate).toEqual([`POST /rooms/${AZIENDALE.id}/favorite`, `POST /rooms/${AZIENDALE.id}/unmute-notifications`]);
+    expect(chiamate).toEqual([]);
+    expect(voceElenco(AZIENDALE.id)).toMatchObject({ aziendale: true, preferita: true, silenziata: false });
     const dopo = (await api.getRooms('t')).find((s) => s.id === AZIENDALE.id);
-    expect(dopo.notifications_muted).toBe(true);  // valore del server, invariato
+    expect(dopo.is_favorite).toBe(true);
+    expect(dopo.notifications_muted).toBe(false);  // il server dice ancora "silenziata": vale il dispositivo
+    expect(await privataNota(AZIENDALE.id)).toBe(false);  // resta fuori dalle chat private
   });
 
   it('letto fino a e uscita dalla chat', async () => {

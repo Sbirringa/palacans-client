@@ -54,7 +54,8 @@ describe('testo firmato', () => {
   });
 
   it('i tipi con il contenuto in chiaro sono tutti firmati', () => {
-    expect([...TIPI_FIRMATI].sort()).toEqual(['palacan.contatto', 'palacan.ingresso', 'palacan.invito', 'palacan.recapito_richiesta']);
+    // [palacan-chiaveaz2b] anche la chiave dell'azienda viaggia in chiaro dentro la busta: firmata come gli altri
+    expect([...TIPI_FIRMATI].sort()).toEqual(['palacan.attivita_stato', 'palacan.chiave_azienda', 'palacan.contatto', 'palacan.ingresso', 'palacan.invito', 'palacan.recapito_richiesta']);  // [palacan-attivita1] anche il gettone di stato
   });
 });
 

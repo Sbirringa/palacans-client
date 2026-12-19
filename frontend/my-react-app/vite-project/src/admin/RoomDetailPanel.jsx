@@ -15,6 +15,8 @@ import {
   getRoles,
   assignLocalRole,
 } from './adminApiService';
+import { membriDaMostrare, ruoliDaMostrare } from '../utils/nomiAziendaliApp';  // [palacan-chiaveaz3] ruoli leggibili
+import { eNomeCifrato } from '../utils/chiaveAzienda';  // [palacan-chiaveaz3]
 
 const STATUS_OPTIONS = [
   { value: 'active', label: 'Attiva', icon: CheckCircle2 },
@@ -65,7 +67,12 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
   });
 
   const [detail, setDetail] = useState(null);
-  const [members, setMembers] = useState([]);
+  const [members, impostaMembri] = useState([]);
+  // [palacan-chiaveaz3] i ruoli dei membri arrivano cifrati con la chiave dell'azienda: leggibili da qualunque punto si carichino
+  const setMembers = useCallback((lista) => {
+    const sicura = Array.isArray(lista) ? lista : [];
+    membriDaMostrare(Array.isArray(lista) ? lista : []).then(impostaMembri).catch(() => impostaMembri(sicura));
+  }, []);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [busyStatus, setBusyStatus] = useState(false);
   const [busyMemberId, setBusyMemberId] = useState(null);
@@ -73,7 +80,11 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
   // Fase G-bis: catalogo ruoli locali (scope='room') per il selettore
   // di assegnazione sotto ogni membro, e stato dropdown pendente prima
   // di premere "Assegna" (non scriviamo ad ogni onChange, solo alla conferma).
-  const [roomScopedRoles, setRoomScopedRoles] = useState([]);
+  const [roomScopedRoles, impostaRuoliLocali] = useState([]);
+  const setRoomScopedRoles = useCallback((lista) => {  // [palacan-chiaveaz3] nomi dei ruoli leggibili
+    const sicura = Array.isArray(lista) ? lista : [];
+    ruoliDaMostrare(sicura).then(impostaRuoliLocali).catch(() => impostaRuoliLocali(sicura));
+  }, []);
   const [pendingRoleByUser, setPendingRoleByUser] = useState({});
   const [busyAssignUserId, setBusyAssignUserId] = useState(null);
 
@@ -280,7 +291,7 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
           <>
             <div className="mb-4 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <h4 className={`truncate text-sm font-medium ${T.text}`}>{detail.name || selectedRoomName}</h4>
+                <h4 className={`truncate text-sm font-medium ${T.text}`}>{selectedRoomName || (eNomeCifrato(detail.name) ? '' : detail.name)}</h4>
                 <p className={`text-xs ${T.textFaint}`}>
                   {t('admin.room_detail.created_by_prefix')} {detail.creator_username || '—'}{detail.created_at ? ` · ${formatDateTime(detail.created_at)}` : ''}
                 </p>

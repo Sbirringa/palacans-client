@@ -82,14 +82,27 @@ The server does **not** know who talks to whom:
 
 Inside a company the organisation is **declared**, because the admin manages it:
 
-- the server knows the employees of each workspace, the departments and who is in each of them, the company's
-  contacts and chat lists, the roles and the tasks;
+- the server knows the name of the company, its employees, which departments and chats exist and who is in each of
+  them, the company's contacts, the permissions of each role and who has it, and which tasks exist (not who created
+  them or who they are assigned to: that is inside the encrypted content);
+- **names are encrypted.** The names of departments, company chats and roles (with the role's description and
+  colour) are encrypted with a **company key**: 32 random bytes created on the first admin's device, kept in the
+  admins' encrypted backup and delivered to every device of the company in a sealed box signed by the sender's
+  principal key. The server stores only the key's fingerprint and, once it is set, refuses names in clear. Until the
+  company state is signed by the admin, the server could swap two names of the same company (not read them), and
+  the list of devices that receive the key comes from the server;
 - company accounts are fully separate from personal accounts: employees cannot find or contact personal accounts or
   employees of other companies;
 - **senders.** The server needs to know who is sending while it relays a message (to apply mutes and permissions),
-  but it does not store the sender in clear. If the company has set its key, the server stores the sender only sealed
-  to that key, so the company admin's device can open it and the server cannot read it back;
+  but it does not store the sender at all: only the members of a chat see who wrote a message;
 - tasks: the due date is encrypted together with the title and the description;
+- tasks: the creator and the assignee are inside the encrypted content too. The server keeps only the SHA-256
+  fingerprints of two tokens created on the creator's device: the edit token (edit, delete, change status) and the
+  status token (change status only), which reaches the assignee in a signed sealed envelope. The token travels in
+  the `X-Palacan-Task-Token` header; the company admin can always act. Reassigning a task replaces the status token;
+- admin log: who acted, on whom and the details are sealed (X25519 sealed box, HKDF-SHA256, AES-256-GCM) to a public
+  key derived from the company key on the admins' devices; the server keeps only the action and the target type, and
+  cannot open the sealed part;
 - the admin log records admin actions in order, without any time.
 
 ### 3.3 For everyone

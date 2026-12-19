@@ -47,11 +47,14 @@ TIPI_SIGILLATI.add('palacan.sessione_rotta');  // [palacan-olm1] sblocco di una 
 // chat in comune (con dentro la sua chiave di recapito, verificata da Olm): una richiesta falsa non insegna niente a nessuno.
 TIPI_SIGILLATI.add('palacan.recapito_richiesta');
 TIPI_SIGILLATI.add('palacan.principale');  // [palacan-f5principale] F5a: chiave principale a un proprio dispositivo appena approvato
+TIPI_SIGILLATI.add('palacan.chiave_azienda');  // [palacan-chiaveaz2] chiave dell'azienda: dall'amministratore ai dispositivi dell'azienda
+TIPI_SIGILLATI.add('palacan.attivita_stato');  // [palacan-attivita1] gettone di stato di un'attivita': dal creatore all'assegnatario
 const TIPI_IN_BUSTA = new Set(['m.room_key', 'm.room_key_request', 'm.forwarded_room_key']);
 TIPI_IN_BUSTA.add('palacan.sessione_rotta');  // [palacan-olm1] sblocco delle sessioni incastrate: solo in busta sigillata
 // [palacan-dic33b2] tipi che si accettano da un PROPRIO altro dispositivo (recupero delle chiavi tra i propri dispositivi)
 const TIPI_DA_ME = new Set(['m.room_key_request', 'm.forwarded_room_key']);
 TIPI_DA_ME.add('palacan.principale');  // [palacan-f5principale] solo da un PROPRIO altro dispositivo attivo e firmato
+TIPI_DA_ME.add('palacan.chiave_azienda');  // [palacan-chiaveaz2] anche ai propri altri dispositivi (amministratore)
 
 const ETICHETTA = new TextEncoder().encode('palacan-busta-v1');
 const VERSIONE = 1;
@@ -629,6 +632,46 @@ export async function inviaPrincipaleSigillata(mittente, { deviceId, busta, cont
       type: 'to_device', event_type: 'm.sealed', eventType: 'm.sealed', target_username: mittente, targetUsername: mittente,
       dispositivo: String(deviceId), content: { busta: sigillata },
     }));
+  } catch (_) {
+    return false;
+  }
+}
+
+// [palacan-chiaveaz2] Chiave dell'azienda (utils/chiaveAzienda.js) a OGNI dispositivo di "destinatario", firmata con la chiave
+// principale del mittente (tipo in TIPI_FIRMATI): dentro azienda, chiave e impronta; il server vede solo il destinatario.
+// false se non e' partito niente. Mai un'eccezione.
+export async function inviaChiaveAziendaSigillata(mittente, token, { destinatario, contenuto } = {}) {
+  try {
+    const senderKey = chiaveMittente();
+    if (!mittente || !token || !destinatario || !contenuto || !senderKey) return false;
+    if (!(await bustaSupportata())) return false;
+    return await sigillaPerOgniDispositivo(mittente, token, destinatario, {
+      v: 1,
+      sender: mittente,
+      sender_key: senderKey,
+      event_type: 'palacan.chiave_azienda',
+      content: contenuto,
+    });
+  } catch (_) {
+    return false;
+  }
+}
+
+// [palacan-attivita1] Gettone di stato di un'attivita' (utils/gettoniAttivita.js) a OGNI dispositivo dell'assegnatario,
+// firmato con la chiave principale del creatore (tipo in TIPI_FIRMATI): dentro id dell'attivita', stanza e gettone; il
+// server vede solo il destinatario. false se non e' partito niente. Mai un'eccezione.
+export async function inviaGettoneAttivitaSigillato(mittente, token, { destinatario, contenuto } = {}) {
+  try {
+    const senderKey = chiaveMittente();
+    if (!mittente || !token || !destinatario || destinatario === mittente || !contenuto || !senderKey) return false;
+    if (!(await bustaSupportata())) return false;
+    return await sigillaPerOgniDispositivo(mittente, token, destinatario, {
+      v: 1,
+      sender: mittente,
+      sender_key: senderKey,
+      event_type: 'palacan.attivita_stato',
+      content: contenuto,
+    });
   } catch (_) {
     return false;
   }

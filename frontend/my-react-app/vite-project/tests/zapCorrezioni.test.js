@@ -3,8 +3,8 @@
 // Correzioni dopo OWASP ZAP e la revisione dei testi pubblici:
 //   - i campi di ricerca hanno name e autoComplete="off" (il browser non li compila e non ricorda cosa si cerca);
 //   - rotazione della sessione Megolm piu' stretta: 50 messaggi o 24 ore (rinnovo post-quantum periodico);
-//   - pagina per le aziende: tolta la frase falsa "l'amministratore non vede chi ha mandato un messaggio"
-//     (il mittente e' sigillato per la chiave dell'azienda, che l'amministratore puo' aprire);
+//   - pagina per le aziende: tolta la vecchia frase "l'amministratore non vede chi ha mandato un messaggio"
+//     ([palacan-testiaz1] oggi: il server non conserva il mittente; l'amministratore legge solo le chat in cui e');
 //   - pagina Documenti: la copertina dei PDF indica la data della versione, non il commit.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';

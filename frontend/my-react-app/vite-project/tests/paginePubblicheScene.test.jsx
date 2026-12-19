@@ -61,7 +61,7 @@ describe('testi delle pagine a scene', () => {
       const aziende = TESTI_SCENE[l].faq.groups[2].items[0].a;
       expect(aziende.length, l).toBeGreaterThan(40);
     }
-    expect(TESTI_SCENE.it.faq.groups[2].items[0].a).toMatch(/chi ha inviato ogni messaggio/);
+    expect(TESTI_SCENE.it.faq.groups[2].items[0].a).toMatch(/non conserva chi ha scritto cosa/);  // [palacan-testiaz1]
   });
 });
 
