@@ -9,6 +9,7 @@ import AuditLogPanel from './AuditLogPanel';
 import UsersTable from './UsersTable';
 import RolesPanel from './RolesPanel';
 import { useTranslation } from 'react-i18next';
+import { getPostiLicenza } from './adminApiService';  // [palacan-posti1]
 
 const TABS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -27,7 +28,29 @@ const getAdminActiveTabKey = (username) => `admin_active_tab_${username}`;
 
 const isValidTabKey = (key) => TABS.some((t) => t.key === key);
 
-export default function AdminApp({ authToken, currentUsername, onClose }) {
+// [palacan-posti1] "Posti usati: 6 su 10" sopra Nuova persona: l'amministratore sa quando chiedere altri posti.
+function PostiLicenza({ authToken, versione }) {
+  const { t } = useTranslation();
+  const [posti, setPosti] = useState(null);
+  useEffect(() => {
+    if (!authToken) return undefined;
+    let fermo = false;
+    getPostiLicenza(authToken).then((p) => { if (!fermo) setPosti(p); }).catch(() => {});
+    return () => { fermo = true; };
+  }, [authToken, versione]);
+  if (!posti || !posti.massimo) return null;
+  const pieni = Number(posti.usati) >= Number(posti.massimo);
+  return (
+    <p className={`text-xs ${pieni ? 'text-amber-300' : T.textFaint}`}>
+      {t('dashboard.admin_panel.seats_used', { usati: posti.usati, massimo: posti.massimo })}
+      {pieni ? ` · ${t('dashboard.admin_panel.seats_full')}` : ''}
+    </p>
+  );
+}
+
+// [palacan-aziendaux2] nuovoReparto / nuovaPersona: i moduli di creazione (da Dashboard.jsx, dove vive la logica);
+// versioneReparti / versionePersone cambiano dopo una creazione e fanno ricaricare l'elenco.
+export default function AdminApp({ authToken, currentUsername, onClose, nuovoReparto = null, nuovaPersona = null, versioneReparti = 0, versionePersone = 0 }) {
   const { t } = useTranslation();
   /* ── v1.12-B: lazy-init da localStorage invece del solito 'dashboard'
      fisso. Se non c'è username (non dovrebbe succedere: AdminApp viene
@@ -134,10 +157,17 @@ export default function AdminApp({ authToken, currentUsername, onClose }) {
           {activeTab === 'rooms' && (
             /* v1.12-C: currentUsername passato a RoomDetailPanel per
                permettere la persistenza della stanza selezionata al refresh. */
-            <RoomDetailPanel authToken={authToken} currentUsername={currentUsername} showToast={showToast} />
+            <div className="space-y-5">
+              {nuovoReparto && <div className="max-w-md">{nuovoReparto}</div>}
+              <RoomDetailPanel key={`reparti-${versioneReparti}`} authToken={authToken} currentUsername={currentUsername} showToast={showToast} />
+            </div>
           )}
           {activeTab === 'users' && (
-            <UsersTable authToken={authToken} showToast={showToast} onViewSessions={handleViewSessions} />
+            <div className="space-y-5">
+              <PostiLicenza authToken={authToken} versione={versionePersone} />  {/* [palacan-posti1] */}
+              {nuovaPersona && <div className="max-w-md">{nuovaPersona}</div>}
+              <UsersTable key={`persone-${versionePersone}`} authToken={authToken} showToast={showToast} onViewSessions={handleViewSessions} />
+            </div>
           )}
           {activeTab === 'roles' && <RolesPanel authToken={authToken} showToast={showToast} />}
           {activeTab === 'sessions' && (

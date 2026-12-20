@@ -4369,6 +4369,19 @@ const checkKeysHealth = useCallback(
     if (!authToken) setForcePasswordChange(false);
   }, [authToken]);
 
+  /* [palacan-pannello1] Il cambio password obbligatorio si accendeva SOLO al login: ricaricando la pagina (sessione
+     ripristinata) la schermata bloccante spariva e il dipendente restava con la password scelta dall'amministratore.
+     Ora, a sessione pronta, si chiede al server (/auth/me) e, se serve, la schermata torna. Fuori dal layer crypto;
+     si accende soltanto: si spegne solo con il cambio riuscito (onSuccess) o al logout. */
+  useEffect(() => {
+    if (!authToken || isRestoringSession) return undefined;
+    let fermo = false;
+    apiService.leggiObbligoPassword(authToken)
+      .then((obbligo) => { if (!fermo && obbligo === true) setForcePasswordChange(true); })
+      .catch(() => {});
+    return () => { fermo = true; };
+  }, [authToken, isRestoringSession]);
+
   /* ── v1.12-A: Persistenza stanza corrente — fuori dal layer crypto (vedi
      punto AF nel changelog in cima al file). Osserva `currentRoom` (lo
      state React pubblico, non il ref protetto currentRoomRef) e scrive/

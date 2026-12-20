@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   Loader2, RefreshCw, Building2, Lock, Archive, CheckCircle2,
-  VolumeX, Volume2, Circle, UserCog,
+  VolumeX, Volume2, Circle, UserCog, UserPlus,  // [palacan-pannello1] UserPlus
 } from 'lucide-react';
 import { T } from './theme';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,8 @@ import {
   unmuteMember,
   getRoles,
   assignLocalRole,
+  addEmployeeToDepartment,  // [palacan-pannello1]
+  getWorkspaceEmployees,
 } from './adminApiService';
 import { membriDaMostrare, ruoliDaMostrare } from '../utils/nomiAziendaliApp';  // [palacan-chiaveaz3] ruoli leggibili
 import { eNomeCifrato } from '../utils/chiaveAzienda';  // [palacan-chiaveaz3]
@@ -87,6 +89,17 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
   }, []);
   const [pendingRoleByUser, setPendingRoleByUser] = useState({});
   const [busyAssignUserId, setBusyAssignUserId] = useState(null);
+
+  // [palacan-pannello1] aggiungere al reparto un dipendente gia' creato (prima mancava: chi nasceva senza reparto ci restava)
+  const [employees, setEmployees] = useState([]);
+  const [toAdd, setToAdd] = useState('');
+  const [busyAdd, setBusyAdd] = useState(false);
+  useEffect(() => {
+    if (!authToken) return;
+    getWorkspaceEmployees(authToken)
+      .then((data) => setEmployees(Array.isArray(data) ? data : []))
+      .catch(() => setEmployees([]));
+  }, [authToken, selectedRoomId]);
 
   useEffect(() => {
     if (!authToken) return;
@@ -240,6 +253,28 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
     }
   };
 
+  const candidates = useMemo(() => {  // [palacan-pannello1] dipendenti attivi non ancora nel reparto
+    const dentro = new Set(members.map((m) => String(m.user_id || m.userId)));
+    return employees
+      .filter((e) => e && e.is_active !== false && e.username && !dentro.has(String(e.id)))
+      .sort((a, b) => String(a.username).localeCompare(String(b.username)));
+  }, [employees, members]);
+
+  const handleAddMember = async () => {
+    if (!toAdd || !selectedRoomId) return;
+    setBusyAdd(true);
+    try {
+      await addEmployeeToDepartment(selectedRoomId, toAdd, authToken);
+      showToast?.(`${toAdd} ${t('admin.room_detail.member_added_suffix')}`);
+      setToAdd('');
+      await loadRoomDetail(selectedRoomId);
+    } catch (e) {
+      showToast?.(e.message || t('admin.room_detail.error_adding_member'), 'error');
+    } finally {
+      setBusyAdd(false);
+    }
+  };
+
   const selectedRoomName = useMemo(
     () => rooms.find((r) => String(r?.id) === String(selectedRoomId))?.name,
     [rooms, selectedRoomId]
@@ -356,6 +391,29 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
               <p className={`mb-2 text-[11px] font-medium uppercase tracking-wider ${T.textFaint}`}>
                 {t('admin.room_detail.members_count_prefix')} ({members.length})
               </p>
+              <div className="mb-3 flex flex-wrap items-center gap-2">  {/* [palacan-pannello1] aggiungi un dipendente al reparto */}
+                <select
+                  value={toAdd}
+                  disabled={busyAdd || candidates.length === 0}
+                  onChange={(e) => setToAdd(e.target.value)}
+                  aria-label={t('admin.room_detail.add_member_placeholder')}
+                  className={`min-w-[180px] flex-1 rounded-lg border ${T.border} ${T.elevated} px-2 py-1.5 text-xs ${T.text} outline-none disabled:opacity-50`}
+                >
+                  <option value="">{candidates.length === 0 ? t('admin.room_detail.no_candidates') : t('admin.room_detail.add_member_placeholder')}</option>
+                  {candidates.map((e) => (
+                    <option key={e.id} value={e.username}>{e.username}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!toAdd || busyAdd}
+                  onClick={handleAddMember}
+                  className={`flex items-center gap-1.5 rounded-lg border ${T.accentSoftBorder} ${T.accentSoftBg} ${T.accentText} px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 hover:opacity-90 disabled:opacity-50`}
+                >
+                  {busyAdd ? <Loader2 size={12} className="animate-spin" /> : <UserPlus size={13} />}
+                  {t('admin.room_detail.add_member_button')}
+                </button>
+              </div>
               {members.length === 0 ? (
                 <p className={`text-sm ${T.textFaint}`}>{t('admin.room_detail.no_members_found')}</p>
               ) : (

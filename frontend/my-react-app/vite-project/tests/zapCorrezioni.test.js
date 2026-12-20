@@ -19,7 +19,7 @@ describe('correzioni dopo ZAP', () => {
       ['dashboard.chat_layout.search_placeholder', 'cerca_chat'],
       ['dashboard.add_friend_panel.search_placeholder', 'cerca_utente'],
       ['dashboard.contact_requests.search_placeholder', 'cerca_richieste'],
-      ['dashboard.admin_panel.search_user_placeholder', 'cerca_dipendente'],
+      // [palacan-aziendaux2] 'cerca_dipendente' tolto con la colonna a destra: le persone sono nell'Amministrazione
     ]) {
       const i = d.indexOf(`placeholder={t('${chiave}')}`);
       expect(i, chiave).toBeGreaterThan(-1);

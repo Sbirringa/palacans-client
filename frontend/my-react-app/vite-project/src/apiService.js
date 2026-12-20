@@ -833,6 +833,19 @@ export const getWorkspaceColleagues = async (token) => {
   return Array.isArray(res) ? res.map(normalizeUser) : [];
 };
 
+// [palacan-pannello1] true se l'account deve ancora cambiare la password scelta dall'amministratore (GET /auth/me)
+export const leggiObbligoPassword = async (token) => {
+  const io = await fetchWithAuth('/auth/me', token, { method: 'GET' });
+  return Boolean(io && io.force_password_change === true);
+};
+
+// [palacan-aziendaux1] chat diretta con un collega (POST /rooms/direct: il server la crea o la ritrova, solo nella stessa azienda)
+export const creaDirettaAziendale = async (username, token) =>
+  fetchWithAuth('/rooms/direct', token, {
+    method: 'POST',
+    body: JSON.stringify({ target_usernames: [String(username || '').trim()] }),
+  });
+
 // v-next: cambio password — usata sia per il cambio OBBLIGATORIO al
 // primo accesso (force_password_change === true nella risposta di
 // login/attivazione) sia per un eventuale cambio volontario futuro.

@@ -49,6 +49,7 @@ import { ruotaRecapito, segnaSbloccato } from '../utils/recapito';  // [palacan-
 import { leggiLocale, salvaLocale } from '../utils/datiLocaliCifrati';  // [palacan-9a2]
 import { invioMandaMessaggio, schermoTouch, adattaAltezza } from '../utils/campoScrittura';  // [palacan-campo_scrittura]
 import CampoSegreto, { NON_E_LA_PASSWORD } from '../components/CampoSegreto';  // [palacan-o1segreti] password e codici: mai scritti nella pagina
+import PasswordRequirementsChecklist, { isPasswordValid } from '../components/PasswordRequirementsChecklist';  // [palacan-password1]
 
 // [palacan-correzioni-prove] nome da mostrare: per un gruppo privato quello piu' recente conosciuto dal dispositivo
 function nomeMostratoStanza(stanza) {
@@ -1349,6 +1350,74 @@ function RenamePanel({ room, authToken, currentUsername, onClose, onSuccess, sho
   );
 }
 
+// [palacan-aziendaux1] Colleghi: la rubrica dell'azienda (GET /auth/colleagues, solo la stessa azienda). Un tocco apre la chat.
+function ColleghiPanel({ authToken, onClose, onOpen }) {
+  const { t } = useTranslation();
+  const [colleghi, setColleghi] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filtro, setFiltro] = useState('');
+  const [apertura, setApertura] = useState(null);
+
+  useEffect(() => {
+    if (!authToken) return undefined;
+    let fermo = false;
+    setLoading(true);
+    apiService.getWorkspaceColleagues(authToken)
+      .then((elenco) => { if (!fermo) setColleghi(Array.isArray(elenco) ? elenco : []); })
+      .catch(() => { if (!fermo) setColleghi([]); })
+      .finally(() => { if (!fermo) setLoading(false); });
+    return () => { fermo = true; };
+  }, [authToken]);
+
+  const cercato = filtro.trim().toLowerCase();
+  const visibili = colleghi
+    .filter((c) => c && c.username && !c.is_me && c.is_active !== false)
+    .filter((c) => !cercato || String(c.username).toLowerCase().includes(cercato));
+
+  return (
+    <SlideOver
+      title={t('dashboard.chat_layout.colleagues_title', 'Colleagues')}
+      subtitle={t('dashboard.chat_layout.colleagues_subtitle', 'People in your company. Tap a name to open a private chat.')}
+      onClose={onClose}
+    >
+      <input
+        type="search"
+        value={filtro}
+        onChange={(e) => setFiltro(e.target.value)}
+        placeholder={t('dashboard.chat_layout.colleagues_search', 'Search by name')}
+        aria-label={t('dashboard.chat_layout.colleagues_search', 'Search by name')}
+        className={`mb-3 w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
+      />
+      {loading ? (
+        <div className="flex justify-center py-10">
+          <Loader2 className={`animate-spin ${T.textFaint}`} size={24} />
+        </div>
+      ) : visibili.length === 0 ? (
+        <p className={`py-8 text-center text-sm ${T.textFaint}`}>{t('dashboard.chat_layout.colleagues_empty', 'No colleagues to show')}</p>
+      ) : (
+        <div className="space-y-1.5">
+          {visibili.map((c) => (
+            <button
+              key={c.id || c.username}
+              type="button"
+              disabled={apertura !== null}
+              onClick={async () => { setApertura(c.username); try { await onOpen(c.username); } finally { setApertura(null); } }}
+              className={`flex w-full items-center gap-3 rounded-2xl border ${T.borderSoft} ${T.surface} p-3 text-left transition-colors duration-150 hover:bg-white/[0.03] disabled:opacity-60`}
+            >
+              <UserAvatar username={c.username} size={32} />
+              <span className={`min-w-0 flex-1 truncate text-sm font-medium ${T.text}`}>{c.username}</span>
+              {c.role === 'admin' && (
+                <span className="shrink-0 rounded-full border border-[#14B8A6]/40 px-2 py-0.5 text-[10px] text-[#14B8A6]">{t('dashboard.chat_layout.colleagues_admin_badge', 'Admin')}</span>
+              )}
+              {apertura === c.username ? <Loader2 size={14} className={`shrink-0 animate-spin ${T.textFaint}`} /> : <MessageSquare size={14} className={`shrink-0 ${T.textFaint}`} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </SlideOver>
+  );
+}
+
 function ContactsListPanel({ authToken, onClose, showToast }) {
   const { t } = useTranslation();
   const [contacts, setContacts] = useState([]);
@@ -2111,234 +2180,127 @@ const ConversationTimeline = ({ rooms, currentRoom, onRoomClick, drafts, mutedOv
   );
 };
 
-const WorkspaceAdminPanel = ({
-  adminTab, setAdminTab, corporateRooms, employees, handleRoomClick,
-  handleCreateCorporateRoom, handleCreateEmployee,
-  roomNameInput, setRoomNameInput, roomPwdInput, setRoomPwdInput,
-  newEmpUser, setNewEmpUser, newEmpPass, setNewEmpPass, loadingAdmin,
-  selectedRoomIds, onToggleRoomSelection,
+// [palacan-aziendaux2] I due moduli dell'amministratore: prima nella colonna stretta a destra (che ora non c'e' piu'),
+// adesso in cima alle sezioni Reparti e Persone dell'Amministrazione. Stessa logica di prima; in piu' l'esito
+// (riuscito o errore) si vede sotto il pulsante: prima un errore finiva solo nella console del browser.
+const EsitoModulo = ({ esito }) => (esito && esito.testo ? (
+  <p role={esito.errore ? 'alert' : 'status'} className={`text-xs leading-relaxed ${esito.errore ? 'text-red-400' : 'text-[#14B8A6]'}`}>
+    {esito.testo}
+  </p>
+) : null);
+
+const NuovoRepartoForm = ({ handleCreateCorporateRoom, roomNameInput, setRoomNameInput, roomPwdInput, setRoomPwdInput, loadingAdmin, esito }) => {
+  const { t } = useTranslation();
+  return (
+    <div className={`rounded-3xl border ${T.border} ${T.surface} p-4`}>
+      <h3 className={`mb-3 text-sm font-medium ${T.text}`}>{t('dashboard.admin_panel.new_room_title')}</h3>
+      <form onSubmit={handleCreateCorporateRoom} className="space-y-2.5">
+        <input
+          type="text"
+          value={roomNameInput}
+          onChange={(e) => setRoomNameInput(e.target.value)}
+          placeholder={t('dashboard.admin_panel.room_name_placeholder')}
+          required
+          className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
+        />
+        <CampoSegreto
+          {...NON_E_LA_PASSWORD /* [palacan-o1segreti] password della stanza, non dell'account */}
+          valore={roomPwdInput}
+          onCambia={setRoomPwdInput}
+          placeholder={t('dashboard.admin_panel.room_password_placeholder')}
+          aria-label={t('dashboard.admin_panel.room_password_placeholder')}
+          className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
+        />
+        <button
+          type="submit"
+          disabled={loadingAdmin}
+          className={`w-full rounded-2xl bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] px-4 py-2.5 text-sm font-medium text-[#0B0C11] transition-opacity duration-150 hover:opacity-90 disabled:opacity-50`}
+        >
+          {t('dashboard.admin_panel.create_room_button')}
+        </button>
+        <EsitoModulo esito={esito} />
+      </form>
+    </div>
+  );
+};
+
+const NuovaPersonaForm = ({
+  handleCreateEmployee, newEmpUser, setNewEmpUser, newEmpPass, setNewEmpPass, loadingAdmin,
+  corporateRooms, selectedRoomIds, onToggleRoomSelection, esito,
 }) => {
   const { t } = useTranslation();
-  const [collapsed, setCollapsed] = useState(true);
-  const [userSearchQuery, setUserSearchQuery] = useState('');
-  if (collapsed) {
-    return (
-      <section className="relative m-3 flex w-[28px] shrink-0 items-center justify-center xl:flex">
-        <button
-          type="button" onClick={() => setCollapsed(false)}
-          className={`group flex h-32 w-7 items-center justify-center rounded-full border border-[#14B8A6]/25 ${T.bg} shadow-[0_0_20px_-8px_rgba(20,184,166,0.4)] transition-all duration-200 hover:w-8`}
-          aria-label={t('dashboard.admin_panel.open_aria')}
-        >
-          <ChevronLeft size={14} className={`${T.textFaint} transition-transform duration-200 group-hover:-translate-x-0.5`} />
-        </button>
-      </section>
-    );
-  }
   return (
-  <section className={`relative m-3 flex h-[calc(100%-1.5rem)] w-[300px] shrink-0 flex-col rounded-3xl border border-[#14B8A6]/25 shadow-[0_0_40px_-12px_rgba(20,184,166,0.35)] ${T.bg} xl:flex`}>
-    <div className={`border-b ${T.borderSoft} px-4 py-4`}>
-      <div className="flex items-center gap-2">
-        <div className="flex flex-1 gap-2">
-          <button
-            type="button" onClick={() => setAdminTab('rooms')}
-            className={`rounded-xl px-3 py-2 text-xs font-medium transition-colors duration-150 ${
-              adminTab === 'rooms' ? `bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] text-[#0B0C11]` : `${T.surface} ${T.textMuted} hover:bg-white/5`
-            }`}
-          >
-            {t('dashboard.admin_panel.tab_rooms')}
-          </button>
-          <button
-            type="button" onClick={() => setAdminTab('users')}
-            className={`rounded-xl px-3 py-2 text-xs font-medium transition-colors duration-150 ${
-              adminTab === 'users' ? `bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] text-[#0B0C11]` : `${T.surface} ${T.textMuted} hover:bg-white/5`
-            }`}
-          >
-            {t('dashboard.admin_panel.tab_users')}
-          </button>
-        </div>
-        <button
-          type="button" onClick={() => setCollapsed(true)}
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${T.surface} ${T.textFaint} transition-colors duration-150 hover:bg-white/5`}
-          aria-label={t('dashboard.admin_panel.close_aria')}
-        >
-          <ChevronRight size={14} />
-        </button>
-      </div>
-    </div>
+    <div className={`rounded-3xl border ${T.border} ${T.surface} p-4`}>
+      <h3 className={`mb-3 text-sm font-medium ${T.text}`}>{t('dashboard.admin_panel.new_person_title')}</h3>
+      <form onSubmit={handleCreateEmployee} className="space-y-2.5">
+        <input
+          autoComplete="username" required value={newEmpUser}
+          onChange={(e) => setNewEmpUser(e.target.value.toLowerCase())}
+          pattern={SCHEMA_NOME_UTENTE_HTML /* [palacan-dic7] nome NUOVO del dipendente: il browser blocca l'invio se non va bene */}
+          title={t('account.username_rules')}
+          placeholder={t('dashboard.admin_panel.username_placeholder')}
+          className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
+        />
+        <CampoSegreto
+          {...NON_E_LA_PASSWORD /* [palacan-o1segreti] password TEMPORANEA del dipendente: Chrome non deve salvarla al posto di quella dell'amministratore */}
+          required
+          valore={newEmpPass}
+          onCambia={setNewEmpPass}
+          placeholder={t('dashboard.admin_panel.temp_password_placeholder')}
+          aria-label={t('dashboard.admin_panel.temp_password_placeholder')}
+          className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
+        />
+        {/* [palacan-password1] le regole della password provvisoria, colorate come nella registrazione: ✓ verde quando la
+            regola e' rispettata (le stesse che controlla il server); il pulsante si attiva solo con tutte verdi */}
+        <PasswordRequirementsChecklist password={newEmpPass} />
 
-    <div className="flex-1 overflow-y-auto p-4">
-      {adminTab === 'rooms' && (
-        <div className="space-y-5">
-          <div className={`rounded-3xl border ${T.border} ${T.surface} p-4`}>
-            <h3 className={`mb-3 text-sm font-medium ${T.text}`}>{t('dashboard.admin_panel.new_room_title')}</h3>
-            <form onSubmit={handleCreateCorporateRoom} className="space-y-2.5">
-              <input
-                type="text"
-                value={roomNameInput}
-                onChange={(e) => setRoomNameInput(e.target.value)}
-                placeholder={t('dashboard.admin_panel.room_name_placeholder')}
-                required
-                className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
-              />
-              <CampoSegreto
-                {...NON_E_LA_PASSWORD /* [palacan-o1segreti] password della stanza, non dell'account */}
-                valore={roomPwdInput}
-                onCambia={setRoomPwdInput}
-                placeholder={t('dashboard.admin_panel.room_password_placeholder')}
-                aria-label={t('dashboard.admin_panel.room_password_placeholder')}
-                className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
-              />
-              <button
-                type="submit"
-                disabled={loadingAdmin}
-                className={`w-full rounded-2xl bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] px-4 py-2.5 text-sm font-medium text-[#0B0C11] transition-opacity duration-150 hover:opacity-90 disabled:opacity-50`}
-              >
-                {t('dashboard.admin_panel.create_room_button')}
-              </button>
-            </form>
-          </div>
-
-          <div className="space-y-1.5">
-            {corporateRooms.length > 0 ? (
-              corporateRooms.map((room) => (
-                <button
-                  key={normalizeRoomId(room?.id) || room?.name}
-                  type="button" onClick={() => handleRoomClick(room)}
-                  className={`w-full rounded-2xl border ${T.borderSoft} ${T.surface} p-3.5 text-left transition-colors duration-150 hover:bg-white/[0.03]`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`flex h-9 w-9 items-center justify-center rounded-2xl ${T.elevated} ${T.textMuted}`}>
-                      <Building2 size={15} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className={`truncate text-sm font-medium ${T.text}`}>{nomeVisibileStanza(room, null) || t('dashboard.admin_panel.default_room_name')}</p>
-                      <p className={`text-xs ${T.textFaint}`}>{normalizeRoomId(room?.id).slice(0, 8)}…</p>
-                    </div>
-                  </div>
-                </button>
-              ))
-            ) : (
-              <div className={`rounded-2xl border border-dashed ${T.borderSoft} p-5 text-sm ${T.textFaint}`}>
-                {t('dashboard.admin_panel.no_rooms_in_workspace')}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {adminTab === 'users' && (
-        <div className="space-y-5">
-          <div className={`rounded-3xl border ${T.border} ${T.surface} p-4`}>
-            <h3 className={`mb-3 text-sm font-medium ${T.text}`}>{t('dashboard.admin_panel.new_person_title')}</h3>
-            <form onSubmit={handleCreateEmployee} className="space-y-2.5">
-              <input
-                autoComplete="username" required value={newEmpUser}
-                onChange={(e) => setNewEmpUser(e.target.value.toLowerCase())}
-                pattern={SCHEMA_NOME_UTENTE_HTML /* [palacan-dic7] nome NUOVO del dipendente: il browser blocca l'invio se non va bene */}
-                title={t('account.username_rules')}
-                placeholder={t('dashboard.admin_panel.username_placeholder')}
-                className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
-              />
-              <CampoSegreto
-                {...NON_E_LA_PASSWORD /* [palacan-o1segreti] password TEMPORANEA del dipendente: Chrome non deve salvarla al posto di quella dell'amministratore */}
-                required
-                valore={newEmpPass}
-                onCambia={setNewEmpPass}
-                placeholder={t('dashboard.admin_panel.temp_password_placeholder')}
-                aria-label={t('dashboard.admin_panel.temp_password_placeholder')}
-                className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
-              />
-              <p className={`text-[11px] leading-relaxed ${T.textFaint}`}>
-                {t('dashboard.admin_panel.password_requirements')}
-              </p>
-
-              <div className={`rounded-2xl border ${T.border} ${T.elevated} p-3`}>
-                <p className={`mb-2 text-[11px] font-medium uppercase tracking-wider ${T.textFaint}`}>
-                  {t('dashboard.admin_panel.rooms_to_associate_label')}
-                </p>
-                {corporateRooms.length > 0 ? (
-                  <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
-                    {corporateRooms.map((room) => {
-                      const roomId = normalizeRoomId(room?.id);
-                      const checked = Array.isArray(selectedRoomIds) && selectedRoomIds.includes(roomId);
-                      return (
-                        <label
-                          key={roomId || room?.name}
-                          className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors duration-150 hover:bg-white/5`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => onToggleRoomSelection?.(roomId)}
-                            className={`h-4 w-4 shrink-0 rounded border-[#1E2029] accent-[#14B8A6]`}
-                          />
-                          <span className={`truncate text-sm ${T.text}`}>{nomeVisibileStanza(room, null) || t('dashboard.admin_panel.default_room_name')}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className={`text-xs ${T.textFaint}`}>
-                    {t('dashboard.admin_panel.no_workspace_rooms')}
-                  </p>
-                )}
-              </div>
-
-              <button
-                disabled={loadingAdmin} type="submit"
-                className={`flex w-full items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] py-2.5 text-sm font-semibold text-[#0B0C11] disabled:opacity-50 transition-opacity duration-150 hover:opacity-90`}
-              >
-                {loadingAdmin ? <RefreshCw className="animate-spin" size={16} /> : t('dashboard.admin_panel.add_person_button')}
-              </button>
-            </form>
-          </div>
-
-          <div className="space-y-2">
-            <input
-              type="text"
-              value={userSearchQuery}
-              onChange={(e) => setUserSearchQuery(e.target.value)}
-              placeholder={t('dashboard.admin_panel.search_user_placeholder')}
-              name="cerca_dipendente"
-              autoComplete="off"
-              className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
-            />
-            <div className="max-h-[420px] space-y-1.5 overflow-y-auto pr-1">
-              {employees.filter((emp) => (emp?.username || '').toLowerCase().includes(userSearchQuery.toLowerCase())).length > 0 ? (
-                employees
-                  .filter((emp) => (emp?.username || '').toLowerCase().includes(userSearchQuery.toLowerCase()))
-                  .map((emp) => (
-                    <div key={emp?.id || emp?.username} className={`flex items-center gap-3 rounded-2xl border ${T.borderSoft} ${T.surface} p-3`}>
-                      <UserAvatar username={emp?.username} size={32} />
-                      <div className="min-w-0 flex-1">
-                        <p className={`truncate text-sm font-medium ${T.text}`}>{emp?.username || t('dashboard.admin_panel.default_username')}</p>
-                        <p className={`text-[11px] tracking-wide ${T.textFaint}`}>
-                          {(() => {
-                            const r = emp?.role || 'employee';
-                            return r.charAt(0).toUpperCase() + r.slice(1).toLowerCase();
-                          })()}
-                        </p>
-                      </div>
-                      <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-medium ${
-                        emp?.is_active
-                          ? `${T.accentSoftBorder} ${T.accentSoftBg} ${T.accentText} border`
-                          : `${T.borderSoft} ${T.elevated} ${T.textFaint} border`
-                      }`}>
-                        {emp?.is_active ? t('dashboard.admin_panel.status_active') : t('dashboard.admin_panel.status_inactive')}
-                      </span>
-                    </div>
-                  ))
-              ) : (
-                <div className={`rounded-2xl border border-dashed ${T.borderSoft} p-5 text-sm ${T.textFaint}`}>
-                  {t('dashboard.admin_panel.no_people')}
-                </div>
-              )}
+        <div className={`rounded-2xl border ${T.border} ${T.elevated} p-3`}>
+          <p className={`mb-2 text-[11px] font-medium uppercase tracking-wider ${T.textFaint}`}>
+            {t('dashboard.admin_panel.rooms_to_associate_label')}
+          </p>
+          {corporateRooms.length > 0 ? (
+            <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
+              {corporateRooms.map((room) => {
+                const roomId = normalizeRoomId(room?.id);
+                const checked = Array.isArray(selectedRoomIds) && selectedRoomIds.includes(roomId);
+                return (
+                  <label
+                    key={roomId || room?.name}
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-2 py-1.5 transition-colors duration-150 ${checked ? 'border-[#14B8A6]/50 bg-[#14B8A6]/10' : 'border-transparent hover:bg-white/5'}`}
+                  >
+                    {/* [palacan-pannello1] casella sempre visibile (prima il tema la rendeva invisibile: non si capiva se il reparto era scelto) */}
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => onToggleRoomSelection?.(roomId)}
+                      style={{ appearance: 'auto', WebkitAppearance: 'checkbox', opacity: 1, colorScheme: 'dark' }}
+                      className={`h-4 w-4 shrink-0 cursor-pointer accent-[#14B8A6]`}
+                    />
+                    <span className={`truncate text-sm ${T.text}`}>{nomeVisibileStanza(room, null) || t('dashboard.admin_panel.default_room_name')}</span>
+                    {checked && <Check size={14} className="ml-auto shrink-0 text-[#14B8A6]" aria-hidden="true" />}
+                  </label>
+                );
+              })}
             </div>
-          </div>
+          ) : (
+            <p className={`text-xs ${T.textFaint}`}>
+              {t('dashboard.admin_panel.no_workspace_rooms')}
+            </p>
+          )}
+          {corporateRooms.length > 0 && !(Array.isArray(selectedRoomIds) && selectedRoomIds.length > 0) && (  /* [palacan-pannello1] avviso: senza reparto */
+            <p className="mt-2 text-[11px] leading-relaxed text-amber-300/90">{t('dashboard.admin_panel.no_room_selected_hint')}</p>
+          )}
         </div>
-      )}
+
+        <button
+          disabled={loadingAdmin || !isPasswordValid(newEmpPass)} type="submit"
+          className={`flex w-full items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] py-2.5 text-sm font-semibold text-[#0B0C11] disabled:opacity-50 transition-opacity duration-150 hover:opacity-90`}
+        >
+          {loadingAdmin ? <RefreshCw className="animate-spin" size={16} /> : t('dashboard.admin_panel.add_person_button')}
+        </button>
+        <EsitoModulo esito={esito} />
+      </form>
     </div>
-  </section>
   );
 };
 
@@ -2963,6 +2925,21 @@ const ChatLayout = ({
   const [showBlockConfirm, setShowBlockConfirm] = useState(false);
   const [showBlockedUsersPanel, setShowBlockedUsersPanel] = useState(false);
   const [showContactsListPanel, setShowContactsListPanel] = useState(false);
+  // [palacan-aziendaux1] rubrica dell'azienda: tocchi un collega, il server crea (o ritrova) la chat diretta nella stessa
+  // azienda e la si apre. Niente richieste di amicizia tra colleghi.
+  const [showColleghiPanel, setShowColleghiPanel] = useState(false);
+  const apriChatCollega = async (username) => {
+    try {
+      const creata = await apiService.creaDirettaAziendale(username, authToken);
+      setShowColleghiPanel(false);
+      await refreshRooms?.();
+      const stanze = await apiService.getRooms(authToken);
+      const diretta = (Array.isArray(stanze) ? stanze : []).find((x) => creata && String(x?.id) === String(creata.id)) || creata;
+      if (diretta && typeof onSelectChat === 'function') await onSelectChat(diretta);
+    } catch (e) {
+      showToast(e?.message || t('dashboard.chat_layout.colleagues_error', 'Could not open the chat'), 'error');
+    }
+  };
 
   useEffect(() => {
     if (!authToken) return;
@@ -3697,6 +3674,7 @@ const ChatLayout = ({
               </div>
             </button>
 
+            {(!isEnterprise || (Array.isArray(pendingContactRequests) && pendingContactRequests.length > 0)) && (  /* [palacan-aziendaux1] in azienda: solo con una richiesta in attesa */
             <button
               type="button"
               onClick={() => setShowContactRequestsPanel(true)}
@@ -3713,16 +3691,29 @@ const ChatLayout = ({
                 </span>
               )}
             </button>
+            )}
 
             <button
               type="button"
-              onClick={() => setShowContactsListPanel(true)}
+              onClick={() => (isEnterprise ? setShowColleghiPanel(true) : setShowContactsListPanel(true))}  /* [palacan-aziendaux1] in azienda: Colleghi */
               className={`relative shrink-0 rounded-full p-2.5 ${T.textMuted} ${T.surface} border ${T.borderSoft} transition-all duration-150 hover:${T.text} hover:scale-105 active:scale-95`}
-              aria-label={t('dashboard.chat_layout.contacts_list_aria', 'I miei contatti')}
-              title={t('dashboard.chat_layout.contacts_list_aria', 'I miei contatti')}
+              aria-label={isEnterprise ? t('dashboard.chat_layout.colleagues_aria', 'Colleagues') : t('dashboard.chat_layout.contacts_list_aria', 'I miei contatti')}
+              title={isEnterprise ? t('dashboard.chat_layout.colleagues_aria', 'Colleagues') : t('dashboard.chat_layout.contacts_list_aria', 'I miei contatti')}
             >
               <Users size={17} />
             </button>
+
+            {isEnterprise && isAdmin && onOpenAdminApp && (  /* [palacan-aziendaux1] l'Amministrazione completa, prima nascosta nel menu del nome */
+              <button
+                type="button"
+                onClick={onOpenAdminApp}
+                className={`shrink-0 rounded-full p-2.5 ${T.textMuted} ${T.surface} border ${T.borderSoft} transition-all duration-150 hover:${T.text} hover:scale-105 active:scale-95`}
+                aria-label={t('dashboard.chat_layout.admin_aria', 'Administration')}
+                title={t('dashboard.chat_layout.admin_aria', 'Administration')}
+              >
+                <ShieldCheck size={17} />
+              </button>
+            )}
 
             {onOpenCallHistory && (
               <button
@@ -3736,6 +3727,7 @@ const ChatLayout = ({
               </button>
             )}
 
+            {(!isEnterprise || (Array.isArray(pendingInvites) && pendingInvites.length > 0)) && (  /* [palacan-aziendaux1] in azienda: solo con un invito in attesa */
             <button
               type="button"
               onClick={() => setShowInvitesPanel(true)}
@@ -3752,6 +3744,7 @@ const ChatLayout = ({
                 </span>
               )}
             </button>
+            )}
 
             {!isEnterprise && (
               <button
@@ -4467,6 +4460,9 @@ const ChatLayout = ({
           showToast={showToast}
         />
       )}
+      {showColleghiPanel && (  /* [palacan-aziendaux1] */
+        <ColleghiPanel authToken={authToken} onClose={() => setShowColleghiPanel(false)} onOpen={apriChatCollega} />
+      )}
       </AnimatePresence>
 
       <AnimatePresence>
@@ -4713,6 +4709,8 @@ export default function Dashboard({
   const [loadingAdmin, setLoadingAdmin] = useState(false);
   const [roomNameInput, setRoomNameInput] = useState('');
   const [roomPwdInput, setRoomPwdInput] = useState('');
+  const [esitoPersona, setEsitoPersona] = useState(null);  // [palacan-aziendaux2] { testo, errore } sotto il modulo
+  const [esitoReparto, setEsitoReparto] = useState(null);
 
   const [selectedEmpRoomIds, setSelectedEmpRoomIds] = useState([]);
 
@@ -4891,6 +4889,7 @@ export default function Dashboard({
     e.preventDefault();
     if (!newEmpUser.trim() || !newEmpPass.trim()) return;
     setLoadingAdmin(true);
+    setEsitoPersona(null);  // [palacan-aziendaux2]
     const tempUsername = `${newEmpUser.trim()}_temp`;
     let tempAccount = null;
     try {
@@ -4907,10 +4906,12 @@ export default function Dashboard({
       );
       setNewEmpUser(''); setNewEmpPass('');
       setSelectedEmpRoomIds([]);
+      setEsitoPersona({ testo: `${newEmpUser.trim()} ${t('dashboard.admin_panel.person_created_suffix')}` });  // [palacan-aziendaux2]
       const data = await apiService.getWorkspaceColleagues(authToken);
       setEmployees(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Errore creazione dipendente:', err);
+      setEsitoPersona({ testo: err?.message || t('dashboard.admin_panel.error_creating_person'), errore: true });  // [palacan-aziendaux2]
     } finally {
       try { tempAccount?.free?.(); } catch {}
       localStorage.removeItem(`olm_account_${tempUsername}`);
@@ -4925,63 +4926,44 @@ export default function Dashboard({
       // Punto di creazione dedicato admin: unico posto che chiede
       // as_department=true. Il server lo onora solo se davvero admin/owner
       // (validato in routes/rooms.py), mai fidandosi ciecamente di questo flag.
+      setEsitoReparto(null);  // [palacan-aziendaux2]
       await onCreateRoom(roomNameInput.trim(), roomPwdInput || '', true);
       setRoomNameInput(''); setRoomPwdInput('');
       await refreshRooms();
-    } catch (e) { console.error('Errore create corporate room:', e); }
+      setEsitoReparto({ testo: t('dashboard.admin_panel.department_created') });
+    } catch (e) {
+      console.error('Errore create corporate room:', e);
+      setEsitoReparto({ testo: e?.message || t('dashboard.admin_panel.error_creating_department'), errore: true });
+    }
   };
 
-  const adminPanelForAdmin = isAdmin && isEnterprise ? (
-    <WorkspaceAdminPanel
-      adminTab={adminTab} setAdminTab={setAdminTab}
-      corporateRooms={corporateRooms} employees={employees}
-      handleRoomClick={onSelectChat}
+  // [palacan-aziendaux2] niente colonna a destra neanche per l'amministratore: Nuovo reparto e Nuova persona sono
+  // nell'Amministrazione (pulsante con lo scudo, in alto), insieme a reparti, persone, ruoli, sessioni e registro.
+  const adminPanelForAdmin = null;
+  const moduloNuovoReparto = isAdmin && isEnterprise ? (
+    <NuovoRepartoForm
       handleCreateCorporateRoom={handleCreateCorporateRoom}
-      handleCreateEmployee={handleCreateEmployee}
       roomNameInput={roomNameInput} setRoomNameInput={setRoomNameInput}
       roomPwdInput={roomPwdInput} setRoomPwdInput={setRoomPwdInput}
+      loadingAdmin={loadingAdmin}
+      esito={esitoReparto}
+    />
+  ) : null;
+  const moduloNuovaPersona = isAdmin && isEnterprise ? (
+    <NuovaPersonaForm
+      handleCreateEmployee={handleCreateEmployee}
       newEmpUser={newEmpUser} setNewEmpUser={setNewEmpUser}
       newEmpPass={newEmpPass} setNewEmpPass={setNewEmpPass}
       loadingAdmin={loadingAdmin}
+      corporateRooms={corporateRooms}
       selectedRoomIds={selectedEmpRoomIds}
       onToggleRoomSelection={handleToggleEmpRoomSelection}
+      esito={esitoPersona}
     />
   ) : null;
 
-  const adminPanelForEmployee = isEmployee && isEnterprise ? (
-    <section className={`hidden h-full min-w-[280px] max-w-[320px] border-l ${T.border} ${T.bg} xl:flex xl:flex-col`}>
-      <div className={`border-b ${T.borderSoft} px-4 py-4`}>
-        <h3 className={`flex items-center gap-2 text-sm font-medium ${T.text}`}>
-          <Building2 size={15} className={T.textMuted} />
-          {t('dashboard.wrapper.workspace_label')}
-        </h3>
-      </div>
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="space-y-1.5">
-          {corporateRooms.length > 0 ? (
-            corporateRooms.map((room) => (
-              <button
-                key={String(room?.id || room?.name)}
-                type="button" onClick={() => onSelectChat(room)}
-                className={`w-full rounded-2xl border ${T.borderSoft} ${T.surface} p-3.5 text-left transition-colors duration-150 hover:bg-white/[0.03]`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-2xl ${T.elevated} ${T.textMuted}`}>
-                    <Building2 size={15} />
-                  </div>
-                  <p className={`truncate text-sm font-medium ${T.text}`}>{nomeVisibileStanza(room, null) || t('dashboard.wrapper.default_room_name')}</p>
-                </div>
-              </button>
-            ))
-          ) : (
-            <div className={`rounded-2xl border border-dashed ${T.borderSoft} p-5 text-sm ${T.textFaint}`}>
-              {t('dashboard.wrapper.no_workspace_conversations')}
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  ) : null;
+  // [palacan-aziendaux1] niente colonna a destra per il dipendente: ripeteva l'elenco dei reparti, gia' a sinistra.
+  const adminPanelForEmployee = null;
 
   return (
     <>
@@ -5052,6 +5034,10 @@ export default function Dashboard({
           authToken={authToken}
           currentUsername={currentUsername}
           onClose={() => setShowAdminApp(false)}
+          nuovoReparto={moduloNuovoReparto}  /* [palacan-aziendaux2] */
+          nuovaPersona={moduloNuovaPersona}
+          versioneReparti={corporateRooms.length}
+          versionePersone={employees.length}
         />
       )}
     </>

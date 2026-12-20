@@ -30,6 +30,21 @@ export const assignLocalRole = async (roomId, userId, roleId, token) =>
     body: JSON.stringify({ role_id: roleId ?? null }),
   });
 
+// [palacan-pannello1] reparto: aggiungere un dipendente gia' esistente (POST /rooms/{id}/admin/members) e l'elenco dei
+// dipendenti dell'azienda (GET /auth/admin/employees) per sceglierlo
+export const addEmployeeToDepartment = async (roomId, username, token) =>
+  fetchWithAuth(`/rooms/${encode(roomId)}/admin/members`, token, {
+    method: 'POST',
+    body: JSON.stringify({ username }),
+  });
+
+export const getWorkspaceEmployees = async (token) =>
+  fetchWithAuth('/auth/admin/employees', token, { method: 'GET' });
+
+// [palacan-posti1] posti della licenza: { usati, massimo }
+export const getPostiLicenza = async (token) =>
+  fetchWithAuth('/auth/admin/posti', token, { method: 'GET' });
+
 export const muteMember = async (roomId, userId, token) =>
   fetchWithAuth(`/rooms/${encode(roomId)}/admin/members/${encode(userId)}/mute`, token, {
     method: 'POST',
