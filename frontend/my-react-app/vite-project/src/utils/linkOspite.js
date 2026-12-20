@@ -5,6 +5,7 @@
 // server. Dal segreto l'app ricava il gettone con cui l'ospite entra; appena entrato lo cambia (il link non vale piu').
 // Qui solo funzioni pure (niente rete): link, lettura del frammento, invito in sospeso, forma della chat nell'elenco.
 
+import { segnaChatOspite } from './chatOspiteNote';  // [palacan-ospiti4] formaOspite segna le chat con ospite (solo in memoria)
 const CHIAVE_PENDENTE = 'palacan_ospite_pendente';
 const FORMA_TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
 const FORMA_NOME = /^[^\s#&]{1,100}$/;
@@ -71,6 +72,7 @@ export function dimenticaOspitePendente() {
 export function formaOspite(room, segretoDi = () => null) {
   if (!room || typeof room !== 'object' || (room.room_kind ?? room.roomKind) !== 'ospite') return room;
   const id = room.id ?? room.room_id ?? room.roomId ?? null;
+  if (id) segnaChatOspite(id);  // [palacan-ospiti4] per lo stato del gruppo: l'ospite non e' tra i partecipanti del server
   if (room.chiusa) return { ...room, ospite: true, chiusa: true };
   if (id && segretoDi(id)) {
     return {

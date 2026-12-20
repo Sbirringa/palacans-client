@@ -23,6 +23,7 @@ import { statoConosciuto, statoInizialeGruppo, aggiungiAStatoGruppo, aggiornaNom
 import { registraInvitoMandato } from './invitiPrivati';
 import { getSecureItem } from '../secureStorage';
 import { linkOspite, leggiOspitePendente, dimenticaOspitePendente } from './linkOspite';
+import { segnaChatOspite } from './chatOspiteNote';  // [palacan-ospiti4]
 
 const VOCE = 'ospite_stanze';  // stanza -> chi ci ha invitato (solo sul dispositivo dell'OSPITE, cifrato)
 const FORMA_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -148,6 +149,7 @@ export async function ammettiOspite(da, contenuto, { token = null } = {}) {
     confermaSegreto(stanza, segreto, await verificatoreDa(segreto));
     await applicaElenco([{ id: stanza, room_kind: 'consumer', workspace_id: null, is_corporate: false }], { rientro: true });
     segnaCon(stanza, ospite);
+    segnaChatOspite(stanza);  // [palacan-ospiti4] da qui la sincronizzazione dello stato non toglie l'ospite
     await statoInizialeGruppo({ roomId: stanza, token }).catch(() => false);
     const nomeAzienda = await getSecureItem('workspace_name').catch(() => null);
     if (nomeAzienda) await aggiornaNomeStatoGruppo({ roomId: stanza, nome: `${nomeAzienda} · ${io}`, token }).catch(() => false);
@@ -184,3 +186,28 @@ export async function riscattaOspitePendente({ token, io }) {
 }
 
 export { leggiOspitePendente };
+
+// [palacan-ospiti4] OSPITE: lo stato firmato si legge ma noi non ci siamo (la busta d'ingresso si e' persa, il dipendente
+// non era collegato, o lo stato ci aveva tolti): si rimanda la busta "palacan.ingresso" con il segreto ATTUALE, al
+// massimo una volta ogni tre secondi e 30 volte per pagina. Chi ci ha invitato la verifica di nuovo e ci aggiunge.
+// Solo per le chat in cui questo account e' ospite. Mai un'eccezione.
+const ingressiRipetutiOspite = new Map(); // stanza -> { ultimo, volte }
+const PAUSA_INGRESSO_OSPITE_MS = 3000;
+const MAX_INGRESSI_OSPITE = 30;
+
+export async function ripetiIngressoOspite(roomId, token, { invia = inviaIngressoOspite, ora = Date.now() } = {}) {
+  try {
+    const stanza = String(roomId ?? '').trim();
+    if (!token || !FORMA_ID.test(stanza) || !(await pronte()) || !stanze.has(stanza)) return false;
+    const segreto = segretoConfermato(stanza);
+    if (!segreto) return false;
+    const voce = ingressiRipetutiOspite.get(stanza) || { ultimo: 0, volte: 0 };
+    if (ora - voce.ultimo < PAUSA_INGRESSO_OSPITE_MS || voce.volte >= MAX_INGRESSI_OSPITE) return false;
+    voce.ultimo = ora;
+    voce.volte += 1;
+    ingressiRipetutiOspite.set(stanza, voce);
+    return Boolean(await Promise.resolve(invia(utente, token, { destinatario: stanze.get(stanza), stanza, segreto })).catch(() => false));
+  } catch (_) {
+    return false;
+  }
+}

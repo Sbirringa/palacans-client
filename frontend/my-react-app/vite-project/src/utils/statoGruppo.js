@@ -28,6 +28,7 @@ import { firmaIbrida, firmaIbridaPronta, verificaIbrida, chiavePqFirmaNota } fro
 import { chiavePrincipalePerBackup, firmaConPrincipale, improntaPrincipale } from './chiavePrincipale';  // [palacan-g6stato]
 import { valutaPrincipale } from './fiduciaContatti';  // [palacan-g6stato]
 import { statoSalvatoValido } from './unioneStatiGruppi';  // [palacan-g6stato]
+import { eChatOspite } from './chatOspiteNote';  // [palacan-ospiti4] l'ospite non e' mai iscritto sul server
 
 const INFO = new TextEncoder().encode('palacan-stato-v1');
 const stati = new Map(); // stanza -> ultimo stato valido (in memoria; sul dispositivo dall'A4.3)
@@ -309,7 +310,9 @@ export async function sincronizzaStatoGruppo({ roomId, utenti, io, token, firmat
     }
     if (!contenuto.membri.includes(io)) return false;
     let membri = elenco(contenuto.membri.concat(presenti.filter((m) => !contenuto.membri.includes(m))));
-    if (io === contenuto.creatore) membri = membri.filter((m) => presenti.includes(m) || m === io);
+    // [palacan-ospiti4] chat con ospite: l'ospite non e' mai tra i partecipanti del server (entra con il gettone), quindi
+    // il creatore non lo toglie dallo stato perche' il server non lo elenca (prima lo toglieva, e il cambio di segreto: 403)
+    if (io === contenuto.creatore && !eChatOspite(roomId)) membri = membri.filter((m) => presenti.includes(m) || m === io);
     if (canonico(membri) === canonico(contenuto.membri) && !(daAggiornare && firmaIbridaPronta(io))
       && !daFirmareConPrincipale(contenuto, io, dip)  // [palacan-g6stato] migrazione: stato senza la firma della chiave principale
       && !(await daRifirmare(contenuto, io, miaChiave, token))) return true;  // [palacan-pq5c] [palacan-g2firmav2] riparazione

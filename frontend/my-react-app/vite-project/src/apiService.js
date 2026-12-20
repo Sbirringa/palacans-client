@@ -916,7 +916,7 @@ import { applicaElenco, impostaPreferenza, segnaLetta, dimenticaStanza, rientraS
 import { privataNota, voceElenco, stanzePrivateNote, nascondiMessaggio, nascostiDi } from './utils/elencoStanze';
 import { leggiStatoGruppo } from './utils/statoGruppo';
 import { creaChatDiretta } from './utils/chatDirette';  // [palacan-m6a5d2b1] le chat dirette Free le crea l'app
-import { intestazioniOspite } from './utils/ospitiApp';  // [palacan-ospiti2] chiavi dei dipendenti con il gettone della chat ospite
+import { intestazioniOspite, ripetiIngressoOspite } from './utils/ospitiApp';  // [palacan-ospiti2] chiavi dei dipendenti con il gettone della chat ospite [palacan-ospiti4] ingresso ripetuto
 import { formaOspite } from './utils/linkOspite';  // [palacan-ospiti2] la chat ospite nell'elenco dei dipendenti
 import { chatDirettaCon } from './utils/chatDirette';  // [palacan-m6e]
 import { bloccaSulDispositivo, sbloccaSulDispositivo, bloccatiSulDispositivo, periodiSulDispositivo, importaBlocchiDalServer, blocchiImportati, segnaBlocchiImportati } from './utils/blocchiLocali';  // [palacan-m6e]
@@ -1133,6 +1133,7 @@ async function membriDalloStato(id, token) {
   } else {
     // anche se lo stato non si legge ancora (la chiave di firma di chi ci ha invitato arriva con la sua prima chiave)
     ripetiIngresso(id, token).catch(() => false);  // [palacan-m6a5d2a] chi ci ha invitato non ci ha ancora aggiunti
+    ripetiIngressoOspite(id, token).catch(() => false);  // [palacan-ospiti4] siamo ospiti e chi ci ha invitato non ci ha (piu') nello stato
   }
   // [palacan-m6a5d2b1] chat diretta il cui stato non si sa ancora verificare: i due della chat sono io e l'altro (dalla busta
   // d'invito verificata o da chi l'ha creata); cosi' si possono chiedere le chiavi mancanti e arriva la sua chiave di firma
