@@ -3,6 +3,8 @@
 // Blocco M, fase M6a5d2a (correzione dopo le prove end-to-end): nei gruppi senza iscrizioni l'invito e l'avviso
 // d'ingresso viaggiano solo in busta. Una busta puo' non partire (chiavi dell'invitato appena create, non ancora
 // firmate; WebSocket che cambia stanza): si ripete da sola, finche' arriva.
+// [palacan-testbuste1] Niente attese fisse (60 ms, 40 ms, 10 ms): sotto carico (suite completa, CI) i tentativi arrivano
+// in ritardo e il test falliva a caso. Si aspetta che il conteggio arrivi (vi.waitFor), poi si controlla che resti fermo.
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -41,13 +43,15 @@ describe('M6a5d2a - buste che si ripetono da sole', () => {
     const tentativi = [];
     let esiti = [false, false, true, true];
     riprovaBustaInvito(STANZA, 'bob', 't', { attese: [1, 1, 1, 1, 1], invia: async (...a) => { tentativi.push(a); return esiti.shift(); } });
-    await new Promise((ok) => setTimeout(ok, 60));
-    expect(tentativi.length).toBe(3);
+    await vi.waitFor(() => expect(tentativi.length).toBe(3), { timeout: 3000, interval: 5 });
+    await new Promise((ok) => setTimeout(ok, 30));
+    expect(tentativi.length).toBe(3);  // partita la busta, non si riprova piu'
     expect(tentativi[0][2]).toEqual({ destinatario: 'bob', stanza: STANZA });
     esiti = [];
     tentativi.length = 0;
     riprovaBustaInvito(STANZA, 'bob', 't', { attese: [1, 1], invia: async (...a) => { tentativi.push(a); return false; } });
-    await new Promise((ok) => setTimeout(ok, 40));
+    await vi.waitFor(() => expect(tentativi.length).toBe(2), { timeout: 3000, interval: 5 });
+    await new Promise((ok) => setTimeout(ok, 30));
     expect(tentativi.length).toBe(2);  // finiti i tentativi, basta
   });
 
@@ -56,8 +60,7 @@ describe('M6a5d2a - buste che si ripetono da sole', () => {
     const avvisi = [];
     const avvisa = async (...a) => { avvisi.push(a); return true; };
     await accettaInvitoPrivato(STANZA, { token: 't', avvisaChiInvita: avvisa });
-    await new Promise((ok) => setTimeout(ok, 10));
-    expect(avvisi.length).toBe(1);
+    await vi.waitFor(() => expect(avvisi.length).toBe(1), { timeout: 3000, interval: 5 });
     const ora = Date.now();
     expect(await ripetiIngresso(STANZA, 't', { avvisaChiInvita: avvisa, ora })).toBe(true);  // il primo si ripete subito
     expect(await ripetiIngresso(STANZA, 't', { avvisaChiInvita: avvisa, ora: ora + 1000 })).toBe(false);

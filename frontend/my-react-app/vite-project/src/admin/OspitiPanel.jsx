@@ -159,6 +159,10 @@ export default function OspitiPanel({ authToken, showToast = null }) {
   const [creazione, setCreazione] = useState(false);
   const [link, setLink] = useState('');
   const [messaggio, setMessaggio] = useState(null);
+  // [palacan-ospiti3] regole ed elenco si caricano ognuno per conto suo: un errore sull'elenco non deve far dire
+  // "la licenza non prevede ospiti" (falso); se le regole non arrivano lo si dice
+  const [erroreRegole, setErroreRegole] = useState(false);
+  const [erroreElenco, setErroreElenco] = useState(false);
 
   const avvisa = useCallback((testo, tipo = 'success') => {
     if (showToast) showToast(testo, tipo);
@@ -168,11 +172,11 @@ export default function OspitiPanel({ authToken, showToast = null }) {
   const aggiorna = useCallback(async () => {
     if (!authToken) return;
     try {
-      const [r, v] = await Promise.all([apiService.getRegoleOspiti(authToken), apiService.getInvitiOspiti(authToken)]);
-      setRegole(r || null);
-      setElenco(Array.isArray(v) ? v : []);
-    } catch (_) {
-      /* resta quello di prima */
+      const [r, v] = await Promise.allSettled([apiService.getRegoleOspiti(authToken), apiService.getInvitiOspiti(authToken)]);
+      if (r.status === 'fulfilled') setRegole(r.value || null);
+      setErroreRegole(r.status !== 'fulfilled');
+      if (v.status === 'fulfilled') setElenco(Array.isArray(v.value) ? v.value : []);
+      setErroreElenco(v.status !== 'fulfilled');
     } finally {
       setCarica(false);
     }
@@ -237,7 +241,7 @@ export default function OspitiPanel({ authToken, showToast = null }) {
             </p>
           </>
         ) : (
-          <p className="text-xs text-amber-300">{t.nessunOspite}</p>
+          <p className="text-xs text-amber-300">{erroreRegole && !regole ? t.erroreLettura : t.nessunOspite}</p>
         )}
       </div>
 
@@ -270,7 +274,7 @@ export default function OspitiPanel({ authToken, showToast = null }) {
       <div className="space-y-2">
         <p className={`text-sm font-medium ${T.text}`}>{t.elenco}</p>
         {elenco.length === 0 ? (
-          <p className={`text-sm ${T.textFaint}`}>{t.vuoto}</p>
+          <p className={`text-sm ${T.textFaint}`}>{erroreElenco ? t.erroreLettura : t.vuoto}</p>
         ) : (
           elenco.map((voce) => (
             <RigaOspite key={voce.room_id} t={t} voce={voce} authToken={authToken} onFatto={aggiorna} avvisa={avvisa} />
