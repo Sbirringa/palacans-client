@@ -676,3 +676,23 @@ export async function inviaGettoneAttivitaSigillato(mittente, token, { destinata
     return false;
   }
 }
+
+// [palacan-ospiti2] Ospite appena entrato con il link di un'azienda: busta "palacan.ingresso" a chi l'ha invitato, con il
+// segreto nuovo della chat (dentro, sigillato). Chi la riceve lo verifica presentandolo al server prima di ammetterlo.
+// Il server vede solo il destinatario. false se non e' partito niente. Mai un'eccezione.
+export async function inviaIngressoOspite(mittente, token, { destinatario, stanza, segreto } = {}) {
+  try {
+    const senderKey = chiaveMittente();
+    if (!mittente || !token || !destinatario || destinatario === mittente || !stanza || !segreto || !senderKey) return false;
+    if (!(await bustaSupportata())) return false;
+    return await sigillaPerOgniDispositivo(mittente, token, destinatario, {
+      v: 1,
+      sender: mittente,
+      sender_key: senderKey,
+      event_type: 'palacan.ingresso',
+      content: { stanza: String(stanza), segreto: String(segreto), ospite: true },
+    });
+  } catch (_) {
+    return false;
+  }
+}

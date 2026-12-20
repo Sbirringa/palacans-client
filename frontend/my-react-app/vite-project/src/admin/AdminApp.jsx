@@ -1,6 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, LayoutDashboard, Building2, ShieldOff, ScrollText, Users, KeyRound } from 'lucide-react';
+import { X, LayoutDashboard, Building2, ShieldOff, ScrollText, Users, KeyRound, UserPlus, BookOpen } from 'lucide-react';  // [palacan-ospiti2b] UserPlus [palacan-guida1] BookOpen
+import GuidaPanel from './GuidaPanel';  // [palacan-guida1] scheda Guida
+import OspitiPanel from './OspitiPanel';  // [palacan-ospiti2b] scheda Ospiti
 import { T, EASE } from './theme';
 import DashboardStats from './DashboardStats';
 import RoomDetailPanel from './RoomDetailPanel';
@@ -15,9 +17,11 @@ const TABS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { key: 'rooms', label: 'Stanze', icon: Building2 },
   { key: 'users', label: 'Persone', icon: Users },
+  { key: 'guests', label: 'Ospiti', icon: UserPlus },  // [palacan-ospiti2b]
   { key: 'roles', label: 'Ruoli', icon: KeyRound },
   { key: 'sessions', label: 'Sessioni', icon: ShieldOff },
   { key: 'audit', label: 'Audit', icon: ScrollText },
+  { key: 'guide', label: 'Guida', icon: BookOpen },  // [palacan-guida1]
 ];
 
 /* ── v1.12-B (fix "refresh dentro Amministrazione torna sempre alla tab
@@ -38,13 +42,28 @@ function PostiLicenza({ authToken, versione }) {
     getPostiLicenza(authToken).then((p) => { if (!fermo) setPosti(p); }).catch(() => {});
     return () => { fermo = true; };
   }, [authToken, versione]);
-  if (!posti || !posti.massimo) return null;
-  const pieni = Number(posti.usati) >= Number(posti.massimo);
+  if (!posti || (!posti.massimo && !posti.scadenza)) return null;
+  const pieni = posti.massimo ? Number(posti.usati) >= Number(posti.massimo) : false;
+  // [palacan-scadenza1] fino a quando vale la licenza (23:59 del fuso dell'azienda) e avviso negli ultimi 30 giorni
+  const giorni = posti.giorni_mancanti;
+  const vicina = Boolean(posti.scadenza) && giorni != null && giorni <= 30;
+  const dataScadenza = posti.scadenza ? new Date(`${posti.scadenza}T12:00:00`).toLocaleDateString() : null;
+  const avviso = !vicina ? '' : (giorni <= 0 ? t('dashboard.admin_panel.license_last_day') : t('dashboard.admin_panel.license_expiring_soon', { giorni }));
   return (
-    <p className={`text-xs ${pieni ? 'text-amber-300' : T.textFaint}`}>
-      {t('dashboard.admin_panel.seats_used', { usati: posti.usati, massimo: posti.massimo })}
-      {pieni ? ` · ${t('dashboard.admin_panel.seats_full')}` : ''}
-    </p>
+    <div className="space-y-1">
+      {posti.massimo ? (
+        <p className={`text-xs ${pieni ? 'text-amber-300' : T.textFaint}`}>
+          {t('dashboard.admin_panel.seats_used', { usati: posti.usati, massimo: posti.massimo })}
+          {pieni ? ` · ${t('dashboard.admin_panel.seats_full')}` : ''}
+        </p>
+      ) : null}
+      {dataScadenza && (
+        <p className={`text-xs ${vicina && giorni <= 7 ? 'text-red-400' : vicina ? 'text-amber-300' : T.textFaint}`}>
+          {t('dashboard.admin_panel.license_expires', { data: dataScadenza, fuso: posti.fuso })}
+          {avviso ? ` · ${avviso}` : ''}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -153,7 +172,12 @@ export default function AdminApp({ authToken, currentUsername, onClose, nuovoRep
         </div>
 
         <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-          {activeTab === 'dashboard' && <DashboardStats authToken={authToken} />}
+          {activeTab === 'dashboard' && (
+            <div className="space-y-5">  {/* [palacan-scadenza1] posti e scadenza della licenza, in cima alla Dashboard */}
+              <PostiLicenza authToken={authToken} versione={versionePersone} />
+              <DashboardStats authToken={authToken} />
+            </div>
+          )}
           {activeTab === 'rooms' && (
             /* v1.12-C: currentUsername passato a RoomDetailPanel per
                permettere la persistenza della stanza selezionata al refresh. */
@@ -170,6 +194,7 @@ export default function AdminApp({ authToken, currentUsername, onClose, nuovoRep
             </div>
           )}
           {activeTab === 'roles' && <RolesPanel authToken={authToken} showToast={showToast} />}
+          {activeTab === 'guests' && <OspitiPanel authToken={authToken} showToast={showToast} />}  {/* [palacan-ospiti2b] */}
           {activeTab === 'sessions' && (
             <SessionsPanel
               authToken={authToken}
@@ -178,6 +203,7 @@ export default function AdminApp({ authToken, currentUsername, onClose, nuovoRep
             />
           )}
           {activeTab === 'audit' && <AuditLogPanel authToken={authToken} showToast={showToast} />}
+          {activeTab === 'guide' && <GuidaPanel />}  {/* [palacan-guida1] */}
         </main>
       </div>
 

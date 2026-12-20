@@ -21,6 +21,9 @@ import { reazioniDel } from '../utils/reazioni';  // [palacan-metadati-3.6]
 import * as olmService from '../olmService';
 import { useTheme } from '../contexts/ThemeContext.jsx';
 import AdminApp from '../admin/AdminApp.jsx';
+import OspitiPanel from '../admin/OspitiPanel.jsx';  // [palacan-ospiti2b] ospiti: anche per chi ha il permesso
+import { testiOspitiAdmin } from '../admin/testiOspitiAdmin';  // [palacan-ospiti2b]
+import { linguaAttiva as linguaOspiti } from '../components/testiHome';  // [palacan-ospiti2b]
 import { useTranslation } from 'react-i18next';
 import { SCHEMA_NOME_UTENTE_HTML } from '../utils/nomeUtente';  // [palacan-dic7]
 import i18n from '../i18n';
@@ -2928,6 +2931,20 @@ const ChatLayout = ({
   // [palacan-aziendaux1] rubrica dell'azienda: tocchi un collega, il server crea (o ritrova) la chat diretta nella stessa
   // azienda e la si apre. Niente richieste di amicizia tra colleghi.
   const [showColleghiPanel, setShowColleghiPanel] = useState(false);
+  // [palacan-ospiti2b] Ospiti per chi non e' amministratore ma ha il permesso "Invitare utenti" (es. una recruiter)
+  const [showOspitiPanel, setShowOspitiPanel] = useState(false);
+  const [puoInvitareOspiti, setPuoInvitareOspiti] = useState(false);
+  useEffect(() => {
+    if (!authToken || !isEnterprise || isAdmin) {
+      setPuoInvitareOspiti(false);
+      return undefined;
+    }
+    let fermo = false;
+    apiService.getRegoleOspiti(authToken)
+      .then((r) => { if (!fermo) setPuoInvitareOspiti(Boolean(r?.puo_invitare) && Number(r?.massimo || 0) > 0); })
+      .catch(() => {});
+    return () => { fermo = true; };
+  }, [authToken, isEnterprise, isAdmin]);
   const apriChatCollega = async (username) => {
     try {
       const creata = await apiService.creaDirettaAziendale(username, authToken);
@@ -3426,11 +3443,12 @@ const ChatLayout = ({
   const safeRooms = Array.isArray(recentRooms) ? recentRooms : [];
 
   const displayedRooms = useMemo(() => {
-    const corporateRooms = safeRooms.filter((r) => r?.is_corporate === true);
-    const nonCorporateRooms = safeRooms.filter((r) => r?.is_corporate !== true);
+    const visibili = safeRooms.filter((r) => !r?.nascosta);  // [palacan-ospiti2] chat ospite senza segreto: non si mostra
+    const corporateRooms = visibili.filter((r) => r?.is_corporate === true || r?.ospite === true);  // [palacan-ospiti2] con l'ospite: tra le aziendali
+    const nonCorporateRooms = visibili.filter((r) => r?.is_corporate !== true && r?.ospite !== true);
     let base = isEnterprise
-      ? (corporateRooms.length > 0 ? corporateRooms : safeRooms)
-      : (nonCorporateRooms.length > 0 ? nonCorporateRooms : safeRooms);
+      ? (corporateRooms.length > 0 ? corporateRooms : visibili)
+      : (nonCorporateRooms.length > 0 ? nonCorporateRooms : visibili);
 
     if (activeListFilter) {
       const activeList = customLists.find((l) => l.id === activeListFilter);
@@ -3631,7 +3649,8 @@ const ChatLayout = ({
       : t('dashboard.chat_layout.conversations_title');
 
   const headerSubtitle = currentRoom?.id
-    ? (currentRoom.room_kind === 'direct' ? t('dashboard.chat_layout.private_chat_protected') : t('dashboard.chat_layout.protected'))
+    ? (currentRoom.chiusa ? testiOspitiAdmin(linguaOspiti(i18n)).chiusaSolaLettura  /* [palacan-ospiti2b] conversazione con ospite finita */
+      : currentRoom.room_kind === 'direct' ? t('dashboard.chat_layout.private_chat_protected') : t('dashboard.chat_layout.protected'))
     : isEnterprise
       ? (isAdminLayout
           ? `${t('dashboard.chat_layout.workspace_prefix')} · ${String(currentWorkspaceId || '').slice(0, 8)}…`
@@ -3702,6 +3721,18 @@ const ChatLayout = ({
             >
               <Users size={17} />
             </button>
+
+            {isEnterprise && !isAdmin && puoInvitareOspiti && (  /* [palacan-ospiti2b] Ospiti, per chi ha il permesso */
+              <button
+                type="button"
+                onClick={() => setShowOspitiPanel(true)}
+                className={`shrink-0 rounded-full p-2.5 ${T.textMuted} ${T.surface} border ${T.borderSoft} transition-all duration-150 hover:${T.text} hover:scale-105 active:scale-95`}
+                aria-label={testiOspitiAdmin(linguaOspiti(i18n)).titolo}
+                title={testiOspitiAdmin(linguaOspiti(i18n)).titolo}
+              >
+                <UserPlus size={17} />
+              </button>
+            )}
 
             {isEnterprise && isAdmin && onOpenAdminApp && (  /* [palacan-aziendaux1] l'Amministrazione completa, prima nascosta nel menu del nome */
               <button
@@ -4462,6 +4493,11 @@ const ChatLayout = ({
       )}
       {showColleghiPanel && (  /* [palacan-aziendaux1] */
         <ColleghiPanel authToken={authToken} onClose={() => setShowColleghiPanel(false)} onOpen={apriChatCollega} />
+      )}
+      {showOspitiPanel && (  /* [palacan-ospiti2b] */
+        <SlideOver title={testiOspitiAdmin(linguaOspiti(i18n)).titolo} onClose={() => setShowOspitiPanel(false)}>
+          <OspitiPanel authToken={authToken} />
+        </SlideOver>
       )}
       </AnimatePresence>
 

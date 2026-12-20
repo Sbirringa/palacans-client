@@ -115,3 +115,13 @@ export const deleteRole = async (roleId, token) =>
 
 export const getPermissions = async (token) =>
   fetchWithAuth('/rooms/admin/permissions', token, { method: 'GET' });
+
+/* ── [palacan-guida1] ruolo globale delle persone (backend: routes/ruoli_persone.py) ── */
+export const getRuoliPersone = async (token) =>
+  fetchWithAuth('/ruoli-persone/', token, { method: 'GET' });
+
+export const impostaRuoloPersona = async (userId, roleId, token) =>
+  fetchWithAuth(`/ruoli-persone/${encode(userId)}`, token, {
+    method: 'PUT',
+    body: JSON.stringify({ role_id: roleId || null }),
+  });

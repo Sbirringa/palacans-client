@@ -430,6 +430,14 @@
       "error_creating_department": "Impossible de créer le service",
       "seats_used": "Places utilisées : {{usati}} sur {{massimo}}",
       "seats_full": "toutes les places sont utilisées : demandez-en d'autres à Palacans",
+      "license_expires": "Licence valable jusqu'au {{data}} à 23:59 ({{fuso}})",
+      "license_expiring_soon": "plus que {{giorni}} jours : demandez à Palacans de la renouveler",
+      "license_last_day": "dernier jour : demandez aujourd'hui à Palacans de la renouveler",
+      "license_expired_title": "La licence de votre entreprise a expiré",
+      "license_expired_body": "Elle a expiré le {{data}} à 23:59 ({{fuso}}). Demandez à votre administrateur de la renouveler : rien n'a été supprimé, tout reviendra comme avant.",
+      "license_revoked_title": "La licence de votre entreprise a été révoquée",
+      "license_revoked_body": "Contactez votre administrateur : rien n'a été supprimé.",
+      "license_sign_out": "Se déconnecter",
       "search_user_placeholder": "Rechercher un utilisateur...",
       "default_username": "Utilisateur",
       "status_active": "Actif",
@@ -742,9 +750,11 @@
         "dashboard": "Tableau de bord",
         "rooms": "Services",
         "users": "Personnes",
+        "guests": "Invités",
         "roles": "Rôles",
         "sessions": "Sessions",
-        "audit": "Audit"
+        "audit": "Audit",
+        "guide": "Guide"
       }
     },
     "dashboard_stats": {

@@ -113,7 +113,8 @@ Inside a company the organisation is **declared**, because the admin manages it:
   next to a message comes from inside the encrypted message. Expiries the server must enforce travel inside the item,
   signed by the server (refresh tokens, invitation links), so the database does not hold them either. The only stored
   time is the server's own clock: the quarter-hour of its last cleanup round, tied to no person, chat or license.
-  License expiry and revocation notice, the next deletion round of each private chat and the 30 days after which a
+  A company license keeps only two DAYS, never a time: the day it was redeemed and its last valid day (valid until 23:59
+  in the company's time zone). The license revocation notice, the next deletion round of each private chat and the 30 days after which a
   device that never comes back is revoked are kept only as a countdown of minutes left, which every cleanup round
   lowers for all of them at once. Self-deleting messages disappear from each device (screen, memory and encrypted
   history, with their reactions and quotes) when their timer runs out, counted from when they reached that device;

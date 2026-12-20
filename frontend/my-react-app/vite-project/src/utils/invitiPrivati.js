@@ -160,6 +160,9 @@ export async function invitoMandato(roomId, invitato) {
 // Busta "palacan.ingresso" aperta e verificata (mittente con la sua chiave pubblicata): se l'avevamo invitato, entra
 // nello stato. Restituisce true se e' entrato (o c'era gia').
 export async function ammettiIngresso(da, contenuto, { token = null, aggiungi = aggiungiAStatoGruppo } = {}) {
+  if (contenuto && contenuto.ospite === true) {  // [palacan-ospiti2] l'ospite di una nostra chat ospite: si verifica il segreto
+    return (await import('./ospitiApp')).ammettiOspite(da, contenuto, { token });
+  }
   const stanza = String(contenuto?.stanza ?? '').trim();
   const chi = String(da ?? '').trim();
   if (!chi || !FORMA_ID.test(stanza) || !(await invitoMandato(stanza, chi))) return false;

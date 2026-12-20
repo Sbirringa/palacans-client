@@ -10,6 +10,7 @@ import { registraStanzaSegreto } from './utils/segretiStanze';  // [palacan-meta
 import { ricordaNumeri } from './utils/bloccati';  // [palacan-m3b]
 import { ordinaStanze } from './utils/ultimaAttivita';  // [palacan-m3b]
 import { erroreDispositivoRevocato } from './utils/statoDispositivo';  // [palacan-disp2]
+import { segnalaLicenzaBloccata } from './utils/statoLicenza';  // [palacan-scadenza1]
 // src/apiService.js
 //
 // v1.5 rispetto alla v1.4: AGGIUNTA searchContacts(), mancante rispetto
@@ -355,6 +356,8 @@ async function handleResponse(response, { suppressAuthExpiredNotify = false } = 
     // [palacan-disp2] 403 "dispositivo_revocato" da qualunque chiamata: questo dispositivo e' stato scollegato. App si
     // scollega da sola (utils/statoDispositivo.js); il chiamante riceve comunque l'errore, come prima.
     if (response.status === 403) erroreDispositivoRevocato(error);
+    // [palacan-scadenza1] 403 "licenza_scaduta"/"licenza_revocata": schermata ferma (App), nessun dato cancellato
+    if (response.status === 403) segnalaLicenzaBloccata(error);
 
     if (response.status === 401) {
       // v1.3: marcato esplicitamente come scadenza/invalidità sessione,
@@ -529,6 +532,7 @@ function normalizeKeyBundleResponse(bundle) {
 // Sidebar.jsx. Additiva: tutti i campi/alias già esistenti restano invariati.
 function normalizeRoom(room) {
   if (!room || typeof room !== 'object') return room;
+  room = formaOspite(room, segretoConfermato);  // [palacan-ospiti2] chat ospite: gruppo privato se il segreto c'e', altrimenti nascosta
 
   const id = room.id ?? room.room_id ?? room.roomId ?? null;
   const nomeServer = room.name ?? room.room_name ?? room.roomName ?? '';  // [palacan-metadati-a3.1]
@@ -912,6 +916,8 @@ import { applicaElenco, impostaPreferenza, segnaLetta, dimenticaStanza, rientraS
 import { privataNota, voceElenco, stanzePrivateNote, nascondiMessaggio, nascostiDi } from './utils/elencoStanze';
 import { leggiStatoGruppo } from './utils/statoGruppo';
 import { creaChatDiretta } from './utils/chatDirette';  // [palacan-m6a5d2b1] le chat dirette Free le crea l'app
+import { intestazioniOspite } from './utils/ospitiApp';  // [palacan-ospiti2] chiavi dei dipendenti con il gettone della chat ospite
+import { formaOspite } from './utils/linkOspite';  // [palacan-ospiti2] la chat ospite nell'elenco dei dipendenti
 import { chatDirettaCon } from './utils/chatDirette';  // [palacan-m6e]
 import { bloccaSulDispositivo, sbloccaSulDispositivo, bloccatiSulDispositivo, periodiSulDispositivo, importaBlocchiDalServer, blocchiImportati, segnaBlocchiImportati } from './utils/blocchiLocali';  // [palacan-m6e]
 import { conChi } from './utils/elencoStanze';  // [palacan-m6a5d2b1] con chi e' una chat diretta
@@ -2154,7 +2160,11 @@ async function leggiSenzaAccesso(endpoint, token, options = {}) {
   try {
     const risposta = await fetch(`${API_URL}${endpoint}`, {
       ...options,
-      headers: { ...DEFAULT_JSON_HEADERS, ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: {
+        ...DEFAULT_JSON_HEADERS,
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(await intestazioniOspite(endpoint)),  // [palacan-ospiti2] solo verso i dipendenti di una chat in cui siamo ospiti
+      },
     });
     if (risposta.ok) return await risposta.json();
     if (risposta.status !== 401 && risposta.status !== 429) {
@@ -3022,3 +3032,56 @@ export const putElencoDispositivi = async ({ impronta, versione, dispositivi, fi
   method: 'PUT',
   body: JSON.stringify({ impronta, versione, dispositivi, firma_ed, firma_pq }),
 });
+
+// [palacan-ospiti2] Ospiti delle aziende (backend: routes/ospiti.py; app: utils/ospitiApp.js)
+export const getRegoleOspiti = async (token) => fetchWithAuth('/ospiti/regole', token, { method: 'GET' });
+export const creaInvitoOspiteApi = async ({ verificatore, durataMinuti }, token) => fetchWithAuth('/ospiti/inviti', token, {
+  method: 'POST',
+  body: JSON.stringify({ verificatore, durata_minuti: durataMinuti }),
+});
+export const getInvitiOspiti = async (token) => fetchWithAuth('/ospiti/inviti', token, { method: 'GET' });
+export const prolungaOspite = async (roomId, minuti, token) => fetchWithAuth(`/ospiti/inviti/${encodeURIComponent(roomId)}/prolunga`, token, {
+  method: 'POST',
+  body: JSON.stringify({ minuti }),
+});
+export const aggiungiCollegaOspiteApi = async (roomId, username, token) => fetchWithAuth(`/ospiti/inviti/${encodeURIComponent(roomId)}/colleghi`, token, {
+  method: 'POST',
+  body: JSON.stringify({ username }),
+});
+export const sospendiInvitoOspite = async (roomId, token) => fetchWithAuth(`/ospiti/inviti/${encodeURIComponent(roomId)}/sospendi`, token, { method: 'POST' });
+export const riattivaInvitoOspite = async (roomId, token) => fetchWithAuth(`/ospiti/inviti/${encodeURIComponent(roomId)}/riattiva`, token, { method: 'POST' });
+export const terminaOspite = async (roomId, token) => fetchWithAuth(`/ospiti/inviti/${encodeURIComponent(roomId)}`, token, { method: 'DELETE' });
+
+async function senzaAccessoOspite(percorso, opzioni = {}) {
+  const risposta = await fetch(`${API_URL}${percorso}`, {
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+    ...opzioni,
+    credentials: 'omit',
+  });
+  let dati = null;
+  try {
+    dati = await risposta.json();
+  } catch (_) {
+    dati = null;
+  }
+  if (!risposta.ok) {
+    const errore = new Error((dati && typeof dati.detail === 'string' && dati.detail) || `Errore ${risposta.status}`);
+    errore.status = risposta.status;
+    throw errore;
+  }
+  return dati;
+}
+
+// Pagina del link (senza accesso): quale azienda invita e per quanto tempo.
+export const getLinkOspite = async (linkToken) => senzaAccessoOspite(`/ospiti/link/${encodeURIComponent(linkToken)}`, { method: 'GET' });
+
+// Uso del link SENZA accesso utente: gettone del link e impronta del segreto nuovo. Il server non sa chi entra.
+export const usaLinkOspite = async (linkToken, gettone, verificatore) => {
+  return senzaAccessoOspite(`/ospiti/link/${encodeURIComponent(linkToken)}/usa`, {
+    method: 'POST',
+    credentials: 'omit',
+    headers: { 'Content-Type': 'application/json', 'X-Palacan-Room-Token': gettone },
+    body: JSON.stringify({ verificatore }),
+  });
+};

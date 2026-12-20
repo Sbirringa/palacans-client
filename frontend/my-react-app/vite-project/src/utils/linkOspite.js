@@ -1,0 +1,96 @@
+// src/utils/linkOspite.js  [palacan-ospiti2]
+//
+// Link d'invito di un'azienda per un ospite: /o/<token>#s=<segreto>&e=<chi invita>.
+// Il token lo conosce il server (solo la sua impronta); il SEGRETO e chi invita stanno dopo il # e non arrivano mai al
+// server. Dal segreto l'app ricava il gettone con cui l'ospite entra; appena entrato lo cambia (il link non vale piu').
+// Qui solo funzioni pure (niente rete): link, lettura del frammento, invito in sospeso, forma della chat nell'elenco.
+
+const CHIAVE_PENDENTE = 'palacan_ospite_pendente';
+const FORMA_TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
+const FORMA_NOME = /^[^\s#&]{1,100}$/;
+
+export function tokenValido(token) {
+  return FORMA_TOKEN.test(String(token || ''));
+}
+
+export function linkOspite(origine, token, segreto, invitante) {
+  return `${String(origine || '').replace(/\/+$/, '')}/o/${token}#s=${encodeURIComponent(segreto)}&e=${encodeURIComponent(invitante)}`;
+}
+
+// { segreto, invitante } dal frammento (#s=...&e=...), oppure null.
+export function leggiFrammentoOspite(frammento) {
+  const testo = String(frammento || '').replace(/^#/, '');
+  const valori = {};
+  for (const parte of testo.split('&')) {
+    const i = parte.indexOf('=');
+    if (i <= 0) continue;
+    try {
+      valori[parte.slice(0, i)] = decodeURIComponent(parte.slice(i + 1));
+    } catch (_) {
+      return null;
+    }
+  }
+  const segreto = String(valori.s || '');
+  const invitante = String(valori.e || '').trim();
+  if (segreto.length < 32 || segreto.length > 200 || !FORMA_NOME.test(invitante)) return null;
+  return { segreto, invitante };
+}
+
+// L'invito resta in sospeso mentre l'ospite crea l'account o accede (anche dopo un ricaricamento della pagina).
+export function salvaOspitePendente(voce) {
+  try {
+    if (voce && tokenValido(voce.token) && voce.segreto && voce.invitante) {
+      window.localStorage.setItem(CHIAVE_PENDENTE, JSON.stringify({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }));
+    }
+  } catch (_) {
+    /* senza localStorage l'invito si usa solo restando sulla pagina */
+  }
+}
+
+export function leggiOspitePendente() {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(CHIAVE_PENDENTE) || 'null');
+    return v && tokenValido(v.token) && v.segreto && v.invitante ? v : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function dimenticaOspitePendente() {
+  try {
+    window.localStorage.removeItem(CHIAVE_PENDENTE);
+  } catch (_) {
+    /* niente */
+  }
+}
+
+// La chat ospite come arriva dall'elenco del server (dipendenti): room_kind 'ospite', aziendale.
+//   - finita ("chiusa"): resta aziendale, in sola lettura (canale identificato, la cronologia la legge chi c'era);
+//   - con il segreto sul dispositivo: per l'app e' un piccolo gruppo privato (canale anonimo con il gettone);
+//   - senza segreto (link non ancora usato, o collega che non ha ancora accettato): non si mostra.
+export function formaOspite(room, segretoDi = () => null) {
+  if (!room || typeof room !== 'object' || (room.room_kind ?? room.roomKind) !== 'ospite') return room;
+  const id = room.id ?? room.room_id ?? room.roomId ?? null;
+  if (room.chiusa) return { ...room, ospite: true, chiusa: true };
+  if (id && segretoDi(id)) {
+    return {
+      ...room,
+      ospite: true,
+      room_kind: 'consumer',
+      roomKind: 'consumer',
+      is_corporate: false,
+      isCorporate: false,
+      workspace_id: null,
+      workspaceId: null,
+    };
+  }
+  return { ...room, ospite: true, nascosta: true };
+}
+
+// Minuti -> { quanti, unita: 'minuti' | 'ore' | 'giorni' } (la forma piu' semplice esatta).
+export function scomponiDurata(minuti) {
+  const n = Math.max(0, Math.round(Number(minuti) || 0));
+  if (n && n % 1440 === 0) return { quanti: n / 1440, unita: 'giorni' };
+  if (n && n % 60 === 0) return { quanti: n / 60, unita: 'ore' };
+  return { quanti: n, unita: 'minuti' };
+}

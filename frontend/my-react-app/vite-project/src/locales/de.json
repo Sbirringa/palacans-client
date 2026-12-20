@@ -430,6 +430,14 @@
       "error_creating_department": "Abteilung konnte nicht erstellt werden",
       "seats_used": "Belegte Plätze: {{usati}} von {{massimo}}",
       "seats_full": "alle Plätze belegt: bitte Palacans um weitere",
+      "license_expires": "Lizenz gültig bis {{data}}, 23:59 Uhr ({{fuso}})",
+      "license_expiring_soon": "noch {{giorni}} Tage: bitte Palacans um Verlängerung",
+      "license_last_day": "letzter Tag: bitte Palacans noch heute um Verlängerung",
+      "license_expired_title": "Die Lizenz deines Unternehmens ist abgelaufen",
+      "license_expired_body": "Sie ist am {{data}} um 23:59 Uhr ({{fuso}}) abgelaufen. Bitte deinen Administrator, sie zu verlängern: Es wurde nichts gelöscht, alles wird wieder wie vorher.",
+      "license_revoked_title": "Die Lizenz deines Unternehmens wurde widerrufen",
+      "license_revoked_body": "Wende dich an deinen Administrator: Es wurde nichts gelöscht.",
+      "license_sign_out": "Abmelden",
       "search_user_placeholder": "Benutzer suchen...",
       "default_username": "Benutzer",
       "status_active": "Aktiv",
@@ -742,9 +750,11 @@
         "dashboard": "Dashboard",
         "rooms": "Abteilungen",
         "users": "Personen",
+        "guests": "Gäste",
         "roles": "Rollen",
         "sessions": "Sitzungen",
-        "audit": "Audit"
+        "audit": "Audit",
+        "guide": "Anleitung"
       }
     },
     "dashboard_stats": {

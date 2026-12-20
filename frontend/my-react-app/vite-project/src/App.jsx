@@ -323,6 +323,8 @@ import UnifiedAuthCard from './components/UnifiedAuthCard.jsx';
 import WorkspaceActivationWizard from './components/WorkspaceActivationWizard.jsx';
 import BackupPinPrompt from './components/BackupPinPrompt.jsx';
 import InviteLandingPage from './components/InviteLandingPage.jsx';
+import OspiteLandingPage from './components/OspiteLandingPage.jsx';  // [palacan-ospiti2] link di un'azienda per un ospite
+import { riscattaOspitePendente, leggiOspitePendente } from './utils/ospitiApp';  // [palacan-ospiti2]
 import i18n from './i18n';  // [palacan-accesso-automatico] messaggi del flusso di accesso tradotti
 import InviteRedeemPrompt from './components/InviteRedeemPrompt.jsx';
 /* ── v1.11-AC: schermata bloccante di cambio password obbligatorio, vedi
@@ -330,6 +332,8 @@ import InviteRedeemPrompt from './components/InviteRedeemPrompt.jsx';
    PasswordRequirementsChecklist.jsx come file fratello (nessun import
    diretto necessario qui). ───────────────────────────────────────────── */
 import ForcedPasswordChangeScreen from './components/ForcedPasswordChangeScreen.jsx';
+import LicenzaScadutaScreen from './components/LicenzaScadutaScreen.jsx';  // [palacan-scadenza1]
+import { EVENTO_LICENZA_BLOCCATA } from './utils/statoLicenza';  // [palacan-scadenza1]
 /* ── v1.12-B: pagine pubbliche di contenuto statico, vedi punto AG nel
    changelog in cima al file. Cartella fratella di admin/ e components/,
    nessuna chiamata API, nessuno stato complesso: solo testo dentro il
@@ -562,6 +566,7 @@ function AppContent() {
      ForcedPasswordChangeScreen, finché l'utente non sceglie una password
      propria che soddisfi PasswordRequirementsChecklist. ────────────────── */
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
+  const [licenzaBloccata, setLicenzaBloccata] = useState(null);  // [palacan-scadenza1] { code, scadenza, fuso }
 
   /* ── UI state (landing / auth modals) ───────────────────────────────── */
   const [showPersonalLogin, setShowPersonalLogin] = useState(false);
@@ -4382,6 +4387,17 @@ const checkKeysHealth = useCallback(
     return () => { fermo = true; };
   }, [authToken, isRestoringSession]);
 
+  /* [palacan-scadenza1] Licenza dell'azienda scaduta o revocata: il server risponde 403 a ogni richiesta; apiService
+     manda l'evento e qui si mostra la schermata ferma (solo "Esci"). Fuori dal layer crypto; niente si cancella. */
+  useEffect(() => {
+    const suBlocco = (e) => setLicenzaBloccata(e?.detail || { code: 'licenza_scaduta' });
+    window.addEventListener(EVENTO_LICENZA_BLOCCATA, suBlocco);
+    return () => window.removeEventListener(EVENTO_LICENZA_BLOCCATA, suBlocco);
+  }, []);
+  useEffect(() => {
+    if (!authToken) setLicenzaBloccata(null);
+  }, [authToken]);
+
   /* ── v1.12-A: Persistenza stanza corrente — fuori dal layer crypto (vedi
      punto AF nel changelog in cima al file). Osserva `currentRoom` (lo
      state React pubblico, non il ref protetto currentRoomRef) e scrive/
@@ -5031,6 +5047,28 @@ const checkKeysHealth = useCallback(
     [redeemPendingInvite, navigate]
   );
 
+  /* [palacan-ospiti2] Link di un'azienda per un ospite (/o/...): l'ospite entra nella conversazione con il gettone, senza
+     il suo accesso (il server non sa chi e'). Dalla pagina del link ("Entra nella conversazione") oppure, se e' arrivato
+     dal link e ha appena creato l'account o fatto l'accesso altrove, da solo. Solo account personali. Fuori dal layer crypto. */
+  const entraComeOspite = useCallback(async () => {
+    const id = await riscattaOspitePendente({ token: authTokenRef.current, io: currentUsernameRef.current });
+    if (id) navigate('/dashboard');
+    return id;
+  }, [navigate]);
+  useEffect(() => {
+    if (!authToken || !currentUsername || !leggiOspitePendente()) return;
+    if (window.location.pathname.startsWith('/o/')) return;  // la pagina del link chiede conferma
+    let annullato = false;
+    (async () => {
+      if (await getSecureItem('workspace_id').catch(() => null)) return;  // account aziendale: gli ospiti usano un account personale
+      const id = await riscattaOspitePendente({ token: authToken, io: currentUsername });
+      if (id && !annullato) navigate('/dashboard');
+    })().catch(() => {});
+    return () => {
+      annullato = true;
+    };
+  }, [authToken, currentUsername, navigate]);
+
   const handleCreateRoom = async (name, password, asDepartment = false) => {
     // [palacan-metadati-a3.2a] gruppo privato: il nome non va al server (resta sul dispositivo e viaggia nelle chiavi)
     // [palacan-m6a5d2a] gruppo privato: nasce senza iscrizioni sul server (solo il verificatore del segreto)
@@ -5508,6 +5546,7 @@ const handleSendMessage = async (text, replyTo = null) => {
     ]);
 
     try {
+      if (currentRoomRef.current?.chiusa) throw new Error('Conversazione terminata: sola lettura');  // [palacan-ospiti2b] con un ospite, finita
       const privata = stanzaPrivata(currentRoomRef.current);  // [palacan-metadati-3.4c]
       // [palacan-grp4] gruppo privato senza membri noti (stato del gruppo non leggibile): la chiave non partirebbe verso nessuno e
       // il messaggio, cifrato e salvato sul server, non lo leggerebbe nessuno, senza alcun avviso. Prima di cifrare si
@@ -6089,6 +6128,24 @@ const handleSendMessage = async (text, replyTo = null) => {
           <Route path="/tecnologia" element={<TechnologyPage />} />
           <Route path="/faq" element={<FaqPage />} />
           <Route
+            path="/o/:token"
+            element={  /* [palacan-ospiti2] link di un'azienda per un ospite */
+              <OspiteLandingPage
+                isAuthenticated={false}
+                onShowPersonalLogin={() => {
+                  setShowPersonalLogin(true);
+                  setView('login');
+                  setAuthError('');
+                }}
+                onShowPersonalRegister={() => {
+                  setShowPersonalLogin(true);
+                  setView('register');
+                  setAuthError('');
+                }}
+              />
+            }
+          />
+          <Route
             path="/i/:token"            element={
               <InviteLandingPage
                 isAuthenticated={false}
@@ -6222,6 +6279,10 @@ const handleSendMessage = async (text, replyTo = null) => {
      chiama apiService.changePassword internamente e segnala il successo
      con onSuccess. onLogout riusa performLogout(false) esattamente come
      il pulsante di logout normale in Dashboard. ─────────────────────────── */
+  if (authToken && licenzaBloccata) {  // [palacan-scadenza1] prima di tutto il resto: l'azienda e' ferma
+    return <LicenzaScadutaScreen blocco={licenzaBloccata} onLogout={() => performLogout(false)} />;
+  }
+
   if (authToken && forcePasswordChange) {
     return (
       <ForcedPasswordChangeScreen
@@ -6315,6 +6376,12 @@ const handleSendMessage = async (text, replyTo = null) => {
         <Route path="/documenti" element={<DocumentsPage />} />
         <Route path="/tecnologia" element={<TechnologyPage />} />
         <Route path="/faq" element={<FaqPage />} />
+        <Route
+          path="/o/:token"
+          element={  /* [palacan-ospiti2] gia' dentro: "Entra nella conversazione" (solo account personali) */
+            <OspiteLandingPage isAuthenticated={true} aziendale={Boolean(currentWorkspaceId)} onEntra={entraComeOspite} />
+          }
+        />
         {/* v1.10 (NEW): stesso link pubblico /i/:token, ma qui l'utente è           GIÀ autenticato (es. lo ha cliccato standosene su un altro tab
            già loggato). isAuthenticated=true fa scattare subito il redeem
            con onRedeemNow, senza passare da nessun login/registrazione. */}

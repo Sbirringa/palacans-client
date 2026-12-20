@@ -430,6 +430,14 @@
       "error_creating_department": "Impossibile creare il reparto",
       "seats_used": "Posti usati: {{usati}} su {{massimo}}",
       "seats_full": "posti esauriti: chiedi a Palacans di aggiungerne",
+      "license_expires": "Licenza valida fino al {{data}} alle 23:59 ({{fuso}})",
+      "license_expiring_soon": "mancano {{giorni}} giorni: chiedi a Palacans di rinnovarla",
+      "license_last_day": "ultimo giorno: chiedi oggi a Palacans di rinnovarla",
+      "license_expired_title": "La licenza della tua azienda è scaduta",
+      "license_expired_body": "È scaduta il {{data}} alle 23:59 ({{fuso}}). Chiedi all'amministratore di rinnovarla: non è stato cancellato niente, tornerà tutto com'era.",
+      "license_revoked_title": "La licenza della tua azienda è stata revocata",
+      "license_revoked_body": "Chiedi all'amministratore: non è stato cancellato niente.",
+      "license_sign_out": "Esci",
       "search_user_placeholder": "Cerca utente...",
       "default_username": "Utente",
       "status_active": "Attivo",
@@ -742,9 +750,11 @@
         "dashboard": "Dashboard",
         "rooms": "Reparti",
         "users": "Persone",
+        "guests": "Ospiti",
         "roles": "Ruoli",
         "sessions": "Sessioni",
-        "audit": "Audit"
+        "audit": "Audit",
+        "guide": "Guida"
       }
     },
     "dashboard_stats": {

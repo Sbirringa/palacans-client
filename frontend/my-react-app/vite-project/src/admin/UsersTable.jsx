@@ -30,6 +30,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { getWorkspaceColleagues } from '../apiService';
 import { blockUser, unblockUser, resetUserPassword } from './adminApiService';
+import RuoloPersona from './RuoloPersona';  // [palacan-guida1] il ruolo globale della persona
 
 function roleLabel(role) {
   const map = {
@@ -276,6 +277,8 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
                 </div>
               </div>
             )}
+
+            <RuoloPersona authToken={authToken} utente={selectedUser} notify={notify} />  {/* [palacan-guida1] */}
 
             <div className="flex flex-col gap-2">
               <button

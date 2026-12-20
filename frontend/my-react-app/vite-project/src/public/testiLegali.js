@@ -11,7 +11,7 @@
 import { useTranslation } from 'react-i18next';
 
 export const TITOLARE = { nome: 'Palacans', email: 'info@palacans.com' };  // [palacan-dic28] casella del progetto, mai un'email personale
-export const DATA_TESTI_LEGALI = '2026-12-19';  // [palacan-testi1] nome utente cifrato, messaggi fino all'eliminazione [palacan-pushprivacy] notifiche push descritte come sono; prima: 2026-12-08 [palacan-testi-autoelim]  // [palacan-testiaz1] era 2026-12-15
+export const DATA_TESTI_LEGALI = '2026-12-20';  // [palacan-testi1] nome utente cifrato, messaggi fino all'eliminazione [palacan-pushprivacy] notifiche push descritte come sono; prima: 2026-12-08 [palacan-testi-autoelim]  // [palacan-testiaz1] era 2026-12-15  // [palacan-guida1] ospiti; era 2026-12-19
 export const ETA_MINIMA = 16;
 
 const en = {
@@ -588,6 +588,35 @@ const de = {
     ],
   },
 };
+
+// [palacan-guida1] Ospiti delle aziende: una sezione dell'informativa subito dopo "company", in ogni lingua.
+const OSPITI_PRIVACY = {
+  en: { key: 'guests', title: "Guests of a company", paragraphs: [
+    "A company can invite a person from outside to a conversation for a limited time. The guest joins with their personal Palacans account, using a one-time code contained in the link: the server does not know which account the guest is. It knows only that the company has a conversation with a guest and how long it lasts.",
+    "The people from the company in that conversation read what the guest writes and, when it ends, keep it read-only. For these messages the company is the controller. What the guest has already received stays on their device.",
+  ] },
+  it: { key: 'guests', title: "Ospiti di un'azienda", paragraphs: [
+    "Un'azienda può invitare una persona esterna a una conversazione per un tempo limitato. L'ospite entra con il suo account Palacans personale, usando un codice usa e getta contenuto nel link: il server non sa quale account sia l'ospite. Sa solo che l'azienda ha una conversazione con un ospite e quanto dura.",
+    "Le persone dell'azienda in quella conversazione leggono quello che l'ospite scrive e, quando finisce, la conservano in sola lettura. Per questi messaggi il titolare è l'azienda. Quello che l'ospite ha già ricevuto resta sul suo dispositivo.",
+  ] },
+  fr: { key: 'guests', title: "Invités d'une entreprise", paragraphs: [
+    "Une entreprise peut inviter une personne extérieure à une conversation pour une durée limitée. L'invité entre avec son compte Palacans personnel, grâce à un code à usage unique contenu dans le lien : le serveur ne sait pas de quel compte il s'agit. Il sait seulement que l'entreprise a une conversation avec un invité et combien de temps elle dure.",
+    "Les personnes de l'entreprise présentes dans cette conversation lisent ce que l'invité écrit et, à la fin, la conservent en lecture seule. Pour ces messages, le responsable du traitement est l'entreprise. Ce que l'invité a déjà reçu reste sur son appareil.",
+  ] },
+  es: { key: 'guests', title: "Invitados de una empresa", paragraphs: [
+    "Una empresa puede invitar a una persona externa a una conversación durante un tiempo limitado. El invitado entra con su cuenta personal de Palacans, usando un código de un solo uso incluido en el enlace: el servidor no sabe qué cuenta es la del invitado. Solo sabe que la empresa tiene una conversación con un invitado y cuánto dura.",
+    "Las personas de la empresa que están en esa conversación leen lo que escribe el invitado y, cuando termina, la conservan en solo lectura. Para estos mensajes, el responsable del tratamiento es la empresa. Lo que el invitado ya ha recibido permanece en su dispositivo.",
+  ] },
+  de: { key: 'guests', title: "Gäste eines Unternehmens", paragraphs: [
+    "Ein Unternehmen kann eine externe Person für begrenzte Zeit zu einem Gespräch einladen. Der Gast tritt mit seinem persönlichen Palacans-Konto bei, über einen Einmalcode im Link: Der Server weiß nicht, welches Konto der Gast ist. Er weiß nur, dass das Unternehmen ein Gespräch mit einem Gast führt und wie lange es dauert.",
+    "Die Personen aus dem Unternehmen in diesem Gespräch lesen, was der Gast schreibt, und behalten es nach dem Ende schreibgeschützt. Für diese Nachrichten ist das Unternehmen der Verantwortliche. Was der Gast bereits erhalten hat, bleibt auf seinem Gerät.",
+  ] },
+};
+for (const [lingua, sezione] of Object.entries(OSPITI_PRIVACY)) {
+  const sezioni = ({ en, it, fr, es, de })[lingua].privacy.sections;
+  const dopo = sezioni.findIndex((s) => s.key === 'company');
+  if (dopo >= 0 && !sezioni.some((s) => s.key === 'guests')) sezioni.splice(dopo + 1, 0, sezione);
+}
 
 export const TESTI_LEGALI = { en, it, fr, es, de };
 

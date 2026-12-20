@@ -430,6 +430,14 @@
       "error_creating_department": "Could not create the department",
       "seats_used": "Seats used: {{usati}} of {{massimo}}",
       "seats_full": "all seats in use: ask Palacans to add more",
+      "license_expires": "License valid until {{data}} at 23:59 ({{fuso}})",
+      "license_expiring_soon": "{{giorni}} days left: ask Palacans to renew it",
+      "license_last_day": "last day: ask Palacans to renew it today",
+      "license_expired_title": "Your company's license has expired",
+      "license_expired_body": "It expired on {{data}} at 23:59 ({{fuso}}). Ask your administrator to renew it: nothing has been deleted, everything will be back as before.",
+      "license_revoked_title": "Your company's license has been revoked",
+      "license_revoked_body": "Ask your administrator: nothing has been deleted.",
+      "license_sign_out": "Sign out",
       "search_user_placeholder": "Search user...",
       "default_username": "User",
       "status_active": "Active",
@@ -742,9 +750,11 @@
         "dashboard": "Dashboard",
         "rooms": "Departments",
         "users": "People",
+        "guests": "Guests",
         "roles": "Roles",
         "sessions": "Sessions",
-        "audit": "Audit"
+        "audit": "Audit",
+        "guide": "Guide"
       }
     },
     "dashboard_stats": {
