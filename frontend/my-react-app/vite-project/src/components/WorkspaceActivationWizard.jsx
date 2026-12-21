@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { SCHEMA_NOME_UTENTE_HTML } from '../utils/nomeUtente';  // [palacan-dic7]
 import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
+import PasswordRequirementsChecklist, { isPasswordValid } from './PasswordRequirementsChecklist';  // [palacan-password2]
 import {
   X,
   Building2,
@@ -74,6 +75,17 @@ export default function WorkspaceActivationWizard({
   isOlmReady,
 }) {
   const { t } = useTranslation();
+  // [palacan-password2] attivazione: la password dell'amministratore va confermata e rispetta le regole (prima un solo
+  // campo, nessuna regola mostrata). Il pulsante e Invio seguono le stesse regole.
+  const [confermaPassword, setConfermaPassword] = React.useState('');
+  const passwordPronta = !isActivationMode || (isPasswordValid(enterprisePassword) && enterprisePassword === confermaPassword);
+  const invia = (e) => {
+    if (!passwordPronta) {
+      if (e?.preventDefault) e.preventDefault();
+      return;
+    }
+    onSubmit(e);
+  };
   const title = isActivationMode ? t('workspace.title_activate') : t('workspace.title_login');
 
   const subtitle = isActivationMode
@@ -128,7 +140,7 @@ export default function WorkspaceActivationWizard({
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="px-6 py-6">
+        <form onSubmit={invia /* [palacan-password2] */} className="px-6 py-6">
           <div className="space-y-4">
             <div>
               <label
@@ -215,6 +227,33 @@ export default function WorkspaceActivationWizard({
               />
             </div>
 
+            {/* [palacan-password2] conferma e requisiti, solo quando si attiva l'azienda */}
+            {isActivationMode && (
+              <div>
+                <label
+                  htmlFor="workspace-password-confirm"
+                  className={`mb-2 flex items-center gap-2 text-sm font-medium ${T.text}`}
+                >
+                  <KeyRound className={`h-4 w-4 ${T.textFaint}`} />
+                  {t('account.confirm_password_label')}
+                </label>
+                <CampoSegreto
+                  id="workspace-password-confirm"
+                  valore={confermaPassword}
+                  onCambia={setConfermaPassword}
+                  placeholder={t('account.confirm_password_placeholder')}
+                  autoComplete="new-password"
+                  disabled={loading}
+                  className={`w-full rounded-xl border ${T.border} ${T.elevated} px-4 py-3 text-sm ${T.text} outline-none transition-colors duration-150 placeholder:${T.textFaint} focus:border-[#155E75]/60 disabled:cursor-not-allowed disabled:opacity-60`}
+                  coloreOcchio="#6B7280"
+                  coloreAvviso="#B45309"
+                />
+                <div className="mt-3">
+                  <PasswordRequirementsChecklist password={enterprisePassword} confirmPassword={confermaPassword} />
+                </div>
+              </div>
+            )}
+
             <FeedbackLine message={enterpriseError} />
 
             {!isOlmReady && (
@@ -228,7 +267,7 @@ export default function WorkspaceActivationWizard({
           <div className="mt-6 flex flex-col gap-2.5">
             <button
               type="submit"
-              disabled={loading || !isOlmReady}
+              disabled={loading || !isOlmReady || !passwordPronta /* [palacan-password2] */}
               className={`inline-flex w-full items-center justify-center gap-2 rounded-xl ${T.accentBg} ${T.accentBgHover} px-4 py-3 text-sm font-semibold ${T.onAccentText} transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}

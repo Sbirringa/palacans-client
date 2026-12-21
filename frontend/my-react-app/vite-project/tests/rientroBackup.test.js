@@ -69,7 +69,7 @@ describe('App', () => {
     expect(corpo).toContain("askBackupPassphrase('unlock', errore)");
   });
 
-  it('nella finestra "riattiva" c\'e\' il pulsante Salta (entrambi i punti in cui compare)', () => {
-    expect(app.split("onSkip={backupPrompt.mode === 'recover' || backupPrompt.mode === 'unlock' ? skipBackupPrompt : undefined}").length - 1).toBe(2);
+  it('il pulsante per saltare arriva in ogni modo, anche in creazione (entrambi i punti in cui compare)', () => {  // [palacan-rimanda1]
+    expect(app.split("onSkip={skipBackupPrompt /* [palacan-rimanda1]").length - 1).toBe(2);
   });
 });

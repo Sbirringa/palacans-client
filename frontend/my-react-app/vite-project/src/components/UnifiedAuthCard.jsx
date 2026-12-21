@@ -7,6 +7,7 @@ import PasswordRequirementsChecklist, { isPasswordValid } from './PasswordRequir
 import { nomeUtenteValido } from '../utils/nomeUtente';  // [palacan-dic7]
 import { BRAND, SPETTRO, FONT, FONT_MONO, FONT_IMPORT, Wordmark } from './palacanBrand';
 import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
+import { testoPassword } from './testiPassword';  // [palacan-password2b] messaggi del recupero, 5 lingue
 
 // ============================================================
 // PANNELLO DI ACCESSO / REGISTRAZIONE / RECUPERO — identita' PALACANS.
@@ -150,13 +151,15 @@ export default function UnifiedAuthCard({
     }
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const tp = (chiave) => testoPassword(chiave, i18n?.language);  // [palacan-password2b]
   const isLoginView = view === 'login';
   const isRecoverView = view === 'recover';
 
   const [recoverUsername, setRecoverUsername] = React.useState('');
   const [recoverCode, setRecoverCode] = React.useState('');
   const [recoverNewPassword, setRecoverNewPassword] = React.useState('');
+  const [recoverNewPasswordConfirm, setRecoverNewPasswordConfirm] = React.useState('');  // [palacan-password2]
   const [recoverLoading, setRecoverLoading] = React.useState(false);
   const [recoverError, setRecoverError] = React.useState('');
   const [recoverSuccess, setRecoverSuccess] = React.useState(false);
@@ -168,8 +171,15 @@ export default function UnifiedAuthCard({
       setRecoverError(t('account.error_fill_all_fields'));
       return;
     }
-    if (recoverNewPassword.length < 8) {
-      setRecoverError(t('account.error_password_min_length'));
+    // [palacan-password2] stesse regole della registrazione e del server (prima: solo 8 caratteri) e conferma uguale:
+    // cosa manca lo dice la lista dei requisiti sotto il campo
+    // [palacan-password2b] con un messaggio chiaro: il pulsante resta attivo (disattivato, senza dire perche', sembrava rotto)
+    if (!isPasswordValid(recoverNewPassword)) {
+      setRecoverError(tp('nonValida'));
+      return;
+    }
+    if (recoverNewPassword !== recoverNewPasswordConfirm) {
+      setRecoverError(tp('nonUguali'));
       return;
     }
     setRecoverLoading(true);
@@ -192,6 +202,7 @@ export default function UnifiedAuthCard({
     setRecoverUsername('');
     setRecoverCode('');
     setRecoverNewPassword('');
+    setRecoverNewPasswordConfirm('');  // [palacan-password2]
     setRecoverError('');
     setRecoverSuccess(false);
     onViewChange('login');
@@ -207,6 +218,9 @@ export default function UnifiedAuthCard({
     if (e?.preventDefault) e.preventDefault();
     if (isLoginView) { onLogin(e); return; }
     if (!nomeUtenteValido(loginUser)) return;  // [palacan-dic7] nome non ammesso: niente registrazione (anche con Invio)
+    // [palacan-registrazione1] con Invio le stesse regole del pulsante: password valida e uguale alla conferma (prima Invio
+    // registrava anche con la password scritta una sola volta)
+    if (!isPasswordValid(loginPass) || loginPass !== registerPasswordConfirm) return;
     onRegister(e);
   };
 
@@ -322,17 +336,34 @@ export default function UnifiedAuthCard({
                     id="recover-new-password"
                     valore={recoverNewPassword}
                     onCambia={setRecoverNewPassword}
-                    placeholder={t('account.password_min_chars_placeholder')}
+                    placeholder={t('account.password_placeholder_register') /* [palacan-password2] niente piu' "almeno 8" */}
                     autoComplete="new-password"
                     disabled={recoverLoading}
                     className={CLASSE_CAMPO}
                   />
                 </div>
 
+                {/* [palacan-password2] conferma della password nuova e requisiti dal vivo, come nella registrazione */}
+                <div>
+                  <Etichetta htmlFor="recover-new-password-confirm" icona={KeyRound}>{t('account.confirm_password_label')}</Etichetta>
+                  <CampoSegreto
+                    id="recover-new-password-confirm"
+                    valore={recoverNewPasswordConfirm}
+                    onCambia={setRecoverNewPasswordConfirm}
+                    placeholder={t('account.confirm_password_placeholder')}
+                    autoComplete="new-password"
+                    disabled={recoverLoading}
+                    className={CLASSE_CAMPO}
+                  />
+                  <div className="pa-requisiti mt-3">
+                    <PasswordRequirementsChecklist password={recoverNewPassword} confirmPassword={recoverNewPasswordConfirm} />
+                  </div>
+                </div>
+
                 <FeedbackLine message={recoverError} />
 
                 <div className="flex flex-col gap-2.5 pt-1">
-                  <PulsantePrimario type="submit" disabled={recoverLoading}>
+                  <PulsantePrimario type="submit" disabled={recoverLoading /* [palacan-password2b] regole controllate all'invio, con messaggio */}>
                     {recoverLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                     <span>{recoverLoading ? t('account.recover_verifying') : t('account.recover_submit')}</span>
                   </PulsantePrimario>

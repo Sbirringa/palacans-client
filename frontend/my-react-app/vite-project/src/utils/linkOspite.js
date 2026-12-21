@@ -96,3 +96,29 @@ export function scomponiDurata(minuti) {
   if (n && n % 60 === 0) return { quanti: n / 60, unita: 'ore' };
   return { quanti: n, unita: 'minuti' };
 }
+
+
+// [palacan-ospiti5] Account aziendale sulla pagina d'invito: "Esci e usa un account personale". L'uscita ricarica la pagina
+// su '/': l'invito e dove tornare restano per questa SCHEDA (sessionStorage), poi App riapre la pagina del link.
+const CHIAVE_RITORNO = 'palacan_ospite_ritorno';
+
+export function segnaRitornoOspite(voce) {
+  try {
+    if (voce && tokenValido(voce.token) && voce.segreto && voce.invitante) {
+      window.sessionStorage.setItem(CHIAVE_RITORNO, JSON.stringify({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }));
+    }
+  } catch (_) {
+    /* senza sessionStorage si riapre il link a mano */
+  }
+}
+
+// Una volta sola: l'invito da riprendere dopo l'uscita, oppure null.
+export function prendiRitornoOspite() {
+  try {
+    const v = JSON.parse(window.sessionStorage.getItem(CHIAVE_RITORNO) || 'null');
+    window.sessionStorage.removeItem(CHIAVE_RITORNO);
+    return v && tokenValido(v.token) && v.segreto && v.invitante ? v : null;
+  } catch (_) {
+    return null;
+  }
+}

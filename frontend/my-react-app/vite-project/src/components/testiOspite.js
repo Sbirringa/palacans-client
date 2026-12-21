@@ -21,6 +21,9 @@ const en = {
   aziendale: 'To join, sign in with a personal Palacans account, not a company one.',
   nonDisponibile: 'This invite is no longer available',
   nonDisponibileSpiega: 'The link may have expired, already been used or been closed. Ask the person who invited you for a new one.',
+  incompleto: 'This link is incomplete',  // [palacan-ospiti5]
+  incompletoSpiega: 'The last part, after the # sign, holds the secret key and is missing. Open the link straight from the message you received instead of copying it from the address bar.',
+  esci: 'Sign out and use a personal account',
   suggerimento: 'Hover over the letters, or tap them',
   rivedi: 'Replay',
   privacy: 'Privacy',
@@ -42,6 +45,9 @@ const it = {
   aziendale: 'Per entrare accedi con un account Palacans personale, non con quello aziendale.',
   nonDisponibile: 'Questo invito non è più disponibile',
   nonDisponibileSpiega: 'Il link potrebbe essere scaduto, già usato o chiuso. Chiedi a chi ti ha invitato di mandartene uno nuovo.',
+  incompleto: 'Il link è incompleto',  // [palacan-ospiti5]
+  incompletoSpiega: 'Manca la parte finale, quella dopo il simbolo #, che contiene la chiave segreta. Apri il link direttamente dal messaggio che ti hanno mandato, senza copiarlo dalla barra degli indirizzi.',
+  esci: 'Esci e usa un account personale',
   suggerimento: 'Passa sopra le lettere, o toccale',
   rivedi: 'Rivedi',
   privacy: 'Privacy',
@@ -63,6 +69,9 @@ const fr = {
   aziendale: "Pour entrer, connectez-vous avec un compte Palacans personnel, pas avec celui de l'entreprise.",
   nonDisponibile: "Cette invitation n'est plus disponible",
   nonDisponibileSpiega: "Le lien a peut-être expiré, déjà été utilisé ou été fermé. Demandez-en un nouveau à la personne qui vous a invité.",
+  incompleto: 'Ce lien est incomplet',  // [palacan-ospiti5]
+  incompletoSpiega: "La dernière partie, après le signe #, contient la clé secrète et elle manque. Ouvrez le lien directement depuis le message reçu, sans le copier depuis la barre d'adresse.",
+  esci: 'Se déconnecter et utiliser un compte personnel',
   suggerimento: 'Survolez les lettres, ou touchez-les',
   rivedi: 'Revoir',
   privacy: 'Confidentialité',
@@ -84,6 +93,9 @@ const es = {
   aziendale: 'Para entrar, inicia sesión con una cuenta personal de Palacans, no con la de la empresa.',
   nonDisponibile: 'Esta invitación ya no está disponible',
   nonDisponibileSpiega: 'Puede que el enlace haya caducado, ya se haya usado o se haya cerrado. Pide uno nuevo a quien te invitó.',
+  incompleto: 'Este enlace está incompleto',  // [palacan-ospiti5]
+  incompletoSpiega: 'Falta la última parte, después del signo #, que contiene la clave secreta. Abre el enlace directamente desde el mensaje que recibiste, sin copiarlo de la barra de direcciones.',
+  esci: 'Cerrar sesión y usar una cuenta personal',
   suggerimento: 'Pasa sobre las letras, o tócalas',
   rivedi: 'Repetir',
   privacy: 'Privacidad',
@@ -105,6 +117,9 @@ const de = {
   aziendale: 'Melde dich zum Beitreten mit einem persönlichen Palacans-Konto an, nicht mit dem des Unternehmens.',
   nonDisponibile: 'Diese Einladung ist nicht mehr verfügbar',
   nonDisponibileSpiega: 'Der Link ist vielleicht abgelaufen, wurde schon benutzt oder geschlossen. Bitte die Person, die dich eingeladen hat, um einen neuen.',
+  incompleto: 'Dieser Link ist unvollständig',  // [palacan-ospiti5]
+  incompletoSpiega: 'Der letzte Teil nach dem #-Zeichen enthält den geheimen Schlüssel und fehlt. Öffne den Link direkt aus der Nachricht, die du bekommen hast, statt ihn aus der Adressleiste zu kopieren.',
+  esci: 'Abmelden und ein persönliches Konto verwenden',
   suggerimento: 'Fahre über die Buchstaben oder tippe sie an',
   rivedi: 'Wiederholen',
   privacy: 'Datenschutz',

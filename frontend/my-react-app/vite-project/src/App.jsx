@@ -325,6 +325,7 @@ import BackupPinPrompt from './components/BackupPinPrompt.jsx';
 import InviteLandingPage from './components/InviteLandingPage.jsx';
 import OspiteLandingPage from './components/OspiteLandingPage.jsx';  // [palacan-ospiti2] link di un'azienda per un ospite
 import { riscattaOspitePendente, leggiOspitePendente } from './utils/ospitiApp';  // [palacan-ospiti2]
+import { prendiRitornoOspite, salvaOspitePendente } from './utils/linkOspite';  // [palacan-ospiti5] ritorno all'invito dopo l'uscita
 import i18n from './i18n';  // [palacan-accesso-automatico] messaggi del flusso di accesso tradotti
 import InviteRedeemPrompt from './components/InviteRedeemPrompt.jsx';
 /* ── v1.11-AC: schermata bloccante di cambio password obbligatorio, vedi
@@ -3950,6 +3951,17 @@ const checkKeysHealth = useCallback(
     });
   }, []);
 
+  /* [palacan-rimanda1] creazione del backup: "Piu' tardi" (o la X) vale per tutta la sessione della scheda. Senza questo,
+     dopo la registrazione l'accesso automatico (riattivaBackup) riaprirebbe subito la stessa finestra. Si richiede alla
+     prossima apertura dell'app (la scheda ricaricata o un nuovo accesso dopo la chiusura). */
+  const backupRimandatoRef = useRef(false);
+  const chiediCreazioneBackup = useCallback(async () => {
+    if (backupRimandatoRef.current) return null;
+    const passphrase = await askBackupPassphrase('create');
+    if (!passphrase) backupRimandatoRef.current = true;
+    return passphrase;
+  }, [askBackupPassphrase]);
+
   const submitBackupPrompt = useCallback((passphrase) => {
     const resolve = backupPromiseResolverRef.current;
     backupPromiseResolverRef.current = null;
@@ -3984,7 +3996,7 @@ const checkKeysHealth = useCallback(
         return; // rete: si riprovera' al prossimo accesso
       }
       if (!esiste) {
-        const nuova = await askBackupPassphrase('create');
+        const nuova = await chiediCreazioneBackup();  // [palacan-rimanda1]
         if (nuova) {
           backupPassphraseRef.current = nuova;
           ricordaChiaveBackup(username, nuova).catch(() => {});
@@ -5069,6 +5081,16 @@ const checkKeysHealth = useCallback(
     };
   }, [authToken, currentUsername, navigate]);
 
+  /* [palacan-ospiti5] "Esci e usa un account personale" (pagina d'invito aperta con un account aziendale): l'uscita ricarica
+     la pagina su '/'. Qui si torna al link, con l'invito di nuovo in sospeso. Fuori dal layer crypto. */
+  useEffect(() => {
+    if (authToken) return;
+    const voce = prendiRitornoOspite();
+    if (!voce) return;
+    salvaOspitePendente(voce);
+    navigate(`/o/${voce.token}`, { replace: true });
+  }, [authToken, navigate]);
+
   const handleCreateRoom = async (name, password, asDepartment = false) => {
     // [palacan-metadati-a3.2a] gruppo privato: il nome non va al server (resta sul dispositivo e viaggia nelle chiavi)
     // [palacan-m6a5d2a] gruppo privato: nasce senza iscrizioni sul server (solo il verificatore del segreto)
@@ -5770,7 +5792,7 @@ const handleSendMessage = async (text, replyTo = null) => {
           // proponiamo di crearne uno, per non ritrovarsi nello stesso
           // problema al prossimo cambio dispositivo/incognito.
           if (!backupExists) {
-            const newPassphrase = await askBackupPassphrase('create');
+            const newPassphrase = await chiediCreazioneBackup();  // [palacan-rimanda1]
             if (newPassphrase) {
               backupPassphraseRef.current = newPassphrase;
               ricordaChiaveBackup(res.user.username, newPassphrase).catch(() => {});  // [palacan-n4] chiave del backup conservata: il backup continua dopo un ricaricamento
@@ -5865,7 +5887,7 @@ const handleSendMessage = async (text, replyTo = null) => {
          istanza di AppContent, il ref sopravvive al cambio di vista). Se
          l'utente salta, può sempre impostarla più avanti (non gestito qui:
          andrebbe aggiunta un'azione dedicata nelle impostazioni). */
-      const passphrase = await askBackupPassphrase('create');
+      const passphrase = await chiediCreazioneBackup();  // [palacan-rimanda1]
       if (passphrase) {
         backupPassphraseRef.current = passphrase;
         ricordaChiaveBackup(loginUser, passphrase).catch(() => {});  // [palacan-n4] chiave del backup conservata: il backup continua dopo un ricaricamento
@@ -5912,7 +5934,7 @@ const handleSendMessage = async (text, replyTo = null) => {
         /* v1.9-O: come per la registrazione consumer, proponiamo subito
            una passphrase di backup dato che qui abbiamo già un token
            valido (attivazione = login immediato). */
-        const passphrase = await askBackupPassphrase('create');
+        const passphrase = await chiediCreazioneBackup();  // [palacan-rimanda1]
         if (passphrase) {
           backupPassphraseRef.current = passphrase;
           ricordaChiaveBackup(res.user.username, passphrase).catch(() => {});  // [palacan-n4] chiave del backup conservata: il backup continua dopo un ricaricamento
@@ -6011,7 +6033,7 @@ const handleSendMessage = async (text, replyTo = null) => {
             acc = await uploadInitialOTKs(acc, res.user.username, res.access_token);
 
             if (!backupExists) {
-              const newPassphrase = await askBackupPassphrase('create');
+              const newPassphrase = await chiediCreazioneBackup();  // [palacan-rimanda1]
               if (newPassphrase) {
                 backupPassphraseRef.current = newPassphrase;
                 ricordaChiaveBackup(res.user.username, newPassphrase).catch(() => {});  // [palacan-n4] chiave del backup conservata: il backup continua dopo un ricaricamento
@@ -6251,7 +6273,7 @@ const handleSendMessage = async (text, replyTo = null) => {
               error={backupPrompt.error}
               loading={false}
               onSubmit={submitBackupPrompt}
-              onSkip={backupPrompt.mode === 'recover' || backupPrompt.mode === 'unlock' ? skipBackupPrompt : undefined}
+              onSkip={skipBackupPrompt /* [palacan-rimanda1] in ogni modo: anche in creazione ("Piu' tardi" e X) */}
             />
           )}
         </AnimatePresence>
@@ -6379,7 +6401,7 @@ const handleSendMessage = async (text, replyTo = null) => {
         <Route
           path="/o/:token"
           element={  /* [palacan-ospiti2] gia' dentro: "Entra nella conversazione" (solo account personali) */
-            <OspiteLandingPage isAuthenticated={true} aziendale={Boolean(currentWorkspaceId)} onEntra={entraComeOspite} />
+            <OspiteLandingPage isAuthenticated={true} aziendale={Boolean(currentWorkspaceId)} onEntra={entraComeOspite} onEsci={() => performLogout(false) /* [palacan-ospiti5] */} />
           }
         />
         {/* v1.10 (NEW): stesso link pubblico /i/:token, ma qui l'utente è           GIÀ autenticato (es. lo ha cliccato standosene su un altro tab
@@ -6403,7 +6425,7 @@ const handleSendMessage = async (text, replyTo = null) => {
             error={backupPrompt.error}
             loading={false}
             onSubmit={submitBackupPrompt}
-            onSkip={backupPrompt.mode === 'recover' || backupPrompt.mode === 'unlock' ? skipBackupPrompt : undefined}
+            onSkip={skipBackupPrompt /* [palacan-rimanda1] in ogni modo: anche in creazione ("Piu' tardi" e X) */}
           />
         )}
       </AnimatePresence>

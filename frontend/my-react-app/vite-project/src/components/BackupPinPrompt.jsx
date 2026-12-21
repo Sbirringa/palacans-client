@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BRAND, SPETTRO, FONT, FONT_IMPORT, PalacanIcon } from './palacanBrand';
 import { statoPassphrase } from '../utils/regolePassphrase';  // [palacan-ricerca_passphrase]
 import CampoSegreto, { NON_E_LA_PASSWORD } from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
+import { testoBackup } from './testiBackup';  // [palacan-rimanda1] "Piu' tardi", Chiudi e l'avviso, in 5 lingue
 
 // ============================================================
 // FINESTRA DELLA PASSPHRASE DEL BACKUP — identita' PALACANS.
@@ -20,12 +21,17 @@ export default function BackupPinPrompt({
   loading = false,
   error = '',
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const tb = (chiave) => testoBackup(chiave, i18n?.language);  // [palacan-rimanda1]
   const [passphrase, setPassphrase] = useState('');
   const [confirmPassphrase, setConfirmPassphrase] = useState('');
   const [localError, setLocalError] = useState('');
   const isCreate = mode === 'create';
   const isUnlock = mode === 'unlock';  // [palacan-n4b] riattivare il backup sullo stesso dispositivo (nessun recupero)
+  // [palacan-rimanda1] X in alto: in creazione e in riattivazione (scelte che non perdono niente). Nel recupero no: la' saltare
+  // vuol dire ripartire senza lo storico, resta solo il pulsante Salta, ben visibile. Lo sfondo non chiude mai (un clic
+  // per sbaglio non deve far perdere la passphrase appena scritta).
+  const puoChiudere = Boolean(onSkip) && (isCreate || isUnlock);
 
   const handleSubmit = (e) => {
     if (e?.preventDefault) e.preventDefault();
@@ -106,6 +112,19 @@ export default function BackupPinPrompt({
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40" style={{ background: 'radial-gradient(70% 100% at 50% 0%, rgba(157,180,255,0.1), transparent)' }} />
 
           <div className="relative">
+            {puoChiudere && (
+              <button
+                type="button"
+                onClick={onSkip}
+                disabled={loading}
+                aria-label={tb('chiudi')}
+                title={tb('chiudi')}
+                className="pb-focus absolute -right-2 -top-2 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/[0.06] disabled:opacity-50"
+                style={{ color: BRAND.nebbia, boxShadow: `inset 0 0 0 1px ${BRAND.lineaForte}` }}
+              >
+                <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>×</span>
+              </button>
+            )}
             <div className="mb-6 flex justify-center">
               <PalacanIcon size={52} />
             </div>
@@ -185,7 +204,7 @@ export default function BackupPinPrompt({
                   <span aria-hidden="true" className="pointer-events-none absolute -inset-[2px] -z-10 rounded-full opacity-0 blur-[10px] transition-opacity duration-500 group-hover:opacity-60" style={{ background: SPETTRO }} />
                   {loading ? t('account.backup_waiting') : isCreate ? t('account.backup_save_button') : isUnlock ? t('account.backup_unlock_button') : t('account.backup_recover_button')}
                 </button>
-                {!isCreate && onSkip && (
+                {onSkip && (  /* [palacan-rimanda1] anche in creazione: "Piu' tardi" */
                   <button
                     type="button"
                     onClick={onSkip}
@@ -193,10 +212,15 @@ export default function BackupPinPrompt({
                     className="pb-focus rounded-full px-5 py-3.5 text-[14.5px] transition-colors hover:bg-white/[0.05] disabled:opacity-50"
                     style={{ color: BRAND.luce, boxShadow: `inset 0 0 0 1px ${BRAND.lineaForte}` }}
                   >
-                    {t(isUnlock ? 'account.backup_unlock_skip_button' : 'account.backup_skip_button')}
+                    {isCreate ? tb('piuTardi') : t(isUnlock ? 'account.backup_unlock_skip_button' : 'account.backup_skip_button')}
                   </button>
                 )}
               </div>
+              {isCreate && onSkip && (
+                <p className="pt-3 text-center text-[12.5px] leading-relaxed" style={{ color: BRAND.nebbia, fontWeight: 300 }}>
+                  {tb('avviso')}
+                </p>
+              )}
             </div>
           </div>
         </div>

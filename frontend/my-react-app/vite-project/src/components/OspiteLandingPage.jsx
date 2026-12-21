@@ -7,6 +7,8 @@
  *   - non autenticato: "Crea un account" / "Ho gia' un account" (dopo l'accesso App usa l'invito in sospeso);
  *   - autenticato con un account personale: "Entra nella conversazione" (onEntra);
  *   - autenticato con un account aziendale: si chiede un account personale.
+ *     [palacan-ospiti5] con il pulsante "Esci e usa un account personale": dopo l'uscita si torna qui;
+ *   - link senza la parte dopo il # (copiato dalla barra degli indirizzi): "link incompleto", non "non disponibile".
  * In fondo un link discreto all'informativa privacy (/privacy).
  */
 
@@ -14,7 +16,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import * as apiService from '../apiService';
-import { leggiFrammentoOspite, leggiOspitePendente, salvaOspitePendente, tokenValido } from '../utils/linkOspite';
+import { leggiFrammentoOspite, leggiOspitePendente, salvaOspitePendente, segnaRitornoOspite, tokenValido } from '../utils/linkOspite';  // [palacan-ospiti5] segnaRitornoOspite
 import { BRAND, FONT, FragmentHero, LanguageSwitcher, SfondoPalacan } from './palacanBrand';
 import { linguaAttiva } from './testiHome';
 import { testiOspite, testoDurata } from './testiOspite';
@@ -48,12 +50,13 @@ export default function OspiteLandingPage({
   onShowPersonalLogin,
   onShowPersonalRegister,
   onEntra,
+  onEsci,  // [palacan-ospiti5] account aziendale: uscita, poi di nuovo qui
 }) {
   const { token } = useParams();
   const { i18n } = useTranslation();
   const t = testiOspite(linguaAttiva(i18n));
 
-  // 'loading' | 'valid' | 'invalid' | 'entering'
+  // 'loading' | 'valid' | 'invalid' | 'incompleto' | 'entering'  [palacan-ospiti5] 'incompleto': manca la parte dopo il #
   const [status, setStatus] = useState('loading');
   const [info, setInfo] = useState(null);
   const [invitante, setInvitante] = useState('');
@@ -82,7 +85,9 @@ export default function OspiteLandingPage({
     }
     const pendente = leggiOspitePendente();
     if (!pendente || pendente.token !== token) {
-      setStatus('invalid');
+      // [palacan-ospiti5] nessun segreto per questo link: e' arrivato senza la parte dopo il # (copiato dalla barra degli
+      // indirizzi, dove l'app lo toglie appena letto). Prima diceva "non piu' disponibile", che e' falso.
+      setStatus('incompleto');
       return undefined;
     }
     setInvitante(pendente.invitante);
@@ -115,6 +120,12 @@ export default function OspiteLandingPage({
     }
   };
 
+  // [palacan-ospiti5] account aziendale: si esce (la pagina si ricarica) e si torna a questo invito con l'account personale
+  const esci = () => {
+    segnaRitornoOspite(leggiOspitePendente());
+    onEsci?.();
+  };
+
   let titolo;
   let sottotitolo = null;
   let azioni = null;
@@ -123,6 +134,9 @@ export default function OspiteLandingPage({
     titolo = t.caricamento;
   } else if (status === 'entering') {
     titolo = t.ingresso;
+  } else if (status === 'incompleto') {  // [palacan-ospiti5]
+    titolo = t.incompleto;
+    sottotitolo = t.incompletoSpiega;
   } else if (status === 'invalid') {
     titolo = t.nonDisponibile;
     sottotitolo = t.nonDisponibileSpiega;
@@ -151,6 +165,8 @@ export default function OspiteLandingPage({
       );
     } else if (!aziendale) {
       azioni = <Pulsante primario onClick={entra}>{t.entra}</Pulsante>;
+    } else if (onEsci) {  // [palacan-ospiti5] account aziendale: un modo per uscire (prima una pagina senza pulsanti)
+      azioni = <Pulsante primario onClick={esci}>{t.esci}</Pulsante>;
     }
   }
 

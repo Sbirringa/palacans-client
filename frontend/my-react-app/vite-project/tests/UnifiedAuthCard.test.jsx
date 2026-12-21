@@ -19,6 +19,7 @@ vi.mock('react-i18next', () => ({
 
 import UnifiedAuthCard from '../src/components/UnifiedAuthCard.jsx';
 import * as apiService from '../src/apiService';
+import { testoPassword } from '../src/components/testiPassword';  // [palacan-password2b]
 
 function propsBase(overrides = {}) {
   return {
@@ -57,12 +58,27 @@ describe('UnifiedAuthCard — recupero password: validazione locale', () => {
 
     fireEvent.change(screen.getByPlaceholderText('account.username_placeholder_login'), { target: { value: 'utente_test' } });
     fireEvent.change(screen.getByPlaceholderText('XXXX-XXXX-XXXX-XXXX'), { target: { value: 'AAAA-BBBB-CCCC-DDDD' } });
-    fireEvent.change(screen.getByPlaceholderText('account.password_min_chars_placeholder'), { target: { value: 'corta12' } }); // 7 caratteri
+    // [palacan-password2b] ora valgono le regole complete (non piu' solo 8 caratteri): messaggio nuovo
+    fireEvent.change(screen.getByPlaceholderText('account.password_placeholder_register'), { target: { value: 'corta12' } }); // 7 caratteri, nessun simbolo
 
     fireEvent.click(screen.getByText('account.recover_submit'));
 
     expect(apiService.resetPasswordWithRecoveryCode).not.toHaveBeenCalled();
-    expect(screen.getByText('account.error_password_min_length')).toBeInTheDocument();
+    expect(screen.getByText(testoPassword('nonValida'))).toBeInTheDocument();
+  });
+
+  it('[palacan-password2b] password valida ma conferma diversa: niente API, messaggio', () => {
+    render(<UnifiedAuthCard {...propsBase()} />);
+
+    fireEvent.change(screen.getByPlaceholderText('account.username_placeholder_login'), { target: { value: 'utente_test' } });
+    fireEvent.change(screen.getByPlaceholderText('XXXX-XXXX-XXXX-XXXX'), { target: { value: 'AAAA-BBBB-CCCC-DDDD' } });
+    fireEvent.change(screen.getByPlaceholderText('account.password_placeholder_register'), { target: { value: 'PasswordValida1!' } });
+    fireEvent.change(screen.getByPlaceholderText('account.confirm_password_placeholder'), { target: { value: 'PasswordValida1?' } });
+
+    fireEvent.click(screen.getByText('account.recover_submit'));
+
+    expect(apiService.resetPasswordWithRecoveryCode).not.toHaveBeenCalled();
+    expect(screen.getByText(testoPassword('nonUguali'))).toBeInTheDocument();
   });
 });
 
@@ -74,7 +90,8 @@ describe('UnifiedAuthCard — recupero password: sottomissione', () => {
 
     fireEvent.change(screen.getByPlaceholderText('account.username_placeholder_login'), { target: { value: '  utente_test  ' } });
     fireEvent.change(screen.getByPlaceholderText('XXXX-XXXX-XXXX-XXXX'), { target: { value: '  AAAA-BBBB-CCCC-DDDD  ' } });
-    fireEvent.change(screen.getByPlaceholderText('account.password_min_chars_placeholder'), { target: { value: 'PasswordValida1!' } });
+    fireEvent.change(screen.getByPlaceholderText('account.password_placeholder_register'), { target: { value: 'PasswordValida1!' } });
+    fireEvent.change(screen.getByPlaceholderText('account.confirm_password_placeholder'), { target: { value: 'PasswordValida1!' } });  // [palacan-password2b]
 
     fireEvent.click(screen.getByText('account.recover_submit'));
 
@@ -94,7 +111,8 @@ describe('UnifiedAuthCard — recupero password: sottomissione', () => {
 
     fireEvent.change(screen.getByPlaceholderText('account.username_placeholder_login'), { target: { value: 'utente_test' } });
     fireEvent.change(screen.getByPlaceholderText('XXXX-XXXX-XXXX-XXXX'), { target: { value: 'AAAA-BBBB-CCCC-DDDD' } });
-    fireEvent.change(screen.getByPlaceholderText('account.password_min_chars_placeholder'), { target: { value: 'PasswordValida1!' } });
+    fireEvent.change(screen.getByPlaceholderText('account.password_placeholder_register'), { target: { value: 'PasswordValida1!' } });
+    fireEvent.change(screen.getByPlaceholderText('account.confirm_password_placeholder'), { target: { value: 'PasswordValida1!' } });  // [palacan-password2b]
 
     fireEvent.click(screen.getByText('account.recover_submit'));
 
@@ -110,7 +128,8 @@ describe('UnifiedAuthCard — recupero password: sottomissione', () => {
 
     fireEvent.change(screen.getByPlaceholderText('account.username_placeholder_login'), { target: { value: 'utente_test' } });
     fireEvent.change(screen.getByPlaceholderText('XXXX-XXXX-XXXX-XXXX'), { target: { value: 'AAAA-BBBB-CCCC-DDDD' } });
-    fireEvent.change(screen.getByPlaceholderText('account.password_min_chars_placeholder'), { target: { value: 'PasswordValida1!' } });
+    fireEvent.change(screen.getByPlaceholderText('account.password_placeholder_register'), { target: { value: 'PasswordValida1!' } });
+    fireEvent.change(screen.getByPlaceholderText('account.confirm_password_placeholder'), { target: { value: 'PasswordValida1!' } });  // [palacan-password2b]
 
     fireEvent.click(screen.getByText('account.recover_submit'));
 
@@ -130,7 +149,8 @@ describe('UnifiedAuthCard — recupero password: sottomissione', () => {
 
     fireEvent.change(screen.getByPlaceholderText('account.username_placeholder_login'), { target: { value: 'utente_test' } });
     fireEvent.change(screen.getByPlaceholderText('XXXX-XXXX-XXXX-XXXX'), { target: { value: 'AAAA-BBBB-CCCC-DDDD' } });
-    fireEvent.change(screen.getByPlaceholderText('account.password_min_chars_placeholder'), { target: { value: 'PasswordValida1!' } });
+    fireEvent.change(screen.getByPlaceholderText('account.password_placeholder_register'), { target: { value: 'PasswordValida1!' } });
+    fireEvent.change(screen.getByPlaceholderText('account.confirm_password_placeholder'), { target: { value: 'PasswordValida1!' } });  // [palacan-password2b]
     fireEvent.click(screen.getByText('account.recover_submit'));
 
     await waitFor(() => screen.getByText('account.go_to_login'));

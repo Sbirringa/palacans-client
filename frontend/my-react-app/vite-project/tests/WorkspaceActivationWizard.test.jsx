@@ -60,9 +60,10 @@ describe('WorkspaceActivationWizard — modalità login vs attivazione', () => {
     // apparire, indipendentemente da onSwitchToActivation - ci devono
     // essere esattamente 2 pulsanti oltre alla X di chiusura (submit + annulla).
     // [palacan-o1segreti2] l'occhio del campo password (O1) e' un pulsante in piu': si contano gli altri, e l'occhio a parte
+    // [palacan-password2b] in attivazione ci sono due campi segreti (password e conferma): due occhi
     const pulsanti = screen.getAllByRole('button').filter((b) => b.getAttribute('data-occhio') !== 'si');
     expect(pulsanti).toHaveLength(3); // chiudi (X) + submit + annulla
-    expect(screen.getAllByRole('button').filter((b) => b.getAttribute('data-occhio') === 'si')).toHaveLength(1);
+    expect(screen.getAllByRole('button').filter((b) => b.getAttribute('data-occhio') === 'si')).toHaveLength(2);
   });
 });
 
