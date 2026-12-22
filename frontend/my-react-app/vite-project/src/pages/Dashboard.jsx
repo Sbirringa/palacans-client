@@ -4850,6 +4850,11 @@ export default function Dashboard({
     }
   }, [contactLiveEvent, refreshInvites, refreshRooms, refreshContactRequests]);
 
+  // [palacan-propri1] richiesta di contatto gestita su un mio altro dispositivo: elenco riletto, nessun avviso
+  useEffect(() => {
+    if (contactLiveEvent && contactLiveEvent.type === 'friend_request_sync') refreshContactRequests();
+  }, [contactLiveEvent, refreshContactRequests]);
+
   const handleSearchContacts = useCallback(
     async (query) => {
       if (!authToken) return [];

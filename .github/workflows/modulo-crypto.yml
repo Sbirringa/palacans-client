@@ -18,6 +18,11 @@ on:
       - ".github/workflows/modulo-crypto.yml"
   workflow_dispatch:
 
+# [palacan-ci1] due push di fila: il giro vecchio si ferma (come le altre prove)
+concurrency:
+  group: modulo-crypto-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

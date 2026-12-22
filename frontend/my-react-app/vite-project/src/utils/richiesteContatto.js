@@ -23,6 +23,7 @@ export const ATTESE_BUSTA_MS = Object.freeze([1000, 2000, 4000, 8000]);
 const MAX_RICHIESTE = 500;
 const MAX_NOME = 150;
 const AZIONI = new Set(['richiesta', 'accettata', 'rifiutata']);
+const AZIONE_GESTITA = 'gestita';  // [palacan-propri1] solo tra i MIEI dispositivi: una richiesta gestita su un altro
 
 let coda = Promise.resolve();
 function inFila(operazione) {
@@ -126,6 +127,16 @@ async function spedisci(io, token, destinatario, contenuto, dip = {}) {
   }
 }
 
+// [palacan-propri1] avvisa i miei altri dispositivi che una richiesta e' stata gestita qui (in sottofondo, mai un errore).
+// Con le buste finte dei test vecchi (dip.invia senza dip.sincronizza) non parte niente.
+function avvisaMieiDispositivi(io, token, contenuto, dip = {}) {
+  if (dip.invia && !dip.sincronizza) return;
+  Promise.resolve().then(async () => {
+    const invia = dip.sincronizza || (await import('./busteSigillate')).inviaContattoAiMieiDispositivi;
+    if (typeof invia === 'function') await invia(io, token, { azione: AZIONE_GESTITA, ...contenuto });
+  }).catch(() => false);
+}
+
 function rispondiDopo(io, token, n, azione, dip) {
   Promise.resolve().then(async () => spedisci(io, token, n, await contenutoPer(n, azione, token), dip)).catch(() => false);
 }
@@ -174,6 +185,7 @@ export async function chiediContatto(nome, token, dip = {}) {
   const extra = dip.viaInvito ? { via_invito: true } : {};  // [palacan-m6d3] richiesta nata da un link d'invito
   if (!(await spedisci(io, token, n, await contenutoPer(n, 'richiesta', token, extra), dip))) throw new Error('Utente non trovato');
   await conRichiesta(n, () => ({ verso: 'uscita', stato: 'in_attesa', via_invito: Boolean(dip.viaInvito) }));
+  avvisaMieiDispositivi(io, token, { con: n, verso: 'uscita', stato: 'in_attesa', via_invito: Boolean(dip.viaInvito) }, dip);  // [palacan-propri1]
   return { message: 'Richiesta inviata' };
 }
 
@@ -192,6 +204,7 @@ export async function accettaRichiesta(nome, token, dip = {}) {
   if (!io || !prima || prima.verso !== 'entrata' || prima.stato !== 'in_attesa') return false;
   await aggiungiContatto(n, 'locale');
   await spedisci(io, token, n, await contenutoPer(n, 'accettata', token), dip).catch(() => false);
+  avvisaMieiDispositivi(io, token, { con: n, verso: 'entrata', stato: 'accettata' }, dip);  // [palacan-propri1]
   return true;
 }
 
@@ -201,6 +214,7 @@ export async function rifiutaRichiesta(nome, token, dip = {}) {
   const { io, prima } = await conRichiesta(n, (v) => (v && v.verso === 'entrata' && v.stato === 'in_attesa' ? { ...v, stato: 'rifiutata' } : undefined));
   if (!io || !prima || prima.verso !== 'entrata' || prima.stato !== 'in_attesa') return false;
   rispondiDopo(io, token, n, 'rifiutata', dip);
+  avvisaMieiDispositivi(io, token, { con: n, verso: 'entrata', stato: 'rifiutata' }, dip);  // [palacan-propri1]
   return true;
 }
 
@@ -223,6 +237,7 @@ export async function riceviBustaContatto(da, contenuto, token, dip = {}) {
     const n = nomeDi(da);
     const io = utenteCorrenteNomi();
     const azione = oggetto(contenuto) ? contenuto.azione : null;
+    if (io && n === io && azione === AZIONE_GESTITA) return await gestitaAltrove(io, contenuto);  // [palacan-propri1]
     if (!io || !n || n === io || !AZIONI.has(azione)) return null;
     if (await bloccato(io, n)) return null;
     if (contenuto.recapito) imparaRecapitoDaContatto(n, contenuto.recapito);
@@ -259,4 +274,22 @@ export async function riceviBustaContatto(da, contenuto, token, dip = {}) {
   } catch (_) {
     return null;
   }
+}
+
+// [palacan-propri1] Busta "gestita" da un MIO altro dispositivo (busteSigillate ha gia' controllato che sia mio e firmato):
+// la richiesta con quella persona prende lo stato deciso li'. Evento "friend_request_sync": l'elenco si rilegge, nessun avviso.
+async function gestitaAltrove(io, contenuto) {
+  const con = nomeDi(contenuto.con);
+  const verso = contenuto.verso === 'uscita' ? 'uscita' : (contenuto.verso === 'entrata' ? 'entrata' : null);
+  const stato = ['accettata', 'rifiutata', 'in_attesa'].includes(contenuto.stato) ? contenuto.stato : null;
+  if (!con || con === io || !verso || !stato || (verso === 'entrata' && stato === 'in_attesa')) return null;
+  if (await bloccato(io, con)) return null;
+  if (verso === 'uscita' && await eContatto(con)) return null;
+  const { prima, dopo } = await conRichiesta(con, (v) => {
+    if (verso === 'entrata') return !v || v.stato === 'in_attesa' ? { verso: 'entrata', stato, via_invito: Boolean(v && v.via_invito) } : undefined;
+    return !v || v.stato === 'rifiutata' ? { verso: 'uscita', stato: 'in_attesa', via_invito: Boolean(contenuto.via_invito) } : undefined;
+  });
+  if (!dopo || dopo === prima) return null;
+  if (verso === 'entrata' && stato === 'accettata') await aggiungiContatto(con, 'locale');
+  return { type: 'friend_request_sync', from_username: con };
 }

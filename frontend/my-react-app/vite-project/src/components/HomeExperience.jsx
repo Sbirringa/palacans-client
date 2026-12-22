@@ -699,10 +699,10 @@ const CODICE = {
   MESSAGING: {
     file: 'frontend/my-react-app/vite-project/src/olmService.js',
     righe: [
-      [3142, "const conOra = aggiungiOra(aggiungiAttestato(payload, outboundGroupSession));"],  // [palacan-olm3] numeri di riga: olmService.js +7 [palacan-codicevero1] +9 (doppioni1)
-      [3143, "const plainText = aggiungiPadding(typeof conOra === 'string' ? conOra : JSON.stringify(conOra));"],
-      [3144, "return outboundGroupSession.encrypt(plainText);"],
-      [3152, "const decrypted = inboundGroupSession.decrypt(cipherText);"],
+      [3179, "const conOra = aggiungiOra(aggiungiAttestato(payload, outboundGroupSession));"],  // [palacan-olm3] numeri di riga: olmService.js +7 [palacan-codicevero1] +9 (doppioni1) [palacan-propri1b] +37 (propri1)
+      [3180, "const plainText = aggiungiPadding(typeof conOra === 'string' ? conOra : JSON.stringify(conOra));"],
+      [3181, "return outboundGroupSession.encrypt(plainText);"],
+      [3189, "const decrypted = inboundGroupSession.decrypt(cipherText);"],
     ],
   },
   POSTQUANTUM: {
@@ -725,10 +725,10 @@ const CODICE = {
   SECURITY: {
     file: 'frontend/my-react-app/vite-project/src/olmService.js',
     righe: [
-      [3205, "const ARGON2_TIME_COST = 3;"],  // [palacan-olm3] numeri di riga: olmService.js +7 [palacan-codicevero1] +9 (doppioni1)
-      [3206, "const ARGON2_MEMORY_COST_KIB = 65536;"],
-      [3233, "const derivedHex = await argon2id({"],
-      [3247, "return crypto.subtle.importKey("],
+      [3242, "const ARGON2_TIME_COST = 3;"],  // [palacan-olm3] numeri di riga: olmService.js +7 [palacan-codicevero1] +9 (doppioni1) [palacan-propri1b] +37 (propri1)
+      [3243, "const ARGON2_MEMORY_COST_KIB = 65536;"],
+      [3270, "const derivedHex = await argon2id({"],
+      [3284, "return crypto.subtle.importKey("],
     ],
   },
 };

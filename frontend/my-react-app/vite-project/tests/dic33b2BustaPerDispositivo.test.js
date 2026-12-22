@@ -6,7 +6,7 @@
 //   - chi scrive chiude una busta per ciascun dispositivo del destinatario, firmata con il device_id;
 //   - la usa SOLO se reggono la firma sulla busta e la firma sul dispositivo, con la stessa chiave principale;
 //   - verso i propri altri dispositivi: in busta; chi la apre accetta "mittente = me" solo da un proprio dispositivo
-//     attivo e firmato (mai da se stesso, mai per chiavi di stanza o inviti);
+//     attivo e firmato (mai da se stesso, mai per inviti; chiavi di stanza solo dai propri dispositivi firmati, [palacan-propri1]);
 //   - server vecchio o dispositivo senza la sua busta: busta per utente verso gli altri, modo di oggi verso se stessi;
 //   - un dispositivo approvato senza chiave principale (L4c4): la sua busta la firma chi lo approva.
 // Crittografia VERA: X25519 + AES-GCM (WebCrypto), ML-KEM-768 e firme ibride ed25519 + ML-DSA-65 (motore WASM).
@@ -352,7 +352,7 @@ describe('dic33b-2 - verso i propri altri dispositivi', () => {
     expect(destinatario.chiave).toBeTruthy();
   });
 
-  it('"da me" vale solo per richieste e chiavi inoltrate: mai chiavi di stanza o inviti', async () => {
+  it('"da me": chiavi di stanza solo da un MIO altro dispositivo firmato [palacan-propri1]; inviti mai', async () => {
     apiService.getDispositiviDi.mockResolvedValue(bundles());
     impostaChiaveMittente(() => 'CURVA_BOB_TEL');
     localStorage.setItem('palacan_device_id', 'bob-pc');
@@ -360,7 +360,20 @@ describe('dic33b-2 - verso i propri altri dispositivi', () => {
     await inviaChiaveDiStanza('bob', 't', { ...chiaveDiStanza('bob-tel', 'CURVA_BOB_TEL'), senderKey: 'CURVA_BOB_PC',
       content: { ...chiaveDiStanza('bob-tel', 'CURVA_BOB_TEL').content, sender_key: 'CURVA_BOB_PC' } });
     expect(ws.sendMessage).toHaveBeenCalledTimes(1);
+    expect((await apreConDispositivo('bob-tel'))[0]).toMatchObject({ sender: 'bob', event_type: 'm.room_key', _sigillata: true });
+    // lo stesso dal mio pc NON firmato dalla chiave principale: scartata
+    const nonFirmati = bundles().map((b) => (b.device_id === 'bob-pc' ? { ...b, firma_principale: null } : b));
+    nonFirmati.principale = principale;
+    apiService.getDispositiviDi.mockResolvedValue(nonFirmati);
+    ws.sendMessage.mockClear();
+    _azzeraCache();
+    await inviaChiaveDiStanza('bob', 't', { ...chiaveDiStanza('bob-tel', 'CURVA_BOB_TEL'), senderKey: 'CURVA_BOB_PC',
+      content: { ...chiaveDiStanza('bob-tel', 'CURVA_BOB_TEL').content, sender_key: 'CURVA_BOB_PC' } });
     expect((await apreConDispositivo('bob-tel'))[0]).toBeNull();
+    // inviti: mai dai propri dispositivi
+    const sorgente = readFileSync('src/utils/busteSigillate.js', 'utf8');
+    expect(sorgente).not.toMatch(/TIPI_DA_ME\.add\('palacan\.(invito|ingresso)'\)/);
+    expect(sorgente).not.toMatch(/TIPI_DA_ME = new Set\(\[[^\]]*palacan\.(invito|ingresso)/);
   });
 });
 

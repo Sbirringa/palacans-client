@@ -55,6 +55,10 @@ TIPI_IN_BUSTA.add('palacan.sessione_rotta');  // [palacan-olm1] sblocco delle se
 const TIPI_DA_ME = new Set(['m.room_key_request', 'm.forwarded_room_key']);
 TIPI_DA_ME.add('palacan.principale');  // [palacan-f5principale] solo da un PROPRIO altro dispositivo attivo e firmato
 TIPI_DA_ME.add('palacan.chiave_azienda');  // [palacan-chiaveaz2] anche ai propri altri dispositivi (amministratore)
+// [palacan-propri1] chiavi di stanza dei miei messaggi e richieste di contatto gestite: anche loro SOLO da un mio altro dispositivo
+// attivo e firmato (mioAltroDispositivo). Gli inviti restano esclusi.
+TIPI_DA_ME.add('m.room_key');
+TIPI_DA_ME.add('palacan.contatto');
 
 const ETICHETTA = new TextEncoder().encode('palacan-busta-v1');
 const VERSIONE = 1;
@@ -692,6 +696,34 @@ export async function inviaIngressoOspite(mittente, token, { destinatario, stanz
       event_type: 'palacan.ingresso',
       content: { stanza: String(stanza), segreto: String(segreto), ospite: true },
     });
+  } catch (_) {
+    return false;
+  }
+}
+
+// [palacan-propri1] Richiesta di contatto gestita qui (accettata, rifiutata o mandata): busta "palacan.contatto" ai MIEI altri
+// dispositivi, cosi' non la mostrano piu' come da gestire. Solo le buste dei dispositivi firmate (mai quella per utente, mai
+// questo dispositivo); chi la apre controlla che venga da un mio altro dispositivo firmato. false se non e' partito niente.
+export async function inviaContattoAiMieiDispositivi(mittente, token, contenuto) {
+  try {
+    const senderKey = chiaveMittente();
+    if (!mittente || !token || !contenuto || !senderKey) return false;
+    if (!(await bustaSupportata())) return false;
+    const mio = deviceIdLocale();
+    const voci = await busteDispositiviDi(mittente, token, mittente);
+    const altri = (Array.isArray(voci) ? voci : []).filter((v) => v && v.device_id && v.chiave
+      && String(v.device_id) !== String(mio || '') && v.identity_key !== senderKey);
+    let partite = 0;
+    for (const chiavi of altri) {
+      const busta = await sigilla(chiavi.chiave, {
+        v: 1, sender: mittente, sender_key: senderKey, event_type: 'palacan.contatto', client_msg_id: codiceCasuale(), content: contenuto,
+      }, chiavi.pq || null);
+      if (sendMessage({
+        type: 'to_device', event_type: 'm.sealed', eventType: 'm.sealed', target_username: mittente, targetUsername: mittente,
+        dispositivo: String(chiavi.device_id), content: { busta },
+      })) partite += 1;
+    }
+    return partite > 0;
   } catch (_) {
     return false;
   }

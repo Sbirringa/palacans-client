@@ -2693,6 +2693,35 @@ export async function encryptRoomKeyForDevice({
 // Restituisce SEMPRE un array di risultati (uno per dispositivo
 // raggiunto con successo), anche nel caso di fallback (array con un
 // solo elemento) - il chiamante decide se/come iterare.
+// [palacan-propri1] (ECCEZIONE MIRATA, approvata) dispositivi di destinazione quando scrivo ai MIEI altri dispositivi: SOLO quelli
+// dell'elenco firmato dalla mia chiave principale (utils/mieiDispositivi.js), con la loro chiave d'identita'. Le chiavi usa e getta
+// si chiedono al server solo se con qualcuno di loro manca una sessione (altrimenti non se ne consuma nessuna), e valgono solo se
+// il server da' la STESSA chiave d'identita' dell'elenco.
+async function bundlesPropri({ normalizedUsername, targetUsername, sessions, token, dispositiviPropri }) {
+  const elenco = [...dispositiviPropri.entries()]
+    .filter(([id, chiave]) => id && chiave)
+    .map(([id, chiave]) => ({ device_id: String(id), identity_key: String(chiave) }));
+  const senzaSessione = elenco.filter((d) => {
+    const chiavePeer = `${normalizedUsername}::device::${d.device_id}`;
+    const lista = getAllSessionsForPeer(sessions, chiavePeer);
+    return !(lista.length > 0 && sessioneDaUsare(normalizedUsername, chiavePeer, lista));
+  });
+  if (senzaSessione.length === 0) return elenco;
+  let dalServer = [];
+  try {
+    dalServer = await apiService.getDeviceBundles(targetUsername, token);
+  } catch (_) {
+    dalServer = [];
+  }
+  const conOtk = new Map((Array.isArray(dalServer) ? dalServer : []).filter((b) => b && b.device_id).map((b) => [String(b.device_id), b]));
+  return elenco.map((d) => {
+    const b = conOtk.get(d.device_id);
+    return b && b.identity_key === d.identity_key && b.one_time_key
+      ? { ...d, one_time_key: b.one_time_key, one_time_key_id: b.one_time_key_id || null }
+      : d;
+  });
+}
+
 export async function encryptRoomKeyForAllDevices({
   account,
   username,
@@ -2701,13 +2730,18 @@ export async function encryptRoomKeyForAllDevices({
   token,
   roomKeyContent,
   payloadPersonalizzato = null,  // [palacan-n5d] se c'e', si cifra questo invece dell'm.room_key
+  dispositiviPropri = null,  // [palacan-propri1] Map device_id -> chiave d'identita': i miei altri dispositivi firmati
 }) {
   const normalizedUsername = normalizeUsername(username);
   const normalizedTarget = normalizeUsername(targetUsername);
+  const versoMe = normalizedTarget === normalizedUsername;  // [palacan-propri1]
+  if (versoMe && (!(dispositiviPropri instanceof Map) || dispositiviPropri.size === 0)) return [];
 
   let deviceBundles = [];
   try {
-    deviceBundles = await apiService.getDeviceBundles(targetUsername, token);
+    deviceBundles = versoMe  // [palacan-propri1]
+      ? await bundlesPropri({ normalizedUsername, targetUsername, sessions, token, dispositiviPropri })
+      : await apiService.getDeviceBundles(targetUsername, token);
   } catch (e) {
     console.warn(
       `⚠️ getDeviceBundles fallito per ${targetUsername}, fallback a bundle singolo:`,
@@ -2719,7 +2753,10 @@ export async function encryptRoomKeyForAllDevices({
   // [palacan-l4c3] firma incrociata: se il destinatario ha una chiave principale (consegnata o gia' ricordata),
   // ricevono la chiave SOLO i suoi dispositivi firmati. Se nessuno lo e' (o il server non risponde), niente
   // ripiego sul bundle singolo qui sotto: lo aggirerebbe.
-  if (deviceBundles && deviceBundles.length > 0) {
+  if (versoMe) {
+    // [palacan-propri1] l'elenco e' gia' quello firmato: niente filtro dei contatti, niente ripiego sul bundle singolo
+    if (!deviceBundles || deviceBundles.length === 0) return [];
+  } else if (deviceBundles && deviceBundles.length > 0) {
     const filtroL4c3 = await filtraDispositiviFirmati({
       io: normalizedUsername,
       utente: normalizedTarget,

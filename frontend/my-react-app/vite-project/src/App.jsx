@@ -222,6 +222,7 @@ import { assicuraChiaviPq } from './utils/chiaviPq';  // [palacan-pq3]
 import { assicuraFirmaPq, chiavePqFirma } from './utils/firmaPq';  // [palacan-pq5b]
 import { assicuraChiavePrincipale, ripristinaChiavePrincipaleDaBackup, improntaPrincipale } from './utils/chiavePrincipale';  // [palacan-l4c2]
 import { ammessoDaChiavePrincipale } from './utils/fiduciaContatti';  // [palacan-l4c3]
+import { mieiAltriDispositiviFirmati, eMioAltroDispositivo } from './utils/mieiDispositivi';  // [palacan-propri1] chiavi dei miei messaggi ai miei altri dispositivi
 import { impostaScaricatorePqFirma } from './utils/firmaAutore';  // [palacan-pq5b]
 import { oraMessaggio } from './utils/oraMessaggio';  // [palacan-metadati-3.4a]
 import { impostaBloccati, messaggioDaBloccato } from './utils/bloccati';  // [palacan-metadati-3.4d-blocco]
@@ -1487,6 +1488,61 @@ const checkKeysHealth = useCallback(
             roomKeySharedWithRef.current[normalizedRoom] = {};
           }
 
+          // [palacan-propri1] (ECCEZIONE MIRATA, approvata) la chiave dei MIEI messaggi va anche ai miei ALTRI dispositivi attivi e
+          // firmati dalla mia chiave principale (come Matrix): prima i messaggi scritti qui non si leggevano sugli altri miei
+          // dispositivi. Mai a questo dispositivo, mai a uno non firmato, mai per il ripiego sul bundle singolo. Si manda una volta
+          // per chiave di stanza, di nuovo solo se cambia l'elenco dei dispositivi raggiunti (al massimo una volta al minuto).
+          try {
+            const accountPropri = olmAccountRef.current;
+            const miaChiavePropri = olmService.getCurve25519Key(accountPropri);
+            const mieiAltri = accountPropri && miaChiavePropri
+              ? await mieiAltriDispositiviFirmati(username, token, { mio: olmService.getOrCreateDeviceId(), miaChiave: miaChiavePropri })
+              : new Map();
+            const elencoPropri = [...mieiAltri.keys()].sort().join(',');
+            const giaPropri = roomKeySharedWithRef.current[normalizedRoom][username];
+            const propriGiaFatti = Boolean(giaPropri && giaPropri.sessionId === sessionId
+              && (giaPropri.elenco === elencoPropri || Date.now() - giaPropri.sharedAt < 60000));
+            if (mieiAltri.size > 0 && !propriGiaFatti) {
+              const perMe = await olmService.encryptRoomKeyForAllDevices({
+                account: accountPropri,
+                username,
+                targetUsername: username,
+                sessions: peerSessionsRef.current,
+                token,
+                roomKeyContent,
+                dispositiviPropri: mieiAltri,
+              });
+              const raggiunti = [];
+              if (Array.isArray(perMe) && perMe.length > 0) {
+                syncSessionsState({ ...peerSessionsRef.current });
+                for (const cifrato of perMe) {
+                  if (!cifrato || !cifrato.deviceId || !cifrato.peerIdentityKey || mieiAltri.get(String(cifrato.deviceId)) !== cifrato.peerIdentityKey) continue;
+                  await inviaChiaveDiStanza(username, authTokenRef.current, {  // in busta, al solo dispositivo di quella sessione
+                    eventType: 'm.room_key',
+                    targetUsername: username,
+                    roomId: normalizedRoom,
+                    clientMsgId: `roomkey-${normalizedRoom}-${sessionId}-${username}-${cifrato.deviceId}`,
+                    dispositivo: String(cifrato.deviceId),
+                    algorithm: 'm.olm.v1.curve25519-aes-sha2',
+                    senderKey: miaChiavePropri,
+                    content: {
+                      algorithm: 'm.olm.v1.curve25519-aes-sha2',
+                      sender_key: miaChiavePropri,
+                      ciphertext: { [cifrato.peerIdentityKey]: { type: cifrato.type, body: cifrato.body } },
+                    },
+                  });
+                  raggiunti.push(String(cifrato.deviceId));
+                }
+              }
+              roomKeySharedWithRef.current[normalizedRoom][username] = {
+                sessionId, sharedAt: Date.now(), confirmed: false, attempt: 1, elenco: raggiunti.sort().join(','),
+              };
+              console.log(`🔑 [DIAG-KEY] chiave di stanza ai miei altri dispositivi: ${raggiunti.length}/${mieiAltri.size} (room=${normalizedRoom})`);
+            }
+          } catch (errorePropri) {
+            console.warn('⚠️ [propri1] chiave ai miei altri dispositivi non mandata (non bloccante):', errorePropri);
+          }
+
           for (const peer of peers) {
             /* ── v1.13-B (ECCEZIONE MIRATA, vedi header del file) ────────── */
             const sharedEntry = roomKeySharedWithRef.current[normalizedRoom][peer.username];
@@ -1926,7 +1982,7 @@ const checkKeysHealth = useCallback(
           replyTo,
           sender: verificaMittente.mittente,  // [palacan-metadati-3.1] creatore della chiave, non il nome dato dal server
           mittenteDiscrepante: verificaMittente.discrepanza,
-          type: 'peer',
+          type: verificaMittente.mittente === username ? 'self' : 'peer',  // [palacan-propri1] un mio messaggio scritto da un mio altro dispositivo
           created_at: segnaAttivita(normalizedRoom, oraMessaggio(parsed, createdAt)),  // [palacan-metadati-3.4a] [palacan-m3b] anche per l'ordine delle chat
           room_id: normalizedRoom,
           session_id: sessionId,
@@ -3116,7 +3172,10 @@ const checkKeysHealth = useCallback(
       }
       /* ── fine [palacan-olm1] ricezione ─────────────────────────────────────────────────────────────────── */
 
-      if (!senderUsername || senderUsername === username) return;
+      // [palacan-propri1] (ECCEZIONE MIRATA, approvata) da me passa solo la chiave di stanza, e solo da un mio ALTRO dispositivo
+      // attivo e firmato dalla mia chiave principale (controllo sotto, prima di decifrare). Tutto il resto da me: scartato.
+      if (!senderUsername || (senderUsername === username && eventType !== 'm.room_key')) return;
+      const daMioDispositivo = senderUsername === username;
 
       try {
         if (eventType !== 'm.room_key') return;
@@ -3149,6 +3208,11 @@ const checkKeysHealth = useCallback(
 
         if (!senderIdentityKey) {
           console.warn('⚠️ to_device m.room_key senza sender identity key');
+          return;
+        }
+
+        if (daMioDispositivo && !(await eMioAltroDispositivo(username, token, senderIdentityKey, { mio: olmService.getOrCreateDeviceId(), miaChiave: myIdentityKey }))) {
+          console.warn('⚠️ [propri1] chiave di stanza "da me" scartata: la chiave non e\' di un mio altro dispositivo firmato');
           return;
         }
 
@@ -3211,7 +3275,7 @@ const checkKeysHealth = useCallback(
           stanza: normalizedRoomId,  // [palacan-metadati-3.4b]
           utente: senderUsername,
           chiave: senderIdentityKey,
-          verifica: valutaChiave(olmService.loadPeerIdentityKey(username, senderUsername), senderIdentityKey),
+          verifica: daMioDispositivo ? 'propria' : valutaChiave(olmService.loadPeerIdentityKey(username, senderUsername), senderIdentityKey),  // [palacan-propri1] mia, da un mio dispositivo firmato
         });
         inboundGroupSessionsRef.current = inboundMap;
 
@@ -3611,7 +3675,13 @@ const checkKeysHealth = useCallback(
         const createdAt = data.created_at || data.timestamp || null;
 
         const anonimo = data.anonimo === true;  // [palacan-metadati-3.4c] canale anonimo: nessun mittente dal server
-        if (!anonimo && (!senderUsername || senderUsername === username)) return;
+        if (!anonimo && !senderUsername) return;
+        // [palacan-propri1] (ECCEZIONE MIRATA, approvata) un mio messaggio scritto da un mio ALTRO dispositivo si mostra (il server
+        // ora lo manda alle mie altre socket); la copia di questo dispositivo (gia' mostrata) o senza identificativo: no
+        if (!anonimo && senderUsername === username) {
+          const propriaCopiaQui = data.client_msg_id || data.clientMsgId || null;
+          if (!propriaCopiaQui || (sentMessagesCacheRef.current && sentMessagesCacheRef.current[propriaCopiaQui])) return;
+        }
         if (anonimo) {
           // il canale anonimo consegna il messaggio anche a chi l'ha scritto: la propria copia e' gia' mostrata
           const propriaCopia = data.client_msg_id || data.clientMsgId || null;
