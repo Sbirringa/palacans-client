@@ -11,6 +11,7 @@
 // Quando un nome cambia si chiede di ricaricare l'elenco delle stanze ('palacan:stanze-cambiate', A1).
 
 import { salvaDato, leggiDato } from './cronologiaLocale';
+import { eChatOspite } from './chatOspiteNote';  // [palacan-rospiti1]
 
 const nomi = new Map(); // stanza -> { nome, ordine }
 let utente = null;
@@ -79,6 +80,7 @@ export function nomeLocale(roomId) {
 
 // Il nome da mettere dentro la chiave di stanza (solo se e' un gruppo privato di cui conosciamo il nome).
 export function nomeDaCondividere(roomId) {
+  if (eChatOspite(roomId)) return null;  // [palacan-rospiti1] chat con ospite: il nome e' per lato, non viaggia nella chiave
   return nomeLocale(roomId);
 }
 

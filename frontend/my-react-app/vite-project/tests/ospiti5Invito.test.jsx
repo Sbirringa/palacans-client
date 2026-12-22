@@ -59,7 +59,7 @@ describe('ospiti5 - account aziendale', () => {
     fireEvent.click(screen.getByText(t.esci));
     expect(onEsci).toHaveBeenCalledTimes(1);
     const voce = prendiRitornoOspite();
-    expect(voce).toEqual({ token: TOKEN, segreto: SEGRETO, invitante: 'maria' });
+    expect(voce).toEqual({ token: TOKEN, segreto: SEGRETO, invitante: 'maria', azienda: 'Acme' });  // [palacan-rospiti1] l'azienda resta con l'invito
     expect(prendiRitornoOspite()).toBeNull();  // una volta sola
   });
   it('ritorno non valido: niente', () => {

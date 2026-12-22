@@ -38,7 +38,7 @@ describe('agganci', () => {
   it('Dashboard: pulsante per chi ha il permesso, sola lettura della conversazione finita', () => {
     const d = readFileSync('src/pages/Dashboard.jsx', 'utf8');
     expect(d).toContain('{isEnterprise && !isAdmin && puoInvitareOspiti && (');
-    expect(d).toContain('<OspitiPanel authToken={authToken} />');
+    expect(d).toContain('<OspitiPanel authToken={authToken} senzaTitolo />');  // [palacan-rospiti1]
     expect(d).toContain('currentRoom.chiusa ? testiOspitiAdmin(linguaOspiti(i18n)).chiusaSolaLettura');
     const app = readFileSync('src/App.jsx', 'utf8');
     expect(app).toContain("if (currentRoomRef.current?.chiusa) throw new Error('Conversazione terminata: sola lettura');");

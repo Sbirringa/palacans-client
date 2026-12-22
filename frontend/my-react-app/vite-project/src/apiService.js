@@ -1591,6 +1591,7 @@ export const getBlockedUsers = async (token) => {
     specchia('bloccati', elenco);
     return elenco;
   }
+  if (await getSecureItem('workspace_id').catch(() => null)) return [];  // [palacan-rospiti1] azienda: il server risponde 403 per scelta (blocchi solo Free)
   const risposta = await fetchWithAuth('/users/blocked', token);  // [palacan-metadati-a4.3b] copia cifrata sul dispositivo
   specchia('bloccati', risposta);
   return risposta;
@@ -2154,10 +2155,28 @@ export const getDispositiviDi = async (username, token) => {
   return copiaDispositivi(await richiesta);
 };
 
+// [palacan-rospiti1] un 401 vuol dire 'utente di un'azienda: serve l'accesso'. Si ricorda per 30 minuti per quella persona, cosi' la
+// volta dopo si legge subito con l'accesso (stessa richiesta che partiva comunque, una in meno e niente errore in console).
+// Mai per le letture con il gettone dell'ospite.
+const SOLO_CON_ACCESSO_MS = 30 * 60 * 1000;
+const soloConAccesso = new Map();  // persona -> fino a quando
+function personaLetta(endpoint) {
+  const m = String(endpoint || '').split('?')[0].match(/^\/keys\/(?:pq\/claim\/|pq\/firma\/|principale\/utente\/|query\/)?([^/]+)/);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch (_) {
+    return m[1];
+  }
+}
+
 // [palacan-m6c] Chiavi pubbliche di un altro utente lette SENZA dire al server chi le chiede (niente token): con il
 // token il server vedeva "A ha preso le chiavi di B", cioe' A sta per scrivere a B. Si riprova con il token solo se
 // il server lo chiede (401: utente di un'azienda), se ci sono troppe richieste (429) o se la rete non risponde.
 async function leggiSenzaAccesso(endpoint, token, options = {}) {
+  const persona = personaLetta(endpoint);  // [palacan-rospiti1]
+  const conGettone = Object.keys(await intestazioniOspite(endpoint)).length > 0;
+  if (token && persona && !conGettone && (soloConAccesso.get(persona) || 0) > Date.now()) return fetchWithAuth(endpoint, token, options);
   try {
     const risposta = await fetch(`${API_URL}${endpoint}`, {
       ...options,
@@ -2168,6 +2187,7 @@ async function leggiSenzaAccesso(endpoint, token, options = {}) {
       },
     });
     if (risposta.ok) return await risposta.json();
+    if (risposta.status === 401 && persona && !conGettone) soloConAccesso.set(persona, Date.now() + SOLO_CON_ACCESSO_MS);  // [palacan-rospiti1]
     if (risposta.status !== 401 && risposta.status !== 429) {
       let dettaglio = '';
       try {

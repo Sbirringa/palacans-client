@@ -180,7 +180,7 @@ export default function InviteLandingPage({
         <LanguageSwitcher />
       </div>
       <main className="relative" style={{ zIndex: 1 }}>
-        <FragmentHero titolo={titolo} sottotitolo={sottotitolo} suggerimento={t.suggerimento} etichettaRivedi={t.rivedi}>
+        <FragmentHero titolo={titolo} sottotitolo={sottotitolo} suggerimento={null} etichettaRivedi={t.rivedi}>
           {azioni}
         </FragmentHero>
       </main>

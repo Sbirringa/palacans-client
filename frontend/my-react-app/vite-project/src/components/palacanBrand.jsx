@@ -888,7 +888,7 @@ export function FragmentHero({ titolo, sottotitolo, suggerimento, etichettaRived
         {/* [palacan-dic29] sul telefono il suggerimento e "rivedi" stanno SOTTO i pulsanti, nel flusso, su una riga: fissati
             in basso finivano sopra "See how it works". Dal tablet in su restano in basso, come prima. */}
         <motion.div {...comparsa(1.1)} className="pointer-events-auto mt-4 flex flex-wrap items-center justify-center gap-x-1 sm:hidden">
-          <p className="m-0 text-[10.5px]" style={{ fontFamily: FONT, color: BRAND.nebbia, letterSpacing: '0.14em', textTransform: 'uppercase' }}>{suggerimento}</p>
+          {suggerimento ? <p className="m-0 text-[10.5px]" style={{ fontFamily: FONT, color: BRAND.nebbia, letterSpacing: '0.14em', textTransform: 'uppercase' }}>{suggerimento}</p> : null}  {/* [palacan-rospiti1] */}
           {!reduce && (
             <button type="button" onClick={() => motore.current?.rivedi()} className="rounded-full px-3 py-2 text-[10.5px] outline-none focus-visible:ring-1"
               style={{ fontFamily: FONT, color: BRAND.nebbia, letterSpacing: '0.14em', textTransform: 'uppercase', '--tw-ring-color': BRAND.luce }}>
@@ -898,13 +898,15 @@ export function FragmentHero({ titolo, sottotitolo, suggerimento, etichettaRived
         </motion.div>
       </div>
 
-      <motion.p
-        {...comparsa(1.1)}
-        className="pointer-events-none absolute bottom-8 left-0 right-0 m-0 hidden text-center text-[11px] sm:block"
-        style={{ fontFamily: FONT, color: BRAND.nebbia, letterSpacing: '0.16em', textTransform: 'uppercase' }}
-      >
-        {suggerimento}
-      </motion.p>
+      {suggerimento ? (  /* [palacan-rospiti1] senza suggerimento (pagine d'invito) niente riga vuota in basso */
+        <motion.p
+          {...comparsa(1.1)}
+          className="pointer-events-none absolute bottom-8 left-0 right-0 m-0 hidden text-center text-[11px] sm:block"
+          style={{ fontFamily: FONT, color: BRAND.nebbia, letterSpacing: '0.16em', textTransform: 'uppercase' }}
+        >
+          {suggerimento}
+        </motion.p>
+      ) : null}
       {!reduce && (
         <motion.button
           {...comparsa(1.1)}

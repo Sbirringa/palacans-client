@@ -97,6 +97,7 @@ export default function OspiteLandingPage({
       .then((dati) => {
         if (annullato) return;
         setInfo(dati);
+        if (dati && typeof dati.azienda === 'string' && dati.azienda.trim()) salvaOspitePendente({ ...pendente, azienda: dati.azienda });  // [palacan-rospiti1]
         setStatus('valid');
       })
       .catch((e) => {
@@ -177,7 +178,7 @@ export default function OspiteLandingPage({
         <LanguageSwitcher />
       </div>
       <main className="relative" style={{ zIndex: 1 }}>
-        <FragmentHero titolo={titolo} sottotitolo={sottotitolo} suggerimento={t.suggerimento} etichettaRivedi={t.rivedi}>
+        <FragmentHero titolo={titolo} sottotitolo={sottotitolo} suggerimento={null} etichettaRivedi={t.rivedi}>
           {azioni}
         </FragmentHero>
       </main>

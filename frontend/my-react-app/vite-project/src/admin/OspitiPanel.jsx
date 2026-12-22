@@ -148,7 +148,7 @@ function RigaOspite({ t, voce, authToken, onFatto, avvisa }) {
   );
 }
 
-export default function OspitiPanel({ authToken, showToast = null }) {
+export default function OspitiPanel({ authToken, showToast = null, senzaTitolo = false }) {  // [palacan-rospiti1] senzaTitolo: dentro un riquadro che ha gia' il titolo
   const { i18n } = useTranslation();
   const t = testiOspitiAdmin(linguaAttiva(i18n));
   const [regole, setRegole] = useState(null);
@@ -184,7 +184,7 @@ export default function OspitiPanel({ authToken, showToast = null }) {
 
   useEffect(() => {
     aggiorna();
-    const intervallo = window.setInterval(aggiorna, AGGIORNA_MS);
+    const intervallo = window.setInterval(() => { if (document.visibilityState === 'visible') aggiorna(); }, AGGIORNA_MS);  // [palacan-sonno2] solo a scheda visibile
     return () => window.clearInterval(intervallo);
   }, [aggiorna]);
 
@@ -227,7 +227,7 @@ export default function OspitiPanel({ authToken, showToast = null }) {
     <div className="max-w-2xl space-y-5">
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-3">
-          <h2 className={`text-base font-semibold ${T.text}`}>{t.titolo}</h2>
+          {senzaTitolo ? <span /> : <h2 className={`text-base font-semibold ${T.text}`}>{t.titolo}</h2>}  {/* [palacan-rospiti1] */}
           <button type="button" onClick={aggiorna} className={`rounded-xl p-2 ${T.textFaint} hover:bg-white/5`} aria-label={t.aggiorna} title={t.aggiorna}>
             <RefreshCw size={15} />
           </button>

@@ -19,18 +19,19 @@ import { applicaElenco, segnaCon } from './elencoStanze';
 import { utenteCorrenteNomi } from './nomiStanze';
 import { salvaDato, leggiDato } from './cronologiaLocale';
 import { inviaIngressoOspite, inviaInvitoSigillato } from './busteSigillate';
-import { statoConosciuto, statoInizialeGruppo, aggiungiAStatoGruppo, aggiornaNomeStatoGruppo } from './statoGruppo';
+import { statoConosciuto, statoInizialeGruppo, aggiungiAStatoGruppo } from './statoGruppo';  // [palacan-rospiti1] niente nome nello stato comune
 import { registraInvitoMandato } from './invitiPrivati';
-import { getSecureItem } from '../secureStorage';
 import { linkOspite, leggiOspitePendente, dimenticaOspitePendente } from './linkOspite';
 import { segnaChatOspite } from './chatOspiteNote';  // [palacan-ospiti4]
 
 const VOCE = 'ospite_stanze';  // stanza -> chi ci ha invitato (solo sul dispositivo dell'OSPITE, cifrato)
+const VOCE_AZIENDE = 'ospite_aziende';  // [palacan-rospiti1] stanza -> azienda che ci ha invitato (solo OSPITE, cifrato)
 const FORMA_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 let utente = null;
 let stanze = new Map();
 let caricamento = null;
+let aziende = new Map();  // [palacan-rospiti1]
 
 async function pronte() {
   const io = utenteCorrenteNomi();
@@ -38,26 +39,38 @@ async function pronte() {
   if (io !== utente) {
     utente = io;
     stanze = new Map();
+    aziende = new Map();  // [palacan-rospiti1]
     caricamento = (async () => {
       const salvate = await leggiDato(io, VOCE);
       if (salvate && typeof salvate === 'object' && !Array.isArray(salvate)) {
         for (const [id, chi] of Object.entries(salvate)) if (FORMA_ID.test(id) && typeof chi === 'string') stanze.set(id, chi);
       }
+      const nomiAziende = await leggiDato(io, VOCE_AZIENDE).catch(() => null);  // [palacan-rospiti1]
+      if (nomiAziende && typeof nomiAziende === 'object' && !Array.isArray(nomiAziende)) {
+        for (const [id, nome] of Object.entries(nomiAziende)) if (FORMA_ID.test(id) && typeof nome === 'string' && nome.trim()) aziende.set(id, nome.trim().slice(0, 100));
+      }
+      if (stanze.size) avvisaElenco();  // [palacan-ospiti8] caricate le chat da ospite: l'elenco si ridisegna con il loro nome
     })().catch(() => {});
   }
   await caricamento;
   return utente === io;
 }
 
-async function ricorda(stanza, invitante) {
+async function ricorda(stanza, invitante, azienda = null) {  // [palacan-rospiti1] anche l'azienda (dalla pagina d'invito)
   if (!(await pronte())) return;
   stanze.set(String(stanza), String(invitante));
   await salvaDato(utente, VOCE, Object.fromEntries(stanze));
+  const nome = typeof azienda === 'string' ? azienda.trim().slice(0, 100) : '';
+  if (nome) {
+    aziende.set(String(stanza), nome);
+    await salvaDato(utente, VOCE_AZIENDE, Object.fromEntries(aziende));
+  }
 }
 
 export function dimenticaOspiti() {
   utente = null;
   stanze = new Map();
+  aziende = new Map();  // [palacan-rospiti1]
   caricamento = null;
 }
 
@@ -119,7 +132,7 @@ export async function usaInvito({ token, io = utenteCorrenteNomi(), voce = leggi
   confermaSegreto(stanza, segretoNuovo, verificatoreNuovo);
   await applicaElenco([{ id: stanza, room_kind: 'consumer', workspace_id: null, is_corporate: false }], { rientro: true });
   segnaCon(stanza, voce.invitante);  // con chi e', finche' lo stato firmato non si sa leggere
-  await ricorda(stanza, voce.invitante);  // prima della busta: servono le chiavi di chi ci ha invitato
+  await ricorda(stanza, voce.invitante, voce.azienda);  // prima della busta: servono le chiavi di chi ci ha invitato  [palacan-rospiti1]
   avvisaElenco();
   // avviso d'ingresso con il segreto nuovo: ripetuto qualche volta se non parte (WebSocket non ancora pronto)
   (async () => {
@@ -151,8 +164,8 @@ export async function ammettiOspite(da, contenuto, { token = null } = {}) {
     segnaCon(stanza, ospite);
     segnaChatOspite(stanza);  // [palacan-ospiti4] da qui la sincronizzazione dello stato non toglie l'ospite
     await statoInizialeGruppo({ roomId: stanza, token }).catch(() => false);
-    const nomeAzienda = await getSecureItem('workspace_name').catch(() => null);
-    if (nomeAzienda) await aggiornaNomeStatoGruppo({ roomId: stanza, nome: `${nomeAzienda} · ${io}`, token }).catch(() => false);
+    // [palacan-rospiti1] il nome della chat NON va nello stato comune: lo vedrebbero tutti uguale (e prima non partiva nemmeno,
+    // mancava la firma). Ogni lato lo calcola sul proprio dispositivo: utils/nomeChatOspite.js
     const entrato = await aggiungiAStatoGruppo({ roomId: stanza, nuovo: ospite, token }).catch(() => false);
     avvisaElenco();
     console.log(`🤝 [ospiti] ospite ammesso: ${entrato ? 'nello stato del gruppo' : 'stato non ancora scritto'}`);
@@ -210,4 +223,18 @@ export async function ripetiIngressoOspite(roomId, token, { invia = inviaIngress
   } catch (_) {
     return false;
   }
+}
+
+// [palacan-rospiti1] OSPITE: chi ci ha invitato e l'azienda, per il nome della chat (utils/nomeChatOspite.js). Sincrono: null finche'
+// l'elenco non e' caricato; al primo caricamento si chiede di ridisegnare l'elenco delle chat.
+export function invitoOspiteDi(roomId) {
+  const io = utenteCorrenteNomi();
+  if (!io) return null;
+  if (io !== utente) {
+    pronte().then((ok) => { if (ok && stanze.size) avvisaElenco(); }).catch(() => {});
+    return null;
+  }
+  const id = String(roomId ?? '').trim();
+  const invitante = stanze.get(id);
+  return invitante ? { invitante, azienda: aziende.get(id) || null } : null;
 }

@@ -48,7 +48,10 @@ export async function sincronizzaDaBackup({ username, token, chiave, olm, api, i
     } catch (_) {
       chiavi = 0;
     }
-    return { esito: 'sincronizzato', nuove, chiavi, riassunto: riassuntoRipristino(bundle) };
+    return {  // [palacan-chiavi1] con la chiave principale del backup, se c'e' (App la adotta se questo dispositivo non l'ha)
+      esito: 'sincronizzato', nuove, chiavi, riassunto: riassuntoRipristino(bundle),
+      ...(bundle && bundle.chiavePrincipale ? { principale: bundle.chiavePrincipale } : {}),
+    };
   } catch (_) {
     return { esito: 'errore', nuove: 0 };
   }

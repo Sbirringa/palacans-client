@@ -82,6 +82,9 @@ export async function applicaElenco(elenco, { rientro = false } = {}) {
     if (!id) return stanza;
     if (!stanzaPrivata(stanza)) {  // [palacan-a2] chat aziendale: preferenze e letto fino a sul dispositivo
       const primaAz = stanze.get(id);
+      // [palacan-ospiti7] chat ospite nascosta solo perche' all'avvio il suo segreto non era ancora caricato: la voce PRIVATA del
+      // dispositivo non diventa aziendale (prima veniva sovrascritta e salvata: dopo un ricaricamento la chat spariva)
+      if (primaAz && primaAz.privata && stanza.nascosta) return stanza;
       const ultimoAz = numero(stanza.ultimo_numero ?? stanza.ultimoNumero);
       const voceAz = primaAz && primaAz.aziendale ? { ...primaAz } : {
         aziendale: true,

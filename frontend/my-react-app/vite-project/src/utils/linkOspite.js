@@ -41,7 +41,7 @@ export function leggiFrammentoOspite(frammento) {
 export function salvaOspitePendente(voce) {
   try {
     if (voce && tokenValido(voce.token) && voce.segreto && voce.invitante) {
-      window.localStorage.setItem(CHIAVE_PENDENTE, JSON.stringify({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }));
+      window.localStorage.setItem(CHIAVE_PENDENTE, JSON.stringify(conAzienda({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }, voce.azienda)));  // [palacan-rospiti1]
     }
   } catch (_) {
     /* senza localStorage l'invito si usa solo restando sulla pagina */
@@ -86,7 +86,22 @@ export function formaOspite(room, segretoDi = () => null) {
       workspaceId: null,
     };
   }
+  if (id) nascosteSenzaSegreto.add(String(id));  // [palacan-ospiti7]
   return { ...room, ospite: true, nascosta: true };
+}
+
+// [palacan-ospiti7] Chat ospite nascoste perche' il segreto non c'era ANCORA (all'avvio i segreti si caricano dopo il primo elenco).
+// Appena caricati i segreti, App chiede se qualcuna ora si puo' mostrare: se si', l'elenco si ricarica una volta.
+const nascosteSenzaSegreto = new Set();
+export function ospiteNascostaOraConSegreto(segretoDi = () => null) {
+  let ora = false;
+  for (const id of Array.from(nascosteSenzaSegreto)) {
+    if (segretoDi(id)) {
+      nascosteSenzaSegreto.delete(id);
+      ora = true;
+    }
+  }
+  return ora;
 }
 
 // Minuti -> { quanti, unita: 'minuti' | 'ore' | 'giorni' } (la forma piu' semplice esatta).
@@ -105,7 +120,7 @@ const CHIAVE_RITORNO = 'palacan_ospite_ritorno';
 export function segnaRitornoOspite(voce) {
   try {
     if (voce && tokenValido(voce.token) && voce.segreto && voce.invitante) {
-      window.sessionStorage.setItem(CHIAVE_RITORNO, JSON.stringify({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }));
+      window.sessionStorage.setItem(CHIAVE_RITORNO, JSON.stringify(conAzienda({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }, voce.azienda)));  // [palacan-rospiti1]
     }
   } catch (_) {
     /* senza sessionStorage si riapre il link a mano */
@@ -121,4 +136,10 @@ export function prendiRitornoOspite() {
   } catch (_) {
     return null;
   }
+}
+
+// [palacan-rospiti1] il nome dell'azienda (da GET /ospiti/link) resta con l'invito: serve al nome della chat sul dispositivo dell'ospite
+function conAzienda(voce, azienda) {
+  const nome = typeof azienda === 'string' ? azienda.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 100) : '';
+  return nome ? { ...voce, azienda: nome } : voce;
 }

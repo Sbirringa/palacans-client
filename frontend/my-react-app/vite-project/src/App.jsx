@@ -355,6 +355,8 @@ import { ID_PROVVISORIO, nuovoIdProvvisorio } from './utils/idProvvisorio';  // 
 import { preparaDatiLocali, leggiLocale, salvaLocale } from './utils/datiLocaliCifrati';  // [palacan-9a2]
 import { ricordaChiaveBackup, chiaveBackupSalvata } from './utils/chiaveBackup';  // [palacan-n4]
 import { caricaBackupUnito } from './utils/backupUnito';  // [palacan-n6] backup unito a quello del server
+import { ospiteNascostaOraConSegreto } from './utils/linkOspite';  // [palacan-ospiti7]
+import { segretoConfermato as segretoConfermatoOspiti7 } from './utils/segretiStanze';  // [palacan-ospiti7]
 
 /* ══════════════════════════════════════════════════════════════════════════
    UTILITIES
@@ -3860,6 +3862,9 @@ const checkKeysHealth = useCallback(
     // lo passa, vedi ensureEnoughOTKs in olmService.js) falliva con un
     // errore 500 (violazione di chiave esterna: one_time_keys.device_id
     // punta a un device_id mai esistito nella tabella devices).
+    // [palacan-chiavi1] ECCEZIONE MIRATA approvata: prima il dispositivo (stessa chiave: niente si cancella), poi le OTK.
+    // Senza, all'attivazione le OTK arrivavano prima del dispositivo e il server le salvava senza dispositivo.
+    await apiService.uploadIdentityKey(olmService.getCurve25519Key(account), token, olmService.getOrCreateDeviceId());
     const otks = olmService.generateAndGetOTKs(account, username, 50);
     await apiService.uploadOneTimeKeys(otks, token, olmService.getOrCreateDeviceId());
 
@@ -3931,7 +3936,7 @@ const checkKeysHealth = useCallback(
       curva: olmService.getCurve25519Key(olmAccountRef.current || olmAccount),
     }));
     const primo = setTimeout(controlla, 5000);
-    const giro = setInterval(controlla, 30 * 60 * 1000);
+    const giro = setInterval(() => { if (document.visibilityState === 'visible') controlla(); }, 30 * 60 * 1000);  // [palacan-sonno2] solo a scheda visibile
     return () => {
       clearTimeout(primo);
       clearInterval(giro);
@@ -5270,7 +5275,8 @@ const handleHideMessageForMe = async (msg) => {
       avviaChiaveAzienda({ io: currentUsername, token: authTokenRef.current, azienda: currentWorkspaceId, amministratore }).catch(() => null);
     };
     const primo = setTimeout(giro, 3000);
-    const ogni = setInterval(giro, 10 * 60 * 1000);
+    // [palacan-sonno2] solo con la scheda visibile: a scheda nascosta questo giro svegliava il database ogni 10 minuti
+    const ogni = setInterval(() => { if (document.visibilityState === 'visible') giro(); }, 10 * 60 * 1000);
     return () => {
       fermo = true;
       clearTimeout(primo);
@@ -5282,6 +5288,73 @@ const handleHideMessageForMe = async (msg) => {
   // In sottofondo, non blocca niente. Due tentativi: il dispositivo va prima registrato (chiavi PQ, PQ4).
   useEffect(() => {
     if (!authToken || !currentUsername) return undefined;
+    // [palacan-chiavi1] ECCEZIONE MIRATA approvata. Dispositivo "da approvare" (l'account ha una chiave principale che
+    // questo dispositivo non ha: ripristinato prima che il backup la contenesse) -> la si cerca nel backup a intervalli
+    // crescenti, e lo si scrive in console (prima: in silenzio, e nessuno gli mandava piu' le chiavi delle chat).
+    // Dispositivo firmato -> si carica subito il backup, cosi' contiene la chiave principale per i prossimi dispositivi.
+    const ATTESE_PRINCIPALE_MS = [15000, 30000, 60000, 120000, 300000];
+    let fermoL4c = false;
+    let giroL4c = 0;
+    let attesaL4c = null;
+    let backupDopoFirma = false;
+    const datiL4c = () => {
+      const conto = olmAccountRef.current;
+      return conto ? {
+        io: currentUsername,
+        token: authTokenRef.current || authToken,
+        dispositivo: olmService.getOrCreateDeviceId(),
+        curva: olmService.getCurve25519Key(conto),
+        ed: olmService.getEd25519Key(conto),
+      } : null;
+    };
+    const dopoChiavePrincipale = async (esito) => {
+      if (fermoL4c || !esito) return;
+      if (esito.stato === 'firmato') {
+        if (!backupDopoFirma && backupPassphraseRef.current) {
+          backupDopoFirma = true;
+          uploadBackupNow(currentUsername, authTokenRef.current || authToken, backupPassphraseRef.current);
+        }
+        return;
+      }
+      if (esito.stato !== 'da_approvare' || attesaL4c) return;
+      const chiave = backupPassphraseRef.current;
+      if (!chiave) {
+        console.log('🛡️ [L4c] questo dispositivo aspetta la chiave principale: senza la chiave del backup serve l\'approvazione da un altro dispositivo');
+        return;
+      }
+      let firmato = false;
+      try {
+        const scaricato = await apiService.downloadKeyBackup(authTokenRef.current || authToken);
+        const vecchio = Boolean(scaricato) && typeof chiave !== 'string' && Number(scaricato.kdf_iterations) >= 1000;
+        const bundle = scaricato && !vecchio ? await olmService.decryptBackupBundle(scaricato, chiave) : null;
+        const dati = datiL4c();
+        if (!fermoL4c && dati && bundle && bundle.chiavePrincipale) {
+          ripristinaChiavePrincipaleDaBackup(currentUsername, bundle.chiavePrincipale);
+          const dopo = await assicuraChiavePrincipale(dati);
+          firmato = Boolean(dopo && dopo.stato === 'firmato');
+        }
+      } catch (_) {
+        firmato = false;
+      }
+      if (fermoL4c) return;
+      if (firmato) {
+        console.log('🛡️ [L4c] questo dispositivo aspetta la chiave principale: presa dal backup, dispositivo firmato');
+        dopoChiavePrincipale({ stato: 'firmato' });
+        return;
+      }
+      if (giroL4c >= ATTESE_PRINCIPALE_MS.length) {
+        console.warn('⚠️ [L4c] questo dispositivo aspetta la chiave principale: non e\' nel backup, serve l\'approvazione da un altro dispositivo');
+        return;
+      }
+      const attesa = ATTESE_PRINCIPALE_MS[giroL4c];
+      giroL4c += 1;
+      console.log(`🛡️ [L4c] questo dispositivo aspetta la chiave principale: non ancora nel backup, riprovo tra ${Math.round(attesa / 1000)} s`);
+      attesaL4c = setTimeout(() => {
+        attesaL4c = null;
+        const dati = datiL4c();
+        if (dati && !fermoL4c) assicuraChiavePrincipale(dati).then(dopoChiavePrincipale).catch(() => {});
+      }, attesa);
+    };
     const provaChiavePrincipale = () => {
       const contoL4c2 = olmAccountRef.current;
       if (!contoL4c2) return;
@@ -5291,11 +5364,13 @@ const handleHideMessageForMe = async (msg) => {
         dispositivo: olmService.getOrCreateDeviceId(),
         curva: olmService.getCurve25519Key(contoL4c2),
         ed: olmService.getEd25519Key(contoL4c2),  // [palacan-g2firmav2] firma v2 del dispositivo
-      }).catch(() => {});
+      }).then((esito) => dopoChiavePrincipale(esito)).catch(() => {});  // [palacan-chiavi1]
     };
     const primoTentativo = setTimeout(provaChiavePrincipale, 5000);
     const secondoTentativo = setTimeout(provaChiavePrincipale, 60000);
     return () => {
+      fermoL4c = true;  // [palacan-chiavi1]
+      if (attesaL4c) clearTimeout(attesaL4c);
       clearTimeout(primoTentativo);
       clearTimeout(secondoTentativo);
     };
@@ -5305,7 +5380,10 @@ const handleHideMessageForMe = async (msg) => {
   useEffect(() => {
     if (!currentUsername) return;
     impostaUtenteNomi(currentUsername);
-    impostaUtenteSegreti(currentUsername);  // [palacan-metadati-a4.1b]
+    impostaUtenteSegreti(currentUsername)  // [palacan-metadati-a4.1b]
+      // [palacan-ospiti7] una chat ospite arrivata nell'elenco prima dei segreti era nascosta: ora che ci sono, l'elenco si ricarica
+      .then(() => { if (ospiteNascostaOraConSegreto(segretoConfermatoOspiti7)) window.dispatchEvent(new CustomEvent('palacan:stanze-cambiate')); })
+      .catch(() => {});
     impostaUtenteRecapito(currentUsername);  // [palacan-metadati-a4.4c]
     impostaUtenteAttivita(currentUsername);  // [palacan-m3b] ordine delle chat di questo utente
     applicaLinguaAccount(currentUsername);  // [palacan-lingua1] la lingua scelta nell'account (anche da un altro dispositivo)
@@ -5328,6 +5406,19 @@ const handleHideMessageForMe = async (msg) => {
         // dispositivo: si rileggono sempre e, se la chiave e' cambiata, se ne ripubblica subito l'impronta
         await impostaUtenteRecapito(currentUsername).catch(() => null);
         if (!fermo) pubblicaImprontaSeServe(authTokenRef.current || authToken).catch(() => false);
+      }
+      // [palacan-chiavi1] il backup sincronizzato porta la chiave principale (creata su un altro mio dispositivo): si adotta
+      if (esito.esito === 'sincronizzato' && esito.principale && !improntaPrincipale(currentUsername) && olmAccountRef.current) {
+        ripristinaChiavePrincipaleDaBackup(currentUsername, esito.principale);
+        const contoSync = olmAccountRef.current;
+        assicuraChiavePrincipale({
+          io: currentUsername,
+          token: authTokenRef.current || authToken,
+          dispositivo: olmService.getOrCreateDeviceId(),
+          curva: olmService.getCurve25519Key(contoSync),
+          ed: olmService.getEd25519Key(contoSync),
+        }).then((e) => { if (e && e.stato === 'firmato') console.log('🛡️ [L4c] chiave principale presa dal backup sincronizzato: dispositivo firmato'); })
+          .catch(() => {});
       }
       if (esito.esito === 'sincronizzato' && esito.nuove > 0) {
         dimenticaElenco();

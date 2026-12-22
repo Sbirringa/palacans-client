@@ -46,6 +46,7 @@ import { usaAnteprime, ricordaAnteprima } from '../utils/anteprimeChat';  // [pa
 import { timerAttivo } from '../utils/timerStanza';  // [palacan-antep1]
 import { eGruppoPrivato, imparaNomeStanza } from '../utils/nomiStanze';  // [palacan-metadati-a3.2a]
 import { nomeLocale } from '../utils/nomiStanze';  // [palacan-correzioni-prove]
+import { nomeChatOspite } from '../utils/nomeChatOspite';  // [palacan-rospiti1]
 import { eNomeCifrato } from '../utils/chiaveAzienda';  // [palacan-chiaveaz3] mai mostrare un nome cifrato
 import { invitaConNome, apriNomiInviti } from '../utils/nomiInviti';  // [palacan-metadati-a3.2b2]
 import { ruotaRecapito, segnaSbloccato } from '../utils/recapito';  // [palacan-metadati-a4.4c3]
@@ -57,7 +58,7 @@ import PasswordRequirementsChecklist, { isPasswordValid } from '../components/Pa
 // [palacan-correzioni-prove] nome da mostrare: per un gruppo privato quello piu' recente conosciuto dal dispositivo
 function nomeMostratoStanza(stanza) {
   if (!stanza) return '';
-  return (eGruppoPrivato(stanza) && nomeLocale(stanza.id)) || stanza.name || '';
+  return nomeChatOspite(stanza, linguaOspiti(i18n)) || (eGruppoPrivato(stanza) && nomeLocale(stanza.id)) || stanza.name || '';  // [palacan-rospiti1]
 }
 
 // [palacan-rinomina_gruppo] Rinominare un gruppo privato: solo il creatore, secondo lo stato firmato del gruppo (il server non sa chi l'ha
@@ -1205,7 +1206,7 @@ function nomeVisibileStanza(room, currentUsername) {
   if (room.room_kind === 'direct' || room.roomKind === 'direct') {
     return altriPartecipantiDiretta(room, currentUsername).join(', ');
   }
-  return room.name || '';
+  return nomeChatOspite(room, linguaOspiti(i18n)) || room.name || '';  // [palacan-rospiti1]
 }
 
 function ConversationInfoPanel({ room, authToken, currentUsername, onClose, onAddFriend, onRename, onLeave, showToast }) {
@@ -2046,7 +2047,7 @@ const ConversationListItem = ({ room, currentRoom, onClick, draftText, isMuted, 
   const others = isDirect ? getDirectRoomOthers(room) : [];
   const directDisplayName = isDirect && others.length > 0 ? others.join(', ') : null;
   const avatarSeed = isDirect ? (others[0] || room?.name || roomId) : (room?.name || roomId);
-  const displayName = directDisplayName || room?.name || t('dashboard.list_item.default_room_name');
+  const displayName = directDisplayName || nomeChatOspite(room, linguaOspiti(i18n)) || room?.name || t('dashboard.list_item.default_room_name');  // [palacan-rospiti1]
 
   return (
     <button
@@ -4496,7 +4497,7 @@ const ChatLayout = ({
       )}
       {showOspitiPanel && (  /* [palacan-ospiti2b] */
         <SlideOver title={testiOspitiAdmin(linguaOspiti(i18n)).titolo} onClose={() => setShowOspitiPanel(false)}>
-          <OspitiPanel authToken={authToken} />
+          <OspitiPanel authToken={authToken} senzaTitolo />  {/* [palacan-rospiti1] il titolo e' gia' quello del riquadro */}
         </SlideOver>
       )}
       </AnimatePresence>

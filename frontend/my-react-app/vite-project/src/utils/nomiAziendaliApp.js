@@ -198,6 +198,8 @@ function tieniConsegne({ io, token, azienda }) {
   const giro = { io, azienda, token, timer: null };
   giro.timer = setInterval(async () => {
     if ((await utente().catch(() => null)) !== io) { fermaConsegne(); return; }
+    // [palacan-sonno2] ogni 30 secondi una richiesta al server: a scheda nascosta teneva il database SEMPRE acceso
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
     await consegnaChiaveMancante({ io, token: giro.token, azienda }).catch(() => 0);
   }, CONSEGNA_OGNI_MS);
   giroConsegne = giro;
