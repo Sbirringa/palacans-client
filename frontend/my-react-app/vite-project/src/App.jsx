@@ -1428,7 +1428,7 @@ const checkKeysHealth = useCallback(
       }
 
       const peers = (Array.isArray(users) ? users : []).filter(
-        (u) => u.username && u.username !== username
+        (u) => u.username && u.username !== username && u.is_active !== false  // [palacan-fuori1] (ECCEZIONE MIRATA, approvata) mai a chi e' disattivato
       );
       // [palacan-metadati-a4.2b] stato del gruppo cifrato e firmato: sincronizzato in sottofondo (non blocca la condivisione delle chiavi)
       if (olmAccountRef.current) sincronizzaStatoGruppo({ roomId: normalizedRoom, utenti: users, io: username, token: authTokenRef.current, firmatore: (testo) => olmAccountRef.current.sign(testo), miaChiave: olmService.getEd25519Key(olmAccountRef.current) }).catch(() => {});

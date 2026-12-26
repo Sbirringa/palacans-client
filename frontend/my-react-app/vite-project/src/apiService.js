@@ -837,6 +837,12 @@ export const getWorkspaceColleagues = async (token) => {
   return Array.isArray(res) ? res.map(normalizeUser) : [];
 };
 
+// [palacan-fuori1] per l'amministratore: tutte le persone dell'azienda, anche bloccate (GET /auth/admin/persone)
+export const getWorkspacePeople = async (token) => {
+  const res = await fetchWithAuth('/auth/admin/persone', token, { method: 'GET' });
+  return Array.isArray(res) ? res.map(normalizeUser) : [];
+};
+
 // [palacan-pannello1] true se l'account deve ancora cambiare la password scelta dall'amministratore (GET /auth/me)
 export const leggiObbligoPassword = async (token) => {
   const io = await fetchWithAuth('/auth/me', token, { method: 'GET' });
@@ -2074,9 +2080,16 @@ export const revokeDevice = async (deviceRowId, token, password = null) => {  //
 };
 
 
+// [palacan-fuori1] persone disattivate o sospese: per un minuto non si richiedono le loro chiavi (prima: decine di 404 e 429)
+const DISATTIVATO_MS = 60 * 1000;
+const utentiDisattivati = new Map();  // utente -> fino a quando
+
 export const getDeviceBundles = async (username, token) => {
   if (!username) {
     throw new Error('username mancante');
+  }
+  if ((utentiDisattivati.get(String(username)) || 0) > Date.now()) {
+    return Object.assign([], { principale: null, elenco: null, disattivato: true });
   }
 
   const res = await leggiSenzaAccesso(  // [palacan-m6c]
@@ -2090,6 +2103,9 @@ export const getDeviceBundles = async (username, token) => {
   const bundles = Array.isArray(res?.bundles) ? res.bundles : [];
   bundles.principale = res && res.principale ? res.principale : null;  // [palacan-l4c3] chiave principale (firma incrociata)
   bundles.elenco = res && res.elenco ? res.elenco : null;  // [palacan-t22elenco] T2-2 elenco firmato dei dispositivi
+  bundles.disattivato = Boolean(res && res.disattivato);  // [palacan-fuori1]
+  if (bundles.disattivato) utentiDisattivati.set(String(username), Date.now() + DISATTIVATO_MS);
+  else utentiDisattivati.delete(String(username));
 
   console.log('[apiService.getDeviceBundles] bundles ricevuti', {
     username,

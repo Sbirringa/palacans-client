@@ -19,6 +19,7 @@ import {
 } from './adminApiService';
 import { membriDaMostrare, ruoliDaMostrare } from '../utils/nomiAziendaliApp';  // [palacan-chiaveaz3] ruoli leggibili
 import { eNomeCifrato } from '../utils/chiaveAzienda';  // [palacan-chiaveaz3]
+import { etichettaRuolo } from './etichettaRuolo';  // [palacan-fuori1]
 
 const STATUS_OPTIONS = [
   { value: 'active', label: 'Attiva', icon: CheckCircle2 },
@@ -439,6 +440,11 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
                           <div className="min-w-0">
                             <p className={`truncate text-sm ${T.text}`}>
                               {m.username}
+                              {m.is_active === false && (  /* [palacan-fuori1] */
+                                <span className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] ${T.dangerSoftBg} ${T.danger}`}>
+                                  {t('admin.users_table.status_blocked_badge')}
+                                </span>
+                              )}
                               {m.muted && (
                                 <span className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] ${T.dangerSoftBg} ${T.danger}`}>
                                   {t('admin.room_detail.muted_badge')}
@@ -446,7 +452,7 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
                               )}
                             </p>
                             <p className={`text-[11px] ${T.textFaint}`}>
-                              {m.global_role?.name || t('admin.room_detail.no_global_role')}
+                              {etichettaRuolo(t, m)}
                               {m.local_role?.name ? ` · ${m.local_role.name}` : ''}
                               {m.joined_at ? <>{' · '}{t('admin.room_detail.since_prefix')} {formatDateTime(m.joined_at)}</> : null}
                             </p>

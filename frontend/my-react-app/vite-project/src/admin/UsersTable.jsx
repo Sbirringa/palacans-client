@@ -27,20 +27,12 @@ import {
 
 import { T } from './theme';
 import { useTranslation } from 'react-i18next';
-import i18n from '../i18n';
-import { getWorkspaceColleagues } from '../apiService';
+// [palacan-fuori1] i nomi dei ruoli: etichettaRuolo.js
+import { getWorkspacePeople } from '../apiService';  // [palacan-fuori1] anche i bloccati: prima sparivano e non si potevano sbloccare
+import { membriDaMostrare } from '../utils/nomiAziendaliApp';
+import { etichettaRuolo } from './etichettaRuolo';
 import { blockUser, unblockUser, resetUserPassword } from './adminApiService';
 import RuoloPersona from './RuoloPersona';  // [palacan-guida1] il ruolo globale della persona
-
-function roleLabel(role) {
-  const map = {
-    admin: i18n.t('admin.users_table.role_admin'),
-    owner: i18n.t('admin.users_table.role_admin'),
-    employee: i18n.t('admin.users_table.role_employee'),
-    consumer: i18n.t('admin.users_table.role_consumer'),
-  };
-  return map[role] || role || '—';
-}
 
 export default function UsersTable({ authToken, showToast, onViewSessions }) {
   const { t } = useTranslation();
@@ -69,8 +61,9 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
     setLoading(true);
     setError(null);
     try {
-      const data = await getWorkspaceColleagues(authToken);
-      setUsers(Array.isArray(data) ? data : []);
+      const data = await getWorkspacePeople(authToken);
+      const senzaNomi = data.map((u) => ({ ...u, global_role: null }));
+      setUsers(await membriDaMostrare(data).catch(() => senzaNomi));  // [palacan-fuori1] nomi dei ruoli in chiaro
     } catch (e) {
       setError(e?.message || t('admin.users_table.error_loading'));
     } finally {
@@ -215,7 +208,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
                       {user.username}
                       {user.is_me && <span className={`ml-1 text-xs ${T.textFaint}`}>{t('admin.users_table.you_suffix')}</span>}
                     </div>
-                    <div className={`text-xs ${T.textFaint}`}>{roleLabel(user.role)}</div>
+                    <div className={`text-xs ${T.textFaint}`}>{etichettaRuolo(t, user)}</div>
                   </div>
                 </div>
                 {!user.is_active && (
@@ -248,7 +241,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
                 {selectedUser.is_active ? t('admin.users_table.status_active') : t('admin.users_table.status_blocked')}
               </span>
             </div>
-            <p className={`text-sm ${T.textMuted} mb-6`}>{roleLabel(selectedUser.role)}</p>
+            <p className={`text-sm ${T.textMuted} mb-6`}>{etichettaRuolo(t, selectedUser)}</p>
 
             {actionError && (
               <div className={`flex items-start gap-2 p-3 mb-4 rounded-lg text-sm ${T.dangerSoftBg} ${T.danger}`}>

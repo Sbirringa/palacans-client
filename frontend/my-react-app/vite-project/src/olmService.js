@@ -2749,7 +2749,7 @@ export async function encryptRoomKeyForAllDevices({
     );
     deviceBundles = [];
   }
-
+  if (!versoMe && deviceBundles && deviceBundles.disattivato) return [];  // [palacan-fuori1] (ECCEZIONE MIRATA, approvata) disattivato o sospeso: niente ripiego
   // [palacan-l4c3] firma incrociata: se il destinatario ha una chiave principale (consegnata o gia' ricordata),
   // ricevono la chiave SOLO i suoi dispositivi firmati. Se nessuno lo e' (o il server non risponde), niente
   // ripiego sul bundle singolo qui sotto: lo aggirerebbe.

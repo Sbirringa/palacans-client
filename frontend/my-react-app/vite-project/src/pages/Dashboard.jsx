@@ -2209,6 +2209,7 @@ const NuovoRepartoForm = ({ handleCreateCorporateRoom, roomNameInput, setRoomNam
         />
         <CampoSegreto
           {...NON_E_LA_PASSWORD /* [palacan-o1segreti] password della stanza, non dell'account */}
+          autoComplete="new-password"  /* [palacan-fuori1] "off" Chrome lo ignora e ci mette la password salvata */
           valore={roomPwdInput}
           onCambia={setRoomPwdInput}
           placeholder={t('dashboard.admin_panel.room_password_placeholder')}
@@ -2238,7 +2239,7 @@ const NuovaPersonaForm = ({
       <h3 className={`mb-3 text-sm font-medium ${T.text}`}>{t('dashboard.admin_panel.new_person_title')}</h3>
       <form onSubmit={handleCreateEmployee} className="space-y-2.5">
         <input
-          autoComplete="username" required value={newEmpUser}
+          autoComplete="off" name="nuova-persona" required value={newEmpUser}  /* [palacan-fuori1] non e' il nome di chi accede: Chrome ci metteva quello dell'amministratore */
           onChange={(e) => setNewEmpUser(e.target.value.toLowerCase())}
           pattern={SCHEMA_NOME_UTENTE_HTML /* [palacan-dic7] nome NUOVO del dipendente: il browser blocca l'invio se non va bene */}
           title={t('account.username_rules')}
@@ -2248,6 +2249,7 @@ const NuovaPersonaForm = ({
         <CampoSegreto
           {...NON_E_LA_PASSWORD /* [palacan-o1segreti] password TEMPORANEA del dipendente: Chrome non deve salvarla al posto di quella dell'amministratore */}
           required
+          autoComplete="new-password"  /* [palacan-fuori1] "off" Chrome lo ignora e ci mette la password salvata */
           valore={newEmpPass}
           onCambia={setNewEmpPass}
           placeholder={t('dashboard.admin_panel.temp_password_placeholder')}
@@ -4522,6 +4524,7 @@ const ChatLayout = ({
               <CampoSegreto
                 {...NON_E_LA_PASSWORD /* [palacan-o1segreti] password della stanza, non dell'account */}
                 autoFocus
+                autoComplete="new-password"  /* [palacan-fuori1] "off" Chrome lo ignora e ci mette la password salvata */
                 valore={sheetPasswordInput}
                 onCambia={setSheetPasswordInput}
                 placeholder={t('dashboard.chat_layout.room_password_placeholder')}

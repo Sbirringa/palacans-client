@@ -16,7 +16,7 @@ export default function SessionsPanel({ authToken, showToast, preselectedUserId 
 
   useEffect(() => {
     if (!authToken) return;
-    apiService.getWorkspaceColleagues(authToken)
+    apiService.getWorkspacePeople(authToken)  // [palacan-fuori1] anche i bloccati
       .then((list) => setUsers(Array.isArray(list) ? list : []))
       .catch(() => setUsers([]))
       .finally(() => setLoadingUsers(false));
