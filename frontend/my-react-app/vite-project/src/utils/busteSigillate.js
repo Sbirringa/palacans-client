@@ -23,7 +23,7 @@
 import { sendToDevice, sendMessage } from '../wsClient';
 import { impostaDopoReset } from '../wsClient';  // [palacan-m6c]
 import * as apiService from '../apiService';
-import { bustaSupportata, bustaPubblica, chiavePrivataBusta, semeBustaPq } from './busta';  // [palacan-cl2f] semeBustaPq
+import { bustaSupportata, bustaPubblica, chiavePrivataBusta, semeBustaPq, ripubblicaBusta } from './busta';  // [palacan-cl2f] semeBustaPq [palacan-busta1] ripubblicaBusta
 import Olm from '../crypto/olm.js';  // [palacan-cl2f] busta ibrida
 import { valutaBusta } from './bustaFirmata';  // [palacan-cl2g]
 import { valutaBustaDispositivo } from './bustaFirmata';  // [palacan-dic33b2]
@@ -401,8 +401,19 @@ export async function apriBustaRicevuta(username, token, data) {
   try {
     const busta = data?.content?.busta;
     if (!busta || !username) return null;
-    const interno = await apriSigillo(username, busta);
-    if (!interno || !TIPI_SIGILLATI.has(interno.event_type) || !interno.sender || !interno.sender_key) return null;  // [palacan-m6a3]
+    // [palacan-busta1] una busta che non si apre non sparisce piu' in silenzio: riga in console e, se la chiave locale non
+    // la apre, si ripubblica la busta di questo dispositivo (il server poteva averne una diversa da quella in archivio)
+    let interno = null;
+    try {
+      interno = await apriSigillo(username, busta);
+    } catch (erroreApertura) {
+      segnalaNonAperta('non_apribile', erroreApertura);
+      return null;
+    }
+    if (!interno || !TIPI_SIGILLATI.has(interno.event_type) || !interno.sender || !interno.sender_key) {  // [palacan-m6a3]
+      segnalaNonAperta('incompleta_o_tipo_sconosciuto');
+      return null;
+    }
     if (interno.sender === username) {
       // [palacan-dic33b2] da un PROPRIO altro dispositivo: solo richieste e chiavi inoltrate, e solo se la chiave dichiarata e'
       // di un proprio dispositivo attivo e firmato (mai questo stesso dispositivo)
@@ -449,7 +460,8 @@ export async function apriBustaRicevuta(username, token, data) {
       _sigillata: true,
       _firmata: firmata,  // [palacan-sigillo1] mittente autenticato dalla sua chiave principale
     };
-  } catch (_) {
+  } catch (errore) {
+    segnalaNonAperta('errore', errore);  // [palacan-busta1]
     return null;
   }
 }
@@ -727,4 +739,35 @@ export async function inviaContattoAiMieiDispositivi(mittente, token, contenuto)
   } catch (_) {
     return false;
   }
+}
+
+// [palacan-busta1] Busta ricevuta non aperta: al massimo una riga ogni 10 minuti per motivo (mai il contenuto) e, se non si
+// apre con la chiave locale, al massimo una ripubblicazione della propria busta ogni 10 minuti. Mai un'eccezione.
+const AVVISO_BUSTA_MS = 10 * 60 * 1000;
+const ultimiAvvisiBusta = new Map();
+let ultimaRipubblicazioneBusta = 0;
+let ripubblicaPropria = () => ripubblicaBusta();
+function segnalaNonAperta(motivo, errore = null, ora = Date.now()) {
+  try {
+    if (ora - (ultimiAvvisiBusta.get(motivo) || 0) >= AVVISO_BUSTA_MS) {
+      ultimiAvvisiBusta.set(motivo, ora);
+      const tipo = errore && errore.name ? `: ${errore.name}` : '';
+      console.warn(`⚠️ [busta1] busta ricevuta non aperta (${motivo}${tipo})`);
+    }
+    if (motivo === 'non_apribile' && ora - ultimaRipubblicazioneBusta >= AVVISO_BUSTA_MS) {
+      ultimaRipubblicazioneBusta = ora;
+      Promise.resolve().then(() => ripubblicaPropria()).catch(() => false);
+    }
+  } catch (_) {
+    /* mai un'eccezione da un avviso */
+  }
+}
+
+// Solo per i test.
+export function _azzeraAvvisiBusta() {
+  ultimiAvvisiBusta.clear();
+  ultimaRipubblicazioneBusta = 0;
+}
+export function _impostaRipubblicazioneBusta(fn) {
+  ripubblicaPropria = typeof fn === 'function' ? fn : () => ripubblicaBusta();
 }

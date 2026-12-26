@@ -308,3 +308,20 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
     pubblicaBustaSeServe(username, token, invia).catch(() => {});
   });
 }
+
+
+// [palacan-busta1] Una busta ricevuta non si apre con la chiave di questo dispositivo: il server poteva avere, per questo
+// dispositivo, una busta diversa da quella in archivio. Si ripubblica quella locale (la stessa coppia, con le firme di
+// sempre): chi scrive torna a raggiungerci. Mai un'eccezione: false se non c'e' ancora stata una sessione.
+export async function ripubblicaBusta() {
+  try {
+    if (!ultimaRichiesta) return false;
+    const { username, token, invia } = ultimaRichiesta;
+    const nome = String(username);
+    pubblicate.delete(nome);
+    conDispositivo.delete(nome);
+    return await pubblicaBustaSeServe(username, token, invia);
+  } catch (_) {
+    return false;
+  }
+}
