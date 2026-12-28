@@ -1776,7 +1776,7 @@ import { conChiaviMittente, imparaDaPayloadOlm, aggiungiAttestato } from './util
 import { chiaviPqPer, chiudiPerDispositivo, apriSeBusta } from './utils/bustePq';  // [palacan-pq4] doppia busta post-quantum (vedi il file)
 import { firmaPqPerBackup, ripristinaFirmaPqDaBackup } from './utils/firmaPq';  // [palacan-pq5b] chiave di firma ML-DSA-65 nel backup, con l'account
 import { chiavePrincipalePerBackup, ripristinaChiavePrincipaleDaBackup } from './utils/chiavePrincipale';  // [palacan-l4c2] chiave principale nel backup
-import { filtraDispositiviFirmati, principaleDelContatto } from './utils/fiduciaContatti';  // [palacan-l4c3] firma incrociata
+import { filtraDispositiviFirmati, principaleDelContatto } from './utils/fiduciaContatti'; import { dispositiviPerInvio, conChiaviUsaEGetta } from './utils/dispositiviPerInvio';  // [palacan-l4c3] firma incrociata [palacan-consumo1]
 import { contoUsabile, segnaOtkDaSostituire, otkDaSostituire, otkSostituite } from './utils/contoOlm';  // [palacan-pq7] account bloccato, OTK dopo il ripristino
 
 export function encryptMessage(session, plainText) {
@@ -2741,7 +2741,7 @@ export async function encryptRoomKeyForAllDevices({
   try {
     deviceBundles = versoMe  // [palacan-propri1]
       ? await bundlesPropri({ normalizedUsername, targetUsername, sessions, token, dispositiviPropri })
-      : await apiService.getDeviceBundles(targetUsername, token);
+      : await dispositiviPerInvio(targetUsername, token);  // [palacan-consumo1] (ECCEZIONE MIRATA) chi sono i dispositivi, senza consumare chiavi usa e getta
   } catch (e) {
     console.warn(
       `⚠️ getDeviceBundles fallito per ${targetUsername}, fallback a bundle singolo:`,
@@ -2756,7 +2756,7 @@ export async function encryptRoomKeyForAllDevices({
   if (versoMe) {
     // [palacan-propri1] l'elenco e' gia' quello firmato: niente filtro dei contatti, niente ripiego sul bundle singolo
     if (!deviceBundles || deviceBundles.length === 0) return [];
-  } else if (deviceBundles && deviceBundles.length > 0) {
+  } else if (deviceBundles && (deviceBundles.length > 0 || deviceBundles.principale)) {  // [palacan-consumo1] (ECCEZIONE MIRATA) chiave principale e zero dispositivi: si ricorda, e mai il ripiego senza firme
     const filtroL4c3 = await filtraDispositiviFirmati({
       io: normalizedUsername,
       utente: normalizedTarget,
@@ -2797,7 +2797,7 @@ export async function encryptRoomKeyForAllDevices({
   ) {
     throw new Error('roomKeyContent incompleto.');
   }
-
+  if (!versoMe) deviceBundles = await conChiaviUsaEGetta(targetUsername, token, deviceBundles, (id) => sessioneDaUsare(normalizedUsername, `${normalizedTarget}::device::${id}`, getAllSessionsForPeer(sessions, `${normalizedTarget}::device::${id}`)));  // [palacan-consumo1] (ECCEZIONE MIRATA) usa e getta solo se manca una sessione
   const chiaviPqDestinatario = await chiaviPqPer(normalizedTarget, token);  // [palacan-pq4] una volta per destinatario
   const results = [];
 

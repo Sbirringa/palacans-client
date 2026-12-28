@@ -876,7 +876,7 @@ function ReportUserModal({ targetUserId, roomId, authToken, onClose, showToast }
                   value={r.value}
                   checked={reason === r.value}
                   onChange={() => setReason(r.value)}
-                  className="accent-[#14B8A6]"
+                  className="h-[18px] w-[18px] shrink-0 appearance-auto accent-[#14B8A6]"  // [palacan-sblocco1] il cerchietto non si vedeva
                 />
                 {r.label}
               </label>

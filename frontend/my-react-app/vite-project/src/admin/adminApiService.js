@@ -88,8 +88,12 @@ export const forceReauth = async (userId, token) =>
 export const blockUser = async (userId, token) =>
   fetchWithAuth(`/rooms/admin/users/${encode(userId)}/block`, token, { method: 'PATCH' });
 
-export const unblockUser = async (userId, token) =>
-  fetchWithAuth(`/rooms/admin/users/${encode(userId)}/unblock`, token, { method: 'PATCH' });
+// [palacan-sblocco1] riparteDaAdesso: true = non vedra' i messaggi scritti mentre era bloccato
+export const unblockUser = async (userId, token, riparteDaAdesso = false) =>
+  fetchWithAuth(`/rooms/admin/users/${encode(userId)}/unblock`, token, {
+    method: 'PATCH',
+    body: JSON.stringify({ riparte_da_adesso: riparteDaAdesso === true }),
+  });
 
 export const resetUserPassword = async (userId, token) =>
   fetchWithAuth(`/rooms/admin/users/${encode(userId)}/reset-password`, token, { method: 'POST' });

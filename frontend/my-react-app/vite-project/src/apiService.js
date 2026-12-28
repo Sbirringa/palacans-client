@@ -2131,6 +2131,7 @@ function copiaDispositivi(origine) {
   const copia = [...origine];
   copia.principale = origine.principale;
   copia.elenco = origine.elenco;
+  copia.disattivato = Boolean(origine.disattivato);  // [palacan-consumo1]
   return copia;
 }
 
@@ -2158,6 +2159,7 @@ export const getDispositiviDi = async (username, token) => {
         const dispositivi = Array.isArray(res?.dispositivi) ? res.dispositivi : [];
         dispositivi.principale = res && res.principale ? res.principale : null;
         dispositivi.elenco = res && res.elenco ? res.elenco : null;  // [palacan-t22elenco] T2-2 elenco firmato dei dispositivi
+        dispositivi.disattivato = Boolean(res && res.disattivato);  // [palacan-consumo1] bloccato o sospeso
         return dispositivi;
       } catch (errore) {
         if (errore && errore.status === 404) dispositiviAssenti.set(chi, Date.now() + ASSENTE_DISPOSITIVI_MS);

@@ -214,6 +214,7 @@ import DebugLogOverlay from './debugLogOverlay';
 import * as olmService from './olmService';
 import { registraCreatore, mittenteVerificato, valutaChiave, trovaChiaveDellaStanza } from './utils/creatoriChiavi';  // [palacan-metadati-3.1] [palacan-metadati-3.4b]
 import { programmaRichiestaMembri, segnaRichiesta, destinatariRichiesta, gestisciEventoChiaveMembro } from './utils/richiesteChiavi';  // [palacan-n5]
+import { cambiaChiavePerPrudenza } from './utils/elencoIgnoto';  // [palacan-consumo1]
 import { confermaAutoreFirmato, mettiInAttesaDiFirma, impostaFirmatario, impostaRitentativo } from './utils/firmaAutore';  // [palacan-n5e]
 import { adottaPrincipaleRicevuta } from './utils/consegnaPrincipale';  // [palacan-f5principale] F5a
 import { mittenteGarantito } from './utils/garanziaMittente';  // [palacan-kric2] revisione crypto layer K2 K3
@@ -1398,6 +1399,13 @@ const checkKeysHealth = useCallback(
           delete roomKeySharedWithRef.current[normalizedRoom];
         }
         olmService.saveRoomDevices(username, normalizedRoom, users.dispositivi);
+      }
+      // [palacan-consumo1] (ECCEZIONE MIRATA) elenco dei dispositivi non arrivato (chat private): non si sa se qualcuno e' stato
+      // revocato. Prima si teneva la chiave vecchia; ora si cambia per prudenza, una volta sola finche' l'elenco non torna.
+      if (cambiaChiavePerPrudenza(normalizedRoom, users?.dispositivi)) {
+        console.log(`🔄 [DIAG-KEY] Elenco dei dispositivi non arrivato, rotazione prudente della sessione Megolm per room=${normalizedRoom}`);
+        olmService.clearOutboundGroupSession(username, normalizedRoom);
+        delete roomKeySharedWithRef.current[normalizedRoom];
       }
 
       /* ── nuovo: rotazione periodica Megolm per eta' (7 giorni), non solo

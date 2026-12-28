@@ -33,6 +33,7 @@ import { membriDaMostrare } from '../utils/nomiAziendaliApp';
 import { etichettaRuolo } from './etichettaRuolo';
 import { blockUser, unblockUser, resetUserPassword } from './adminApiService';
 import RuoloPersona from './RuoloPersona';  // [palacan-guida1] il ruolo globale della persona
+import FinestraSblocco from './FinestraSblocco';  // [palacan-sblocco1] cosa potra' leggere dopo lo sblocco
 
 export default function UsersTable({ authToken, showToast, onViewSessions }) {
   const { t } = useTranslation();
@@ -50,6 +51,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
   // rileggibile dopo, né dal backend né riaprendo questo pannello.
   const [revealedPassword, setRevealedPassword] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [daSbloccare, setDaSbloccare] = useState(false);  // [palacan-sblocco1] finestra aperta
 
   const notify = (message, kind = 'info') => {
     if (typeof showToast === 'function') {
@@ -89,12 +91,13 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
 
   const handleSelectUser = (user) => {
     setSelectedUserId(user.id);
+    setDaSbloccare(false);  // [palacan-sblocco1]
     setActionError(null);
     setRevealedPassword(null);
     setCopied(false);
   };
 
-  const handleToggleBlock = async () => {
+  const handleToggleBlock = async (riparteDaAdesso = false) => {  // [palacan-sblocco1]
     if (!selectedUser) return;
     setActionLoading(true);
     setActionError(null);
@@ -102,7 +105,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
       const isCurrentlyActive = selectedUser.is_active;
       const result = isCurrentlyActive
         ? await blockUser(selectedUser.id, authToken)
-        : await unblockUser(selectedUser.id, authToken);
+        : await unblockUser(selectedUser.id, authToken, riparteDaAdesso);
 
       setUsers((prev) =>
         prev.map((u) => (u.id === selectedUser.id ? { ...u, is_active: result.is_active } : u))
@@ -115,6 +118,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
       setActionError(e?.message || t('admin.users_table.error_toggle_block'));
     } finally {
       setActionLoading(false);
+      setDaSbloccare(false);  // [palacan-sblocco1]
     }
   };
 
@@ -277,13 +281,24 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
               <button
                 type="button"
                 disabled={actionLoading || selectedUser.is_me}
-                onClick={handleToggleBlock}
+                onClick={() => (selectedUser.is_active ? handleToggleBlock() : setDaSbloccare(true))}
                 title={selectedUser.is_me ? t('admin.users_table.cannot_block_self') : undefined}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm ${T.text} border ${T.border} ${T.surfaceHover} disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150`}
               >
                 {selectedUser.is_active ? <ShieldOff size={15} /> : <ShieldCheck size={15} />}
                 {selectedUser.is_active ? t('admin.users_table.block_user_button') : t('admin.users_table.unblock_user_button')}
               </button>
+              {selectedUser.is_active && !selectedUser.is_me && (
+                <p className={`-mt-1 mb-1 px-1 text-xs ${T.textFaint}`}>{t('admin.users_table.block_user_hint')}</p>
+              )}
+              {daSbloccare && !selectedUser.is_active && (
+                <FinestraSblocco
+                  nome={selectedUser.username}
+                  inCorso={actionLoading}
+                  onAnnulla={() => setDaSbloccare(false)}
+                  onSblocca={handleToggleBlock}
+                />
+              )}
 
               <button
                 type="button"

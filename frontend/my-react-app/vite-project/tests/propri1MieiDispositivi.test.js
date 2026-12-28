@@ -100,7 +100,7 @@ describe('propri1 - collegamenti nel codice', () => {
     const olm = leggi('src/olmService.js');
     expect(olm).toContain('async function bundlesPropri(');
     expect(olm).toContain('if (versoMe && (!(dispositiviPropri instanceof Map) || dispositiviPropri.size === 0)) return [];');
-    expect(olm).toContain("    if (!deviceBundles || deviceBundles.length === 0) return [];\n  } else if (deviceBundles && deviceBundles.length > 0) {");
+    expect(olm).toContain("    if (!deviceBundles || deviceBundles.length === 0) return [];\n  } else if (deviceBundles && (deviceBundles.length > 0 || deviceBundles.principale)) {");  // [palacan-consumo1]
   });
 
   it('busteSigillate: "da me" anche chiavi di stanza e richieste gestite; inviti mai; nessuna chiave usa e getta consumata', () => {
