@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNomi } from './Nome';  // [palacan-nomiaz3]
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck, ShieldAlert, X, QrCode, ScanLine } from 'lucide-react';
 import {
@@ -51,6 +52,7 @@ const TESTI_ESITO = {
 };
 
 export default function SafetyNumberPanel({ username, peerUsername, myIdentityKey, onClose }) {
+  const nomi = useNomi();  // [palacan-nomiaz3] solo per il titolo: numero e codice QR usano sempre il codice
   const { t } = useTranslation();
   const [numeroSicurezza, setNumeroSicurezza] = useState(null);
   const [verificato, setVerificato] = useState(false);
@@ -184,7 +186,7 @@ export default function SafetyNumberPanel({ username, peerUsername, myIdentityKe
               <ShieldAlert size={20} className="shrink-0 text-amber-500" />
             )}
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              {t('safety_number.title', { peer: peerUsername, defaultValue: `Verifica identità di ${peerUsername}` })}
+              {t('safety_number.title', { peer: nomi(peerUsername), defaultValue: `Verifica identità di ${nomi(peerUsername)}` })}
             </h3>
           </div>
           {onClose && (

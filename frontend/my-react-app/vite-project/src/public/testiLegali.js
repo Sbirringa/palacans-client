@@ -11,7 +11,7 @@
 import { useTranslation } from 'react-i18next';
 
 export const TITOLARE = { nome: 'Palacans', email: 'info@palacans.com' };  // [palacan-dic28] casella del progetto, mai un'email personale
-export const DATA_TESTI_LEGALI = '2026-12-20';  // [palacan-testi1] nome utente cifrato, messaggi fino all'eliminazione [palacan-pushprivacy] notifiche push descritte come sono; prima: 2026-12-08 [palacan-testi-autoelim]  // [palacan-testiaz1] era 2026-12-15  // [palacan-guida1] ospiti; era 2026-12-19
+export const DATA_TESTI_LEGALI = '2026-12-29';  // [palacan-testi1] nome utente cifrato, messaggi fino all'eliminazione [palacan-pushprivacy] notifiche push descritte come sono; prima: 2026-12-08 [palacan-testi-autoelim]  // [palacan-testiaz1] era 2026-12-15  // [palacan-guida1] ospiti; era 2026-12-19
 export const ETA_MINIMA = 16;
 
 const en = {
@@ -40,7 +40,7 @@ const en = {
       ] },
       { key: 'required', title: "What you must provide", paragraphs: ["A username and a password are needed to create an account: without them the service cannot work. We ask for nothing else. The encrypted key backup, notifications and reports are optional: you decide whether to use them."] },  // [palacan-docs1]
       { key: 'company', title: 'In company workspaces', paragraphs: [
-        'In a company the organisation is declared, because the admin manages it. The server knows the name of the company, its employees, which departments and chats exist and who is in them, the permissions of each role, and which tasks exist, but not who created them or who they are assigned to. The names of departments, chats and roles, and the title, description and due date of tasks, are encrypted with a company key that only the company\'s devices have. The server does not keep the sender of any message: only the members of a chat see who wrote what. The log of admin actions contains no times and no names: who acted, on whom and the details can be opened only with the company key, and the server sees only the type of action.',  // [palacan-testiaz1] [palacan-testiaz2] attivita' e registro dopo A3
+        'In a company the organisation is declared, because the admin manages it. The server knows the name of the company, how many people it has, which departments and chats exist and who is in them, the permissions of each role, and which tasks exist, but not who created them or who they are assigned to. For the server each person is a random code: the names of employees are encrypted, and the server never receives them, nor their passwords. The names of employees, departments, chats and roles, and the title, description and due date of tasks, are encrypted with a company key that only the company\'s devices have. The server does not keep the sender of any message: only the members of a chat see who wrote what. The log of admin actions contains no times and no names: who acted, on whom and the details can be opened only with the company key, and the server sees only the type of action.',  // [palacan-testiaz1] [palacan-testiaz2] attivita' e registro dopo A3
         'For employees\' data, the company that uses Palacans is the controller and Palacans processes the data on its behalf. The company must inform its employees.',
       ] },
       { key: 'notcollect', title: 'What we do not collect', items: [
@@ -109,6 +109,7 @@ const en = {
       ] },
       { key: 'companies', title: 'For companies', paragraphs: [
         'The admin manages employee accounts but does not have the keys to their messages. Like anyone else, the admin reads only the chats they are a member of, and the server does not record who wrote what. The company must tell its employees how it uses Palacans and comply with the employment and privacy laws that apply to it.',  // [palacan-testiaz1]
+        'The admin must keep the recovery code safe. If the admins lose all their devices and the code, we cannot recover the names of employees, departments and roles: we do not have the key.',  // [palacan-nomiaz4]
       ] },
       { key: 'suspension', title: 'Suspension and closure', paragraphs: [
         'We may restrict or close an account that breaks these terms or puts the security of the service or of other people at risk. You can stop using Palacans at any time and delete your account yourself from the app; company accounts are closed by the company.',
@@ -155,7 +156,7 @@ const it = {
       ] },
       { key: 'required', title: "Cosa sei tenuto a fornire", paragraphs: ["Nome utente e password servono per creare l'account: senza, il servizio non può funzionare. Non ti chiediamo nient'altro. Il backup cifrato delle chiavi, le notifiche e le segnalazioni sono facoltativi: decidi tu se usarli."] },
       { key: 'company', title: 'Negli spazi aziendali', paragraphs: [
-        "In un'azienda l'organizzazione è dichiarata, perché l'amministratore la gestisce. Il server conosce il nome dell'azienda, i dipendenti, quali reparti e chat esistono e chi ne fa parte, i permessi di ogni ruolo e quali attività esistono, ma non chi le ha create né a chi sono assegnate. I nomi di reparti, chat e ruoli, e titolo, descrizione e scadenza delle attività, sono cifrati con una chiave dell'azienda che hanno solo i suoi dispositivi. Il server non conserva il mittente di nessun messaggio: chi ha scritto cosa lo vedono solo i membri della chat. Il registro delle azioni amministrative non contiene né orari né nomi: chi ha agito, su chi e i dettagli si possono aprire solo con la chiave dell'azienda, e il server vede solo il tipo di azione.",
+        "In un'azienda l'organizzazione è dichiarata, perché l'amministratore la gestisce. Il server conosce il nome dell'azienda, quante persone ha, quali reparti e chat esistono e chi ne fa parte, i permessi di ogni ruolo e quali attività esistono, ma non chi le ha create né a chi sono assegnate. Per il server ogni persona è un codice casuale: non riceve mai in chiaro i nomi dei dipendenti, né le loro password. I nomi di dipendenti, reparti, chat e ruoli, e titolo, descrizione e scadenza delle attività, sono cifrati con una chiave dell'azienda che hanno solo i suoi dispositivi. Il server non conserva il mittente di nessun messaggio: chi ha scritto cosa lo vedono solo i membri della chat. Il registro delle azioni amministrative non contiene né orari né nomi: chi ha agito, su chi e i dettagli si possono aprire solo con la chiave dell'azienda, e il server vede solo il tipo di azione.",
         "Per i dati dei dipendenti, il titolare è l'azienda che usa Palacans, e Palacans li tratta per suo conto. L'azienda deve informare i propri dipendenti.",
       ] },
       { key: 'notcollect', title: 'Cosa non raccogliamo', items: [
@@ -224,6 +225,7 @@ const it = {
       ] },
       { key: 'companies', title: 'Per le aziende', paragraphs: [
         "L'amministratore gestisce gli account dei dipendenti ma non ha le chiavi dei loro messaggi. Come chiunque, legge solo le chat di cui fa parte, e il server non registra chi ha scritto cosa. L'azienda deve spiegare ai dipendenti come usa Palacans e rispettare le leggi sul lavoro e sulla privacy che la riguardano.",
+        "L'amministratore deve conservare il codice di recupero. Se gli amministratori perdono tutti i dispositivi e il codice, non possiamo recuperare i nomi di dipendenti, reparti e ruoli: non abbiamo la chiave.",
       ] },
       { key: 'suspension', title: 'Sospensione e chiusura', paragraphs: [
         "Possiamo limitare o chiudere un account che viola questi termini o mette a rischio la sicurezza del servizio o di altre persone. Puoi smettere di usare Palacans quando vuoi ed eliminare da solo il tuo account dall'app; gli account aziendali li chiude l'azienda.",
@@ -270,7 +272,7 @@ const fr = {
       ] },
       { key: 'required', title: "Ce que tu dois fournir", paragraphs: ["Un nom d'utilisateur et un mot de passe sont nécessaires pour créer un compte : sans eux, le service ne peut pas fonctionner. Nous ne te demandons rien d'autre. La sauvegarde chiffrée des clés, les notifications et les signalements sont facultatifs : c'est toi qui décides de les utiliser."] },
       { key: 'company', title: "Dans les espaces d'entreprise", paragraphs: [
-        "Dans une entreprise, l'organisation est déclarée, car l'administrateur la gère. Le serveur connaît le nom de l'entreprise, ses employés, les services et les discussions qui existent et qui en fait partie, les permissions de chaque rôle, ainsi que les tâches qui existent, mais pas qui les a créées ni à qui elles sont attribuées. Les noms des services, des discussions et des rôles, ainsi que le titre, la description et l'échéance des tâches, sont chiffrés avec une clé de l'entreprise que seuls ses appareils possèdent. Le serveur ne conserve l'expéditeur d'aucun message : seuls les membres d'une discussion voient qui a écrit quoi. Le journal des actions d'administration ne contient ni heure ni nom : qui a agi, sur qui et les détails ne peuvent être ouverts qu'avec la clé de l'entreprise, et le serveur ne voit que le type d'action.",
+        "Dans une entreprise, l'organisation est déclarée, car l'administrateur la gère. Le serveur connaît le nom de l'entreprise, le nombre de personnes, les services et les discussions qui existent et qui en fait partie, les permissions de chaque rôle, ainsi que les tâches qui existent, mais pas qui les a créées ni à qui elles sont attribuées. Pour le serveur, chaque personne est un code aléatoire : il ne reçoit jamais en clair les noms des employés, ni leurs mots de passe. Les noms des employés, des services, des discussions et des rôles, ainsi que le titre, la description et l'échéance des tâches, sont chiffrés avec une clé de l'entreprise que seuls ses appareils possèdent. Le serveur ne conserve l'expéditeur d'aucun message : seuls les membres d'une discussion voient qui a écrit quoi. Le journal des actions d'administration ne contient ni heure ni nom : qui a agi, sur qui et les détails ne peuvent être ouverts qu'avec la clé de l'entreprise, et le serveur ne voit que le type d'action.",
         "Pour les données des employés, le responsable du traitement est l'entreprise qui utilise Palacans, et Palacans les traite pour son compte. L'entreprise doit informer ses employés.",
       ] },
       { key: 'notcollect', title: 'Ce que nous ne collectons pas', items: [
@@ -339,6 +341,7 @@ const fr = {
       ] },
       { key: 'companies', title: 'Pour les entreprises', paragraphs: [
         "L'administrateur gère les comptes des employés mais n'a pas les clés de leurs messages. Comme tout le monde, il ne lit que les discussions dont il est membre, et le serveur n'enregistre pas qui a écrit quoi. L'entreprise doit expliquer à ses employés comment elle utilise Palacans et respecter le droit du travail et les règles de protection des données qui s'appliquent à elle.",
+        "L'administrateur doit conserver le code de récupération. Si les administrateurs perdent tous leurs appareils et le code, nous ne pouvons pas récupérer les noms des employés, des services et des rôles : nous n'avons pas la clé.",
       ] },
       { key: 'suspension', title: 'Suspension et fermeture', paragraphs: [
         "Nous pouvons restreindre ou fermer un compte qui enfreint ces conditions ou met en danger la sécurité du service ou d'autres personnes. Tu peux arrêter d'utiliser Palacans à tout moment et supprimer toi-même ton compte depuis l'app ; les comptes d'entreprise sont fermés par l'entreprise.",
@@ -385,7 +388,7 @@ const es = {
       ] },
       { key: 'required', title: "Qué debes facilitar", paragraphs: ["Un nombre de usuario y una contraseña son necesarios para crear una cuenta: sin ellos el servicio no puede funcionar. No te pedimos nada más. La copia cifrada de las claves, las notificaciones y los avisos son opcionales: tú decides si usarlos."] },
       { key: 'company', title: 'En los espacios de empresa', paragraphs: [
-        'En una empresa la organización es declarada, porque la gestiona el administrador. El servidor conoce el nombre de la empresa, sus empleados, qué departamentos y chats existen y quién está en ellos, los permisos de cada rol, y qué tareas existen, pero no quién las creó ni a quién están asignadas. Los nombres de departamentos, chats y roles, y el título, la descripción y la fecha límite de las tareas, están cifrados con una clave de la empresa que solo tienen sus dispositivos. El servidor no guarda el remitente de ningún mensaje: solo los miembros de un chat ven quién escribió qué. El registro de acciones de administración no contiene horas ni nombres: quién actuó, sobre quién y los detalles solo se pueden abrir con la clave de la empresa, y el servidor solo ve el tipo de acción.',
+        'En una empresa la organización es declarada, porque la gestiona el administrador. El servidor conoce el nombre de la empresa, cuántas personas tiene, qué departamentos y chats existen y quién está en ellos, los permisos de cada rol, y qué tareas existen, pero no quién las creó ni a quién están asignadas. Para el servidor cada persona es un código aleatorio: nunca recibe en claro los nombres de los empleados, ni sus contraseñas. Los nombres de empleados, departamentos, chats y roles, y el título, la descripción y la fecha límite de las tareas, están cifrados con una clave de la empresa que solo tienen sus dispositivos. El servidor no guarda el remitente de ningún mensaje: solo los miembros de un chat ven quién escribió qué. El registro de acciones de administración no contiene horas ni nombres: quién actuó, sobre quién y los detalles solo se pueden abrir con la clave de la empresa, y el servidor solo ve el tipo de acción.',
         'Para los datos de los empleados, el responsable del tratamiento es la empresa que usa Palacans, y Palacans los trata por su cuenta. La empresa debe informar a sus empleados.',
       ] },
       { key: 'notcollect', title: 'Qué no recogemos', items: [
@@ -454,6 +457,7 @@ const es = {
       ] },
       { key: 'companies', title: 'Para empresas', paragraphs: [
         'El administrador gestiona las cuentas de los empleados, pero no tiene las claves de sus mensajes. Como cualquiera, solo lee los chats de los que es miembro, y el servidor no registra quién escribió qué. La empresa debe explicar a sus empleados cómo usa Palacans y cumplir las leyes laborales y de privacidad que le son aplicables.',
+        'El administrador debe guardar el código de recuperación. Si los administradores pierden todos sus dispositivos y el código, no podemos recuperar los nombres de empleados, departamentos y roles: no tenemos la clave.',
       ] },
       { key: 'suspension', title: 'Suspensión y cierre', paragraphs: [
         'Podemos limitar o cerrar una cuenta que infrinja estos términos o ponga en riesgo la seguridad del servicio o de otras personas. Puedes dejar de usar Palacans cuando quieras y eliminar tú mismo tu cuenta desde la app; las cuentas de empresa las cierra la empresa.',
@@ -500,7 +504,7 @@ const de = {
       ] },
       { key: 'required', title: "Was du angeben musst", paragraphs: ["Benutzername und Passwort sind nötig, um ein Konto zu erstellen: Ohne sie kann der Dienst nicht funktionieren. Mehr verlangen wir nicht. Das verschlüsselte Schlüssel-Backup, Benachrichtigungen und Meldungen sind freiwillig: Du entscheidest, ob du sie nutzt."] },
       { key: 'company', title: 'In Firmenbereichen', paragraphs: [
-        'In einem Unternehmen ist die Organisation offengelegt, weil der Admin sie verwaltet. Der Server kennt den Namen des Unternehmens, die Mitarbeitenden, welche Abteilungen und Chats es gibt und wer darin ist, die Rechte jeder Rolle sowie, welche Aufgaben es gibt, aber nicht, wer sie erstellt hat oder wem sie zugewiesen sind. Die Namen von Abteilungen, Chats und Rollen sowie Titel, Beschreibung und Fälligkeit der Aufgaben sind mit einem Schlüssel des Unternehmens verschlüsselt, den nur seine Geräte haben. Der Server speichert bei keiner Nachricht den Absender: Wer was geschrieben hat, sehen nur die Mitglieder eines Chats. Das Protokoll der Admin-Aktionen enthält weder Uhrzeiten noch Namen: Wer gehandelt hat, an wem und die Details lassen sich nur mit dem Schlüssel des Unternehmens öffnen, und der Server sieht nur die Art der Aktion.',
+        'In einem Unternehmen ist die Organisation offengelegt, weil der Admin sie verwaltet. Der Server kennt den Namen des Unternehmens, die Anzahl der Personen, welche Abteilungen und Chats es gibt und wer darin ist, die Rechte jeder Rolle sowie, welche Aufgaben es gibt, aber nicht, wer sie erstellt hat oder wem sie zugewiesen sind. Für den Server steht jede Person für einen zufälligen Code: Er erhält nie die Namen der Mitarbeitenden im Klartext und auch nicht ihre Passwörter. Die Namen von Mitarbeitenden, Abteilungen, Chats und Rollen sowie Titel, Beschreibung und Fälligkeit der Aufgaben sind mit einem Schlüssel des Unternehmens verschlüsselt, den nur seine Geräte haben. Der Server speichert bei keiner Nachricht den Absender: Wer was geschrieben hat, sehen nur die Mitglieder eines Chats. Das Protokoll der Admin-Aktionen enthält weder Uhrzeiten noch Namen: Wer gehandelt hat, an wem und die Details lassen sich nur mit dem Schlüssel des Unternehmens öffnen, und der Server sieht nur die Art der Aktion.',
         'Für die Daten der Mitarbeitenden ist das Unternehmen, das Palacans nutzt, der Verantwortliche; Palacans verarbeitet sie in seinem Auftrag. Das Unternehmen muss seine Mitarbeitenden informieren.',
       ] },
       { key: 'notcollect', title: 'Was wir nicht erheben', items: [
@@ -569,6 +573,7 @@ const de = {
       ] },
       { key: 'companies', title: 'Für Unternehmen', paragraphs: [
         'Der Admin verwaltet die Konten der Mitarbeitenden, hat aber nicht die Schlüssel zu ihren Nachrichten. Wie alle anderen liest er nur die Chats, in denen er Mitglied ist, und der Server speichert nicht, wer was geschrieben hat. Das Unternehmen muss seinen Mitarbeitenden erklären, wie es Palacans nutzt, und die für es geltenden Arbeits- und Datenschutzgesetze einhalten.',
+        'Der Admin muss den Wiederherstellungscode sicher aufbewahren. Verlieren die Admins alle Geräte und den Code, können wir die Namen von Mitarbeitenden, Abteilungen und Rollen nicht wiederherstellen: Wir haben den Schlüssel nicht.',
       ] },
       { key: 'suspension', title: 'Sperrung und Schließung', paragraphs: [
         'Wir können ein Konto einschränken oder schließen, das gegen diese Bedingungen verstößt oder die Sicherheit des Dienstes oder anderer Menschen gefährdet. Du kannst Palacans jederzeit nicht mehr nutzen und dein Konto selbst in der App löschen; Firmenkonten schließt die Firma.',

@@ -62,6 +62,7 @@ function archivioIndexedDB(username) {
 
 let fabbrica = archivioIndexedDB;
 const chiaviPerUtente = new Map(); // username -> Promise<CryptoKey>
+const scritture = new Map(); // [palacan-ordine1] "utente|voce" -> ultima scrittura in corso
 
 // Solo per i test: archivio in memoria al posto di IndexedDB.
 export function _usaArchivio(nuovaFabbrica) {
@@ -98,15 +99,28 @@ export function daSalvare(messaggi) {
 
 // Cifra e scrive un valore con il suo nome come dato autenticato (non si puo' spacciare per un altro).
 async function scriviCifrato(username, nome, valore) {
-  const archivio = fabbrica(String(username));
-  const chiave = await chiaveDi(String(username), archivio);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const dati = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv, additionalData: codifica.encode(nome) },
-    chiave,
-    codifica.encode(JSON.stringify(valore)),
-  );
-  await archivio.scrivi('stanze', nome, { v: 1, iv, dati });
+  // [palacan-ordine1] scritture della stessa voce in fila: la cifratura e' asincrona e senza la fila un salvataggio piu'
+  // vecchio poteva finire dopo e sovrascrivere quello nuovo
+  const voce = `${username}|${nome}`;
+  const prima = scritture.get(voce);
+  const lavoro = (async () => {
+    const archivio = fabbrica(String(username));
+    const chiave = await chiaveDi(String(username), archivio);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const dati = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: codifica.encode(nome) },
+      chiave,
+      codifica.encode(JSON.stringify(valore)),
+    );
+    if (prima) await prima.catch(() => null);
+    await archivio.scrivi('stanze', nome, { v: 1, iv, dati });
+  })();
+  scritture.set(voce, lavoro);
+  try {
+    await lavoro;
+  } finally {
+    if (scritture.get(voce) === lavoro) scritture.delete(voce);
+  }
 }
 
 async function leggiCifrato(username, nome) {

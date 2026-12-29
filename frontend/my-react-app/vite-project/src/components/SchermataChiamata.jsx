@@ -10,6 +10,7 @@
 //   - iPhone: se il browser blocca l'avvio dell'audio, compare "Tocca per attivare l'audio";
 //   - errori tradotti, spariscono da soli dopo 4 secondi.
 // Tutti gli hook stanno prima di ogni "return" (prima c'erano useState/useEffect dopo un return anticipato).
+import { useNomi } from './Nome';  // [palacan-nomiaz3]
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -86,7 +87,8 @@ export default function SchermataChiamata({ callManager }) {
   const arrivo = stato === 'ringing' ? cm.incomingCall : null;
   const inCorso = IN_CORSO.includes(stato);
   const video = !!cm.isVideoCall;
-  const nome = arrivo?.fromUsername || cm.peerName || t('dashboard.call_screen.contact');
+  const nomi = useNomi();  // [palacan-nomiaz3]
+  const nome = nomi(arrivo?.fromUsername || cm.peerName) || t('dashboard.call_screen.contact');
 
   usaSuoniChiamata(arrivo ? 'arrivo' : stato === 'calling' ? 'uscita' : null);
   usaTitoloLampeggiante(arrivo ? `📞 ${nome}` : null);

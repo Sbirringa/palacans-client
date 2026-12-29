@@ -13,6 +13,7 @@
 // accesso: cosi' il server non lega il suo account alla chat. Il dipendente legge quelle dell'ospite (account personale)
 // senza accesso, come sempre.
 
+import { codiceDi, impara, nomeDi } from './nomiPersone';  // [palacan-nomiaz3]
 import * as apiService from '../apiService';
 import { nuovoSegretoStanza, verificatoreDa, gettoneDa, imparaSegretoStanza, confermaSegreto, segretoConfermato } from './segretiStanze';
 import { applicaElenco, segnaCon } from './elencoStanze';
@@ -115,7 +116,7 @@ export async function creaInvito({ durataMinuti, token, io = utenteCorrenteNomi(
   const segreto = nuovoSegretoStanza();
   const verificatore = await verificatoreDa(segreto);
   const r = await apiService.creaInvitoOspiteApi({ verificatore, durataMinuti }, token);
-  return { ...r, link: linkOspite(origine, r.token, segreto, io) };
+  return { ...r, link: linkOspite(origine, r.token, segreto, io, nomeDi(io) || '') };  // [palacan-nomiaz3]
 }
 
 // OSPITE: usa il link (quello in sospeso). Restituisce l'id della chat. Errore se il link non vale piu'.
@@ -133,6 +134,7 @@ export async function usaInvito({ token, io = utenteCorrenteNomi(), voce = leggi
   await applicaElenco([{ id: stanza, room_kind: 'consumer', workspace_id: null, is_corporate: false }], { rientro: true });
   segnaCon(stanza, voce.invitante);  // con chi e', finche' lo stato firmato non si sa leggere
   await ricorda(stanza, voce.invitante, voce.azienda);  // prima della busta: servono le chiavi di chi ci ha invitato  [palacan-rospiti1]
+  if (voce.nome) await impara(voce.invitante, voce.nome).catch(() => null);  // [palacan-nomiaz3] solo su questo dispositivo
   avvisaElenco();
   // avviso d'ingresso con il segreto nuovo: ripetuto qualche volta se non parte (WebSocket non ancora pronto)
   (async () => {
@@ -178,7 +180,7 @@ export async function ammettiOspite(da, contenuto, { token = null } = {}) {
 // DIPENDENTE: un collega entra nella conversazione (iscrizione + invito sigillato con il segreto; entra quando accetta).
 export async function aggiungiCollega({ roomId, username, token, io = utenteCorrenteNomi() }) {
   const stanza = String(roomId || '');
-  const collega = String(username || '').trim().toLowerCase();
+  const collega = codiceDi(username).toLowerCase();  // [palacan-nomiaz3] si scrive il nome, al server va il codice
   if (!segretoConfermato(stanza)) throw new Error("L'ospite non e' ancora entrato");
   await apiService.aggiungiCollegaOspiteApi(stanza, collega, token);
   await registraInvitoMandato(stanza, collega);

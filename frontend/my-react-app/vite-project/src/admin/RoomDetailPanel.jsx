@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import Nome from '../components/Nome';  // [palacan-nomiaz3]
+import { testoConNomi } from '../utils/nomiPersone';
 import {
   Loader2, RefreshCw, Building2, Lock, Archive, CheckCircle2,
   VolumeX, Volume2, Circle, UserCog, UserPlus,  // [palacan-pannello1] UserPlus
@@ -258,7 +260,7 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
     const dentro = new Set(members.map((m) => String(m.user_id || m.userId)));
     return employees
       .filter((e) => e && e.is_active !== false && e.username && !dentro.has(String(e.id)))
-      .sort((a, b) => String(a.username).localeCompare(String(b.username)));
+      .sort((a, b) => String(testoConNomi(a.username)).localeCompare(String(testoConNomi(b.username))));
   }, [employees, members]);
 
   const handleAddMember = async () => {
@@ -329,7 +331,7 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
               <div className="min-w-0">
                 <h4 className={`truncate text-sm font-medium ${T.text}`}>{selectedRoomName || (eNomeCifrato(detail.name) ? '' : detail.name)}</h4>
                 <p className={`text-xs ${T.textFaint}`}>
-                  {t('admin.room_detail.created_by_prefix')} {detail.creator_username || '—'}{detail.created_at ? ` · ${formatDateTime(detail.created_at)}` : ''}
+                  {t('admin.room_detail.created_by_prefix')} {detail.creator_username ? <Nome di={detail.creator_username} /> : '—'}{detail.created_at ? ` · ${formatDateTime(detail.created_at)}` : ''}
                 </p>
               </div>
               <button
@@ -402,7 +404,7 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
                 >
                   <option value="">{candidates.length === 0 ? t('admin.room_detail.no_candidates') : t('admin.room_detail.add_member_placeholder')}</option>
                   {candidates.map((e) => (
-                    <option key={e.id} value={e.username}>{e.username}</option>
+                    <option key={e.id} value={e.username}>{testoConNomi(e.username)}</option>
                   ))}
                 </select>
                 <button
@@ -439,7 +441,7 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
                           />
                           <div className="min-w-0">
                             <p className={`truncate text-sm ${T.text}`}>
-                              {m.username}
+                              <Nome di={m.username} />
                               {m.is_active === false && (  /* [palacan-fuori1] */
                                 <span className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] ${T.dangerSoftBg} ${T.danger}`}>
                                   {t('admin.users_table.status_blocked_badge')}

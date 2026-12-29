@@ -19,6 +19,8 @@
 // accetta un utente preselezionato) richiede di vedere quei due file
 // per un diff preciso, non ancora fatto.
 
+import Nome from '../components/Nome';  // [palacan-nomiaz3]
+import { testoConNomi } from '../utils/nomiPersone';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search, ShieldCheck, ShieldOff, KeyRound, Loader2, Copy, Check,
@@ -81,7 +83,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return users;
-    return users.filter((u) => (u.username || '').toLowerCase().includes(q));
+    return users.filter((u) => String(testoConNomi(u.username) || '').toLowerCase().includes(q));
   }, [users, search]);
 
   const selectedUser = useMemo(
@@ -209,7 +211,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
                   />
                   <div className="min-w-0">
                     <div className={`text-sm truncate ${T.text}`}>
-                      {user.username}
+                      <Nome di={user.username} />
                       {user.is_me && <span className={`ml-1 text-xs ${T.textFaint}`}>{t('admin.users_table.you_suffix')}</span>}
                     </div>
                     <div className={`text-xs ${T.textFaint}`}>{etichettaRuolo(t, user)}</div>
@@ -236,7 +238,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
         {selectedUser && (
           <div className="max-w-lg">
             <div className="flex items-center gap-3 mb-1">
-              <h2 className={`text-lg font-medium ${T.text}`}>{selectedUser.username}</h2>
+              <h2 className={`text-lg font-medium ${T.text}`}><Nome di={selectedUser.username} /></h2>
               <span
                 className={`text-xs px-2 py-0.5 rounded-full ${
                   selectedUser.is_active ? `${T.accentSoftBg} ${T.accentText}` : `${T.dangerSoftBg} ${T.danger}`
@@ -293,7 +295,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
               )}
               {daSbloccare && !selectedUser.is_active && (
                 <FinestraSblocco
-                  nome={selectedUser.username}
+                  nome={testoConNomi(selectedUser.username)}
                   inCorso={actionLoading}
                   onAnnulla={() => setDaSbloccare(false)}
                   onSblocca={handleToggleBlock}

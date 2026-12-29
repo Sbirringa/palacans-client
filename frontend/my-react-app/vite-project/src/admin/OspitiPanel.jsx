@@ -8,6 +8,7 @@
 //     Termina ora (l'ospite esce subito, ai dipendenti resta in sola lettura).
 // La logica e' in utils/ospitiApp.js; il server in routes/ospiti.py.
 
+import Nome from '../components/Nome';  // [palacan-nomiaz3]
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Loader2, RefreshCw } from 'lucide-react';
@@ -78,7 +79,7 @@ function RigaOspite({ t, voce, authToken, onFatto, avvisa }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={`text-sm font-medium ${T.text}`}>{t.stati[voce.stato] || voce.stato}</span>
         {tempo && <span className={`text-xs ${T.textMuted}`}>{tempo}</span>}
-        {voce.creato_da && !voce.mio && <span className={`text-xs ${T.textFaint}`}>{t.daChi(voce.creato_da)}</span>}
+        {voce.creato_da && !voce.mio && <span className={`text-xs ${T.textFaint}`}><Nome di={t.daChi(voce.creato_da)} /></span>}
         {voce.stato === 'attiva' && <span className={`text-xs ${T.textFaint}`}>{t.persone(voce.colleghi || 1)}</span>}
       </div>
 

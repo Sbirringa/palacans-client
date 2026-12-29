@@ -272,6 +272,7 @@ import { gettoneInMemoria } from './utils/segretiStanze';  // [palacan-metadati-
 import { esportaDatiPersonali, importaDatiPersonali } from './utils/datiPersonali';  // [palacan-metadati-a4.3a]
 import { riceviChiaveAzienda } from './utils/chiaveAzienda';  // [palacan-chiaveaz3] chiave dell'azienda in busta
 import { avviaChiaveAzienda } from './utils/nomiAziendaliApp';  // [palacan-chiaveaz3]
+import { nuovoCodicePersona } from './utils/accessoAzienda';  // [palacan-nomiaz2]
 import { preparaGettoniAttivita, conservaGettoniAttivita, consegnaGettoneStato, riceviGettoneStato, impostaUtenteGettoni } from './utils/gettoniAttivita';  // [palacan-attivita1]
 import { riassuntoRipristino } from './utils/datiPersonali';  // [palacan-ripr1] diagnostica del ripristino: solo quanti
 import { diagnostica } from './utils/diagnostica';  // [palacan-diag1] arriva al pannello ?debug=1 anche nel sito pubblicato
@@ -6086,7 +6087,8 @@ const handleSendMessage = async (text, replyTo = null) => {
       let acc = null;
 
       if (isActivationMode) {
-        const keys = await generateKeysForRegistration(enterpriseUsername);
+        const codiceAdmin = nuovoCodicePersona();  // [palacan-nomiaz2] per il server e per le chiavi: mai il nome
+        const keys = await generateKeysForRegistration(codiceAdmin);
 
         res = await apiService.activateWorkspace(
           licenseToken,
@@ -6094,7 +6096,8 @@ const handleSendMessage = async (text, replyTo = null) => {
           enterpriseUsername,
           enterprisePassword,
           keys.identityKey,
-          keys.registrationId
+          keys.registrationId,
+          codiceAdmin
         );
 
         acc = keys.account;
@@ -6403,6 +6406,7 @@ const handleSendMessage = async (text, replyTo = null) => {
                 setAuthError('');
               }}
               dimmed={!!backupPrompt || !!inviteRedeemPrompt}
+              aziendaRecupero={companyName}
             />
           )}
         </AnimatePresence>
@@ -6423,6 +6427,12 @@ const handleSendMessage = async (text, replyTo = null) => {
               onClose={() => {
                 setShowEnterpriseModal(false);
                 setEnterpriseError('');
+              }}
+              onPasswordDimenticata={() => {  // [palacan-nomiaz2]
+                setShowEnterpriseModal(false);
+                setEnterpriseError('');
+                setShowPersonalLogin(true);
+                setView('recover');
               }}
               onSwitchToActivation={() => {
                 setIsActivationMode(true);

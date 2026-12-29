@@ -60,6 +60,7 @@ function FeedbackLine({ message }) {
 export default function WorkspaceActivationWizard({
   isActivationMode,
   onSwitchToActivation,
+  onPasswordDimenticata,  // [palacan-nomiaz2]
   companyName,
   setCompanyName,
   enterpriseUsername,
@@ -282,6 +283,17 @@ export default function WorkspaceActivationWizard({
             >
               {t('workspace.cancel')}
             </button>
+
+            {!isActivationMode && onPasswordDimenticata && (  /* [palacan-nomiaz2] prima si trovava solo nell'accesso personale */
+              <button
+                type="button"
+                onClick={onPasswordDimenticata}
+                disabled={loading}
+                className={`inline-flex w-full items-center justify-center rounded-xl px-4 py-2 text-sm font-medium ${T.textMuted} underline underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                {t('account.forgot_password')}
+              </button>
+            )}
 
             {!isActivationMode && onSwitchToActivation && (
               <>

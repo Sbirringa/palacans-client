@@ -90,7 +90,7 @@ export default function OspiteLandingPage({
       setStatus('incompleto');
       return undefined;
     }
-    setInvitante(pendente.invitante);
+    setInvitante(pendente.nome || pendente.invitante);  // [palacan-nomiaz3]
     let annullato = false;
     apiService
       .getLinkOspite(token)

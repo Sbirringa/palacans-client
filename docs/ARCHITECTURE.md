@@ -82,14 +82,26 @@ The server does **not** know who talks to whom:
 
 Inside a company the organisation is **declared**, because the admin manages it:
 
-- the server knows the name of the company, its employees, which departments and chats exist and who is in each of
-  them, the company's contacts, the permissions of each role and who has it, and which tasks exist (not who created
+- the server knows the name of the company, how many people it has, which departments and chats exist and which codes
+  are in each of them, the company's contacts, the permissions of each role and who has it, and which tasks exist (not who created
   them or who they are assigned to: that is inside the encrypted content);
+- **employees have no name on the server.** Each person is a random, fixed code (`d-` and 32 hexadecimal digits), used
+  for routing, keys and membership. The real name is encrypted with the company key described below, with the code in
+  the authenticated data, so the server cannot swap or invent names. The company key goes only to people whose
+  encrypted name opens with it;
+- **sign-in without a name or a password.** The app derives two values from the name, the password and a random salt of
+  the company (Argon2id, 64 MiB, 3 passes, then HKDF-SHA256): one finds the account (the server keeps only a keyed
+  fingerprint of it), the other takes the place of the password (the server keeps only its bcrypt hash). To test a
+  name, whoever holds the server has to guess the name and the password together;
+- **recovery code.** 100 random bits created on the person's device. The server receives a value derived from it, used
+  to find the account, and a copy of the company key encrypted with another value derived from it, which it cannot
+  open. The code works once. An emergency code issued by the operator gives back access only, never the company key. If
+  the admins lose all their devices and the code, the names cannot be recovered;
 - **names are encrypted.** The names of departments, company chats and roles (with the role's description and
   colour) are encrypted with a **company key**: 32 random bytes created on the first admin's device, kept in the
   admins' encrypted backup and delivered to every device of the company in a sealed box signed by the sender's
   principal key. The server stores only the key's fingerprint and, once it is set, refuses names in clear. Until the
-  company state is signed by the admin, the server could swap two names of the same company (not read them), and
+  company state is signed by the admin, the server could swap the names of two departments or roles of the same company (not read them), and
   the list of devices that receive the key comes from the server;
 - company accounts are fully separate from personal accounts: employees cannot find or contact personal accounts or
   employees of other companies;

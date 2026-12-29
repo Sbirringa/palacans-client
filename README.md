@@ -29,9 +29,10 @@ in English, Italian, French, Spanish and German.
 - No email or phone number needed for company accounts either.
 - Company accounts are fully separate: employees cannot find or contact free users, or employees of other companies.
 - Admin roles, employee accounts created by the admin, and tasks.
+- The server never receives the names or the passwords of employees: for the server each person is a random code.
 - Company chats are end-to-end encrypted too: the admin can read only the chats they are a member of. The server does
-  not store the sender of any message, and the names of departments, chats and roles are encrypted with a company key
-  that only the company's devices have. Company messages are never deleted automatically.
+  not store the sender of any message, and the names of employees, departments, chats and roles are encrypted with a
+  company key that only the company's devices have. Company messages are never deleted automatically.
 
 ## This repository
 
@@ -40,7 +41,7 @@ This repository contains **only the code that runs on your device**: the Palacan
 
 License: **all rights reserved**. You may only read and verify this code (see `LICENSE`).
 
-Exported from the development repository, commit `46dc0c6` (2026-12-28).
+Exported from the development repository, commit `4e1eb76` (2026-12-29).
 
 ## Why the server code is not here
 

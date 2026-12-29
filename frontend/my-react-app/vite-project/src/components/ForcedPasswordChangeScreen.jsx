@@ -30,6 +30,7 @@
 //      in nessun modo raggiungere la Dashboard prima di aver cambiato
 //      password (niente Routes montate, niente navigate() possibile).
 
+import { useNomi } from './Nome';  // [palacan-nomiaz3]
 import React, { useState } from 'react';
 import { Loader2, Lock, LogOut } from 'lucide-react';
 import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
@@ -157,6 +158,7 @@ export default function ForcedPasswordChangeScreen({
   onSuccess,
   onLogout,
 }) {
+  const nomi = useNomi();  // [palacan-nomiaz3]
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -198,7 +200,7 @@ export default function ForcedPasswordChangeScreen({
 
         <h2 style={styles.title}>Imposta una nuova password</h2>
         <p style={styles.subtitle}>
-          {username ? `Ciao ${username}, ` : ''}
+          {username ? `Ciao ${nomi(username)}, ` : ''}
           per motivi di sicurezza devi scegliere una password personale prima di continuare.
         </p>
 

@@ -79,10 +79,12 @@ These limits are known and declared. Some are common to every messenger; others 
 - **Push notifications, if turned on.** The browser's push service (Apple, Google, Mozilla or Microsoft) sees when a
   wake-up arrives for a browser, not what it is for: every wake-up looks the same and carries no content.
 - **Revoking a device does not change the principal key** automatically ([`PROTOCOL.md`](PROTOCOL.md), section 13).
-- **Company workspaces declare their organisation.** The server knows employees, which departments and chats exist
-  and their members, company contacts, role permissions, and which tasks exist (not their creator or assignee). The names of
+- **Company workspaces declare their organisation.** The server knows how many people there are and which departments and
+  chats exist, with the random codes of their members (never their names or passwords: whoever holds the server would have to
+  guess the name and the password together to test one), company contacts, role permissions, and which tasks exist (not their creator or assignee). The names of
   departments, chats and roles are encrypted with the company key, but until the company state is signed by the admin
-  the server could swap two names of the same company and chooses which devices receive the key. The server does not
+  the server could swap the names of two departments or roles of the same company. An admin who loses every device
+  and the recovery code cannot get the names back. The server does not
   store the sender of company messages. An admin can add any employee, themselves included, to a department chat, and
   the members can see who joins. The admin also chooses the temporary password of a new
   employee account: until the employee signs in for the first time, the admin could sign in in their place, so

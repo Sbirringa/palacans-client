@@ -6,6 +6,7 @@
 //   - ogni voce: contatto, esito tradotto (con la durata se ha risposto), data nel formato della lingua scelta;
 //   - le voci doppie delle versioni precedenti (stessa chiamata registrata da tutti e due) si mostrano una volta sola.
 // Le voci si decifrano al volo all'apertura (loadCallHistory in App.jsx): niente viene salvato in chiaro.
+import Nome from './Nome';  // [palacan-nomiaz3]
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Loader2, Phone, PhoneMissed, PhoneOff, Video, History } from 'lucide-react';
@@ -108,7 +109,7 @@ export default function RegistroChiamate({ open, onClose, loadCallHistory }) {
                 <li key={v.id} className="pa-registro-voce" data-esito={esito}>
                   <span className="pa-registro-icona" aria-hidden="true"><Icona size={18} /></span>
                   <span className="pa-registro-corpo">
-                    <span className="pa-registro-nome">{v.otherUsername || t('dashboard.call_screen.contact')}</span>
+                    <span className="pa-registro-nome">{v.otherUsername ? <Nome di={v.otherUsername} /> : t('dashboard.call_screen.contact')}</span>
                     <span className="pa-registro-esito">{testo}</span>
                   </span>
                   <span className="pa-registro-data">{data(v.createdAt)}</span>

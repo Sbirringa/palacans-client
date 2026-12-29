@@ -11,6 +11,8 @@ import { ricordaNumeri } from './utils/bloccati';  // [palacan-m3b]
 import { ordinaStanze } from './utils/ultimaAttivita';  // [palacan-m3b]
 import { erroreDispositivoRevocato } from './utils/statoDispositivo';  // [palacan-disp2]
 import { segnalaLicenzaBloccata } from './utils/statoLicenza';  // [palacan-scadenza1]
+import { nuovoSaleAzienda, personaLocale, ricavaAccesso, ricordaPersona } from './utils/accessoAzienda';  // [palacan-nomiaz2]
+import * as recupero from './utils/codiceRecupero';  // [palacan-recupero1]
 // src/apiService.js
 //
 // v1.5 rispetto alla v1.4: AGGIUNTA searchContacts(), mancante rispetto
@@ -742,14 +744,12 @@ export const loginConsumer = async (username, password) => {
 };
 
 export const loginEnterprise = async (companyName, username, password) => {
-  return fetchJson('/auth/login-enterprise', {
-    method: 'POST',
-    body: JSON.stringify({
-      company_name: companyName,
-      username,
-      password,
-    }),
-  });
+  // [palacan-nomiaz2] al server non vanno ne' il nome ne' la password: solo i due valori ricavati qui
+  const { sale } = await fetchJson('/auth/azienda/sale', { method: 'POST', body: JSON.stringify({ azienda: companyName }) });
+  const valori = await ricavaAccesso(username, password, sale);
+  const res = await fetchJson('/auth/azienda/accedi', { method: 'POST', body: JSON.stringify({ azienda: companyName, ...valori }) });
+  await ricordaPersona({ codice: res?.user?.username, nome: username, sale });
+  return res;
 };
 
 export const registerConsumer = async (
@@ -779,19 +779,25 @@ export const activateWorkspace = async (
   adminUsername,
   adminPassword,
   identityKey,
-  registrationId
+  registrationId,
+  codice  // [palacan-nomiaz2] codice casuale dell'amministratore: le sue chiavi nascono gia' con questo
 ) => {
-  return fetchJson('/auth/activate-workspace', {
+  const sale = nuovoSaleAzienda();
+  const valori = await ricavaAccesso(adminUsername, adminPassword, sale);
+  const res = await fetchJson('/auth/azienda/attiva', {
     method: 'POST',
     body: JSON.stringify({
-      license_token: licenseToken,
-      company_name: companyName,
-      admin_username: adminUsername,
-      admin_password: adminPassword,
+      licenza: licenseToken,
+      azienda: companyName,
+      sale,
+      codice,
+      ...valori,
       identity_key: identityKey,
       registration_id: registrationId,
     }),
   });
+  await ricordaPersona({ codice: res?.user?.username, nome: adminUsername, sale });
+  return res;
 };
 
 // v-next: aggiunto roomIds come SESTO parametro, DOPO token (non prima),
@@ -812,6 +818,25 @@ export const createEmployee = async (
   token,
   roomIds = []
 ) => {
+  const io = await personaLocale();
+  if (io) {  // [palacan-nomiaz2] codice casuale, nome cifrato con la chiave dell'azienda, password mai al server
+    const { preparaPersona, impara } = await import('./utils/nomiPersone');
+    const persona = await preparaPersona(username, token);
+    const valori = await ricavaAccesso(username, password, io.sale);
+    const creata = await fetchWithAuth('/auth/azienda/persone', token, {
+      method: 'POST',
+      body: JSON.stringify({
+        codice: persona.codice,
+        nome: persona.nome,
+        ...valori,
+        identity_key: identityKey,
+        registration_id: registrationId,
+        room_ids: Array.isArray(roomIds) ? roomIds : [],
+      }),
+    });
+    await impara(persona.codice, persona.chiaro);
+    return creata;
+  }
   return fetchWithAuth('/auth/admin/create-employee', token, {
     method: 'POST',
     body: JSON.stringify({
@@ -834,13 +859,15 @@ export const getWorkspaceColleagues = async (token) => {
   const res = await fetchWithAuth('/auth/colleagues', token, {
     method: 'GET',
   });
-  return Array.isArray(res) ? res.map(normalizeUser) : [];
+  const { perNome } = await import('./utils/nomiPersone');  // [palacan-nomiaz3]
+  return Array.isArray(res) ? perNome(res.map(normalizeUser)) : [];
 };
 
 // [palacan-fuori1] per l'amministratore: tutte le persone dell'azienda, anche bloccate (GET /auth/admin/persone)
 export const getWorkspacePeople = async (token) => {
   const res = await fetchWithAuth('/auth/admin/persone', token, { method: 'GET' });
-  return Array.isArray(res) ? res.map(normalizeUser) : [];
+  const { perNome } = await import('./utils/nomiPersone');  // [palacan-nomiaz3]
+  return Array.isArray(res) ? perNome(res.map(normalizeUser)) : [];
 };
 
 // [palacan-pannello1] true se l'account deve ancora cambiare la password scelta dall'amministratore (GET /auth/me)
@@ -875,6 +902,15 @@ export const eliminaAccount = async (password, confermaNome, token) => {
 };
 
 export const changePassword = async (currentPassword, newPassword, token) => {
+  const io = await personaLocale();
+  if (io) {  // [palacan-nomiaz2]
+    const attuale = await ricavaAccesso(io.nome, currentPassword, io.sale);
+    const nuova = await ricavaAccesso(io.nome, newPassword, io.sale);
+    return fetchWithAuth('/auth/azienda/cambia-password', token, {
+      method: 'POST',
+      body: JSON.stringify({ prova_attuale: attuale.prova, ...nuova }),
+    });
+  }
   return fetchWithAuth('/auth/change-password', token, {
     method: 'POST',
     body: JSON.stringify({
@@ -890,13 +926,39 @@ export const changePassword = async (currentPassword, newPassword, token) => {
 // resetPasswordWithRecoveryCode invece NON richiede token — per definizione
 // l'utente è fuori dall'account quando lo usa.
 export const generateRecoveryCode = async (password, token) => {
+  const io = await personaLocale();
+  if (io) {  // [palacan-nomiaz2]
+    const { prova } = await ricavaAccesso(io.nome, password, io.sale);
+    // [palacan-recupero1] il codice nasce qui; al server vanno il valore per ritrovarlo e la chiave dell'azienda cifrata
+    const codice = recupero.nuovoCodiceRecupero();
+    const azienda = String((await getSecureItem('workspace_id')) || '').trim();
+    const { chiaveAziendaLocale } = await import('./utils/chiaveAzienda');
+    const tenuta = await chiaveAziendaLocale(io.codice, azienda);
+    const corpo = { prova, ricerca: await recupero.ricercaDaCodice(codice) };
+    if (tenuta) corpo.chiave_cifrata = await recupero.chiudiChiave(codice, azienda, io.codice, tenuta.chiave);
+    await fetchWithAuth('/auth/azienda/codice-recupero', token, { method: 'POST', body: JSON.stringify(corpo) });
+    if (tenuta) recupero.segnaCodiceMancante(false);
+    return { recovery_code: codice };
+  }
   return fetchWithAuth('/recovery-code/generate', token, {
     method: 'POST',
     body: JSON.stringify({ password }),
   });
 };
 
-export const resetPasswordWithRecoveryCode = async (username, recoveryCode, newPassword) => {
+export const resetPasswordWithRecoveryCode = async (username, recoveryCode, newPassword, azienda = '') => {
+  if (String(azienda || '').trim()) {  // [palacan-nomiaz2] account aziendale: il server trova la persona dal codice
+    const { sale } = await fetchJson('/auth/azienda/sale', { method: 'POST', body: JSON.stringify({ azienda }) });
+    const valori = await ricavaAccesso(username, newPassword, sale);
+    // [palacan-recupero1] il codice non parte: solo il valore che ne deriva. Torna la copia cifrata della chiave dell'azienda
+    const ricerca = await recupero.ricercaDaCodice(recoveryCode);
+    const res = await fetchJson('/auth/azienda/recupera', { method: 'POST', body: JSON.stringify({ ricerca, ...valori }) });
+    if (res?.chiave_cifrata) {
+      const chiave = await recupero.apriChiave(recoveryCode, res.azienda, res.codice, res.chiave_cifrata);
+      await recupero.conservaRecuperata({ persona: res.codice, azienda: res.azienda, chiave });
+    }
+    return res;
+  }
   return fetchJson('/recovery-code/reset-password', {
     method: 'POST',
     body: JSON.stringify({
@@ -2361,6 +2423,11 @@ export const searchUsers = async (query, token) => {
 // a mandare una richiesta di contatto, non una ricerca utenti generica).
 // Non sostituisce searchUsers in nessun punto esistente.
 export const searchContacts = async (query, token) => {
+  if (await personaLocale()) {  // [palacan-nomiaz3] azienda: i nomi li conosce solo il dispositivo, si cerca qui
+    const { testoConNomi } = await import('./utils/nomiPersone');
+    const cercato = String(query ?? '').trim().toLowerCase();
+    return (await getWorkspaceColleagues(token)).filter((p) => !p.is_me && String(testoConNomi(p.username)).toLowerCase().includes(cercato));
+  }
   const res = await fetchWithAuth(
     '/contacts/search',
     token,
@@ -3047,8 +3114,9 @@ export const cercaTraIContatti = async (query, token) => {
   const cercato = String(query ?? '').trim().toLowerCase();
   if (!cercato) return [];
   const contatti = await getContacts(token);
+  const { testoConNomi } = await import('./utils/nomiPersone');  // [palacan-nomiaz3]
   return (Array.isArray(contatti) ? contatti : [])
-    .filter((c) => String((c && c.username) || '').trim().toLowerCase() === cercato);
+    .filter((c) => String(testoConNomi((c && c.username) || '')).trim().toLowerCase() === cercato);
 };
 
 // [palacan-rinomina_gruppo] Creatore di un gruppo privato secondo lo stato firmato gia' verificato su questo dispositivo (null se non e'

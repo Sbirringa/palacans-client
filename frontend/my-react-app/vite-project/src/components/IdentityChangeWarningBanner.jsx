@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNomi } from './Nome';  // [palacan-nomiaz3]
 import { useTranslation } from 'react-i18next';
 import { Info, ShieldAlert, ShieldCheck } from 'lucide-react';  // [palacan-vel2] avviso discreto, non piu' il triangolo arancione
 import { getPeerIdentityChangeWarning, acknowledgePeerIdentityChange } from '../olmService';
@@ -29,6 +30,7 @@ import { serveControllo, controllaDispositivoNuovo, ATTESE_CONTROLLO_MS } from '
  * authToken serve al controllo della firma; onVerifica (facoltativo) apre il pannello del numero di sicurezza.
  */
 export default function IdentityChangeWarningBanner({ username, peerUsername, authToken, onVerifica }) {
+  const nomi = useNomi();  // [palacan-nomiaz3]
   const { t } = useTranslation();
   const [warning, setWarning] = useState(null);
   const [inVerifica, setInVerifica] = useState(false);  // [palacan-vel2] primo controllo della firma in corso: non si mostra nulla
@@ -112,9 +114,9 @@ export default function IdentityChangeWarningBanner({ username, peerUsername, au
         <Info size={13} className="mt-0.5 shrink-0 opacity-70" aria-hidden="true" />
         <span className="min-w-0">
           {t('dashboard.chat_layout.unsigned_devices', {
-            peer: peerUsername,
+            peer: nomi(peerUsername),
             count: nonFirmati,
-            defaultValue: `${nonFirmati} dispositivi di ${peerUsername} non sono firmati dalla sua chiave principale: non ricevono i tuoi messaggi finché non li approva.`,
+            defaultValue: `${nonFirmati} dispositivi di ${nomi(peerUsername)} non sono firmati dalla sua chiave principale: non ricevono i tuoi messaggi finché non li approva.`,
           })}
         </span>
       </div>
@@ -135,7 +137,7 @@ export default function IdentityChangeWarningBanner({ username, peerUsername, au
         <ShieldAlert size={18} className="mt-0.5 shrink-0" />
         <div className="flex-1">
           <p className="font-medium">
-            {t('dashboard.chat_layout.identity_changed_verified_title', { peer: peerUsername, defaultValue: `Hai verificato ${peerUsername}, ma ora usa una chiave mai vista` })}
+            {t('dashboard.chat_layout.identity_changed_verified_title', { peer: nomi(peerUsername), defaultValue: `Hai verificato ${nomi(peerUsername)}, ma ora usa una chiave mai vista` })}
           </p>
           <p className="text-xs opacity-80">
             {t('dashboard.chat_layout.identity_changed_verified_body', 'Invio bloccato. Può essere un dispositivo nuovo o una reinstallazione, oppure qualcuno che si mette in mezzo. Confronta di nuovo il numero di sicurezza, di persona o per telefono, prima di sbloccare.')}
@@ -170,7 +172,7 @@ export default function IdentityChangeWarningBanner({ username, peerUsername, au
       <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-black/5 bg-black/[0.04] px-3 py-1 text-xs text-neutral-600 dark:border-white/10 dark:bg-white/[0.06] dark:text-neutral-300">
         <ShieldCheck size={13} className="shrink-0 opacity-70" aria-hidden="true" />
         <span className="min-w-0">
-          {t('dashboard.chat_layout.identity_changed_soft', { peer: peerUsername, defaultValue: `Il numero di sicurezza con ${peerUsername} è cambiato, forse per un nuovo dispositivo.` })}
+          {t('dashboard.chat_layout.identity_changed_soft', { peer: nomi(peerUsername), defaultValue: `Il numero di sicurezza con ${nomi(peerUsername)} è cambiato, forse per un nuovo dispositivo.` })}
         </span>
         {onVerifica ? (
           <button

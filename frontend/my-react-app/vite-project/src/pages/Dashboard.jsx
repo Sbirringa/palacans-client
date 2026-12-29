@@ -48,17 +48,21 @@ import { eGruppoPrivato, imparaNomeStanza } from '../utils/nomiStanze';  // [pal
 import { nomeLocale } from '../utils/nomiStanze';  // [palacan-correzioni-prove]
 import { nomeChatOspite } from '../utils/nomeChatOspite';  // [palacan-rospiti1]
 import { eNomeCifrato } from '../utils/chiaveAzienda';  // [palacan-chiaveaz3] mai mostrare un nome cifrato
+import Nome, { useNomi } from '../components/Nome';  // [palacan-nomiaz3] codice -> nome della persona
+import { testoConNomi } from '../utils/nomiPersone';
 import { invitaConNome, apriNomiInviti } from '../utils/nomiInviti';  // [palacan-metadati-a3.2b2]
 import { ruotaRecapito, segnaSbloccato } from '../utils/recapito';  // [palacan-metadati-a4.4c3]
 import { leggiLocale, salvaLocale } from '../utils/datiLocaliCifrati';  // [palacan-9a2]
 import { invioMandaMessaggio, schermoTouch, adattaAltezza } from '../utils/campoScrittura';  // [palacan-campo_scrittura]
 import CampoSegreto, { NON_E_LA_PASSWORD } from '../components/CampoSegreto';  // [palacan-o1segreti] password e codici: mai scritti nella pagina
+import AvvisoCodiceRecupero from '../components/AvvisoCodiceRecupero';  // [palacan-recupero1]
+import { testoRecupero } from '../components/testiRecupero';
 import PasswordRequirementsChecklist, { isPasswordValid } from '../components/PasswordRequirementsChecklist';  // [palacan-password1]
 
 // [palacan-correzioni-prove] nome da mostrare: per un gruppo privato quello piu' recente conosciuto dal dispositivo
 function nomeMostratoStanza(stanza) {
   if (!stanza) return '';
-  return nomeChatOspite(stanza, linguaOspiti(i18n)) || (eGruppoPrivato(stanza) && nomeLocale(stanza.id)) || stanza.name || '';  // [palacan-rospiti1]
+  return testoConNomi(nomeChatOspite(stanza, linguaOspiti(i18n))) || (eGruppoPrivato(stanza) && nomeLocale(stanza.id)) || stanza.name || '';  // [palacan-rospiti1]
 }
 
 // [palacan-rinomina_gruppo] Rinominare un gruppo privato: solo il creatore, secondo lo stato firmato del gruppo (il server non sa chi l'ha
@@ -219,6 +223,7 @@ const AVATAR_PALETTES = [
 ];
 
 function UserAvatar({ username, size = 40, className = '' }) {
+  const n = useNomi();  // [palacan-nomiaz3] colore dal codice (fisso), iniziale dal nome
   if (!username) {
     return (
       <div
@@ -231,14 +236,14 @@ function UserAvatar({ username, size = 40, className = '' }) {
   }
   const seed = avatarSeedHash(username);
   const palette = AVATAR_PALETTES[seed % AVATAR_PALETTES.length];
-  const initial = username.trim().charAt(0).toUpperCase();
+  const initial = n(username).trim().charAt(0).toUpperCase();
   const radius = Math.round(size * 0.3);
   return (
     <svg
       width={size} height={size} viewBox="0 0 40 40"
       xmlns="http://www.w3.org/2000/svg"
       className={`shrink-0 ${className}`}
-      aria-label={`Avatar di ${username}`} role="img"
+      aria-label={`Avatar di ${n(username)}`} role="img"
     >
       <rect width="40" height="40" rx={radius} fill={palette.bg} />
       <text
@@ -410,7 +415,7 @@ function AccountMenu({ username, userId, userRole, authToken, onLogout, onInvite
           </button>
           <UserAvatar username={username} size={38} />
           <div className="min-w-0">
-            <h3 className={`truncate text-base font-semibold ${T.text}`}>{username || t('dashboard.account_menu.default_username')}</h3>
+            <h3 className={`truncate text-base font-semibold ${T.text}`}>{username ? <Nome di={username} /> : t('dashboard.account_menu.default_username')}</h3>
             <p className={`text-xs ${T.textFaint}`}>{roleLabel}</p>
           </div>
         </div>
@@ -469,6 +474,7 @@ function AccountMenu({ username, userId, userRole, authToken, onLogout, onInvite
 
 function RecoveryCodeModal({ authToken, onClose, showToast }) {
   const { t } = useTranslation();
+  const tr = (k) => testoRecupero(k, i18n.language);  // [palacan-recupero1] 5 lingue
   const [password, setPassword] = useState('');
   const [generatedCode, setGeneratedCode] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -501,7 +507,7 @@ function RecoveryCodeModal({ authToken, onClose, showToast }) {
   };
 
   const handleDone = () => {
-    if (showToast) showToast('Codice di recupero generato');
+    if (showToast) showToast(tr('fatto'));
     onClose();
   };
 
@@ -512,7 +518,7 @@ function RecoveryCodeModal({ authToken, onClose, showToast }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15, ease: EASE }}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-[2px] px-4"
-      onMouseDown={(e) => { if (e.target === e.currentTarget && !loading) onClose(); }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget && !loading && !generatedCode) onClose(); }}
     >
       <motion.div
         initial={{ y: 12, opacity: 0, scale: 0.98 }}
@@ -525,13 +531,13 @@ function RecoveryCodeModal({ authToken, onClose, showToast }) {
           <div>
             <h3 className={`text-sm font-semibold ${T.text}`}>{t('dashboard.recovery_modal.title')}</h3>
             <p className={`mt-0.5 text-xs ${T.textFaint}`}>
-              {generatedCode ? 'Salvalo ora: non lo vedrai più' : 'Serve per reimpostare la password se la dimentichi'}
+              {generatedCode ? tr('ora') : tr('serve')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            disabled={loading}
+            disabled={loading || Boolean(generatedCode) /* [palacan-recupero1] prima "Ho salvato il codice": non si rivede piu' */}
             className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${T.textFaint} transition-colors duration-150 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50`}
             aria-label={t('dashboard.common.close')}
           >
@@ -564,7 +570,7 @@ function RecoveryCodeModal({ authToken, onClose, showToast }) {
               )}
 
               <p className={`text-xs ${T.textFaint}`}>
-                Generare un nuovo codice invalida automaticamente quello precedente, se ne avevi già uno.
+                {tr('annulla')}
               </p>
 
               <button
@@ -622,6 +628,7 @@ function TaskPanel({
   room,
   authToken,
 }) {
+  const n = useNomi();  // [palacan-nomiaz3]
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -747,7 +754,7 @@ function TaskPanel({
             <option value="">{t('dashboard.task_panel.no_assignee')}</option>
             {roomMembers.map((m) => (
               <option key={m.id || m.username} value={m.id}>
-                {m.username}
+                {n(m.username)}
               </option>
             ))}
           </select>
@@ -796,7 +803,7 @@ function TaskPanel({
                           <p className={`mt-0.5 text-xs ${T.textFaint}`}>{task.description}</p>
                         )}
                         {task.assegnato && task.assegnato.username && (  /* [palacan-attivita1] dal contenuto cifrato */
-                          <p className={`mt-0.5 text-[11px] ${T.textFaint}`}>→ {task.assegnato.username}</p>
+                          <p className={`mt-0.5 text-[11px] ${T.textFaint}`}>→ <Nome di={task.assegnato.username} /></p>
                         )}
                       </>
                     )}
@@ -911,6 +918,7 @@ function ReportUserModal({ targetUserId, roomId, authToken, onClose, showToast }
 }
 
 function BlockConfirmSheet({ username, onConfirm, onCancel }) {
+  const n = useNomi();  // [palacan-nomiaz3]
   const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
 
@@ -926,7 +934,7 @@ function BlockConfirmSheet({ username, onConfirm, onCancel }) {
 
   return (
     <BottomSheet
-      title={t('dashboard.block_confirm.title', { username: username || '' })}
+      title={t('dashboard.block_confirm.title', { username: n(username) || '' })}
       subtitle={t('dashboard.block_confirm.subtitle')}
       onClose={onCancel}
     >
@@ -994,7 +1002,7 @@ function BlockedUsersPanel({ authToken, onClose, onUnblocked, showToast }) {
           {users.map((u) => (
             <div key={u.id} className={`flex items-center gap-2.5 rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5`}>
               <UserAvatar username={u.username} size={32} />
-              <span className={`flex-1 truncate text-sm ${T.text}`}>{u.username}</span>
+              <span className={`flex-1 truncate text-sm ${T.text}`}><Nome di={u.username} /></span>
               <button
                 type="button"
                 onClick={() => handleUnblock(u.id)}
@@ -1204,13 +1212,14 @@ function altriPartecipantiDiretta(room, currentUsername) {
 function nomeVisibileStanza(room, currentUsername) {
   if (!room) return '';
   if (room.room_kind === 'direct' || room.roomKind === 'direct') {
-    return altriPartecipantiDiretta(room, currentUsername).join(', ');
+    return altriPartecipantiDiretta(room, currentUsername).map(testoConNomi).join(', ');  // [palacan-nomiaz3]
   }
-  return nomeChatOspite(room, linguaOspiti(i18n)) || room.name || '';  // [palacan-rospiti1]
+  return testoConNomi(nomeChatOspite(room, linguaOspiti(i18n))) || room.name || '';  // [palacan-rospiti1]
 }
 
 function ConversationInfoPanel({ room, authToken, currentUsername, onClose, onAddFriend, onRename, onLeave, showToast }) {
   const { t } = useTranslation();
+  useNomi();  // [palacan-nomiaz3]
   const [participants, setParticipants] = useState([]);
   const [loadingPart, setLoadingPart] = useState(true);
 
@@ -1254,7 +1263,7 @@ function ConversationInfoPanel({ room, authToken, currentUsername, onClose, onAd
             {participants.map((p) => (
               <div key={p?.id || p?.username} className="flex items-center gap-2.5">
                 <UserAvatar username={p?.username} size={28} />
-                <span className={`text-sm ${T.text} truncate`}>{p?.username}</span>
+                <span className={`text-sm ${T.text} truncate`}><Nome di={p?.username} /></span>
                 {p?.username === currentUsername && (
                   <span className={`text-[10px] ${T.accentText} font-medium`}>{t('dashboard.info_panel.you_badge')}</span>
                 )}
@@ -1373,10 +1382,11 @@ function ColleghiPanel({ authToken, onClose, onOpen }) {
     return () => { fermo = true; };
   }, [authToken]);
 
+  const n = useNomi();  // [palacan-nomiaz3]
   const cercato = filtro.trim().toLowerCase();
   const visibili = colleghi
     .filter((c) => c && c.username && !c.is_me && c.is_active !== false)
-    .filter((c) => !cercato || String(c.username).toLowerCase().includes(cercato));
+    .filter((c) => !cercato || String(n(c.username)).toLowerCase().includes(cercato));
 
   return (
     <SlideOver
@@ -1409,7 +1419,7 @@ function ColleghiPanel({ authToken, onClose, onOpen }) {
               className={`flex w-full items-center gap-3 rounded-2xl border ${T.borderSoft} ${T.surface} p-3 text-left transition-colors duration-150 hover:bg-white/[0.03] disabled:opacity-60`}
             >
               <UserAvatar username={c.username} size={32} />
-              <span className={`min-w-0 flex-1 truncate text-sm font-medium ${T.text}`}>{c.username}</span>
+              <span className={`min-w-0 flex-1 truncate text-sm font-medium ${T.text}`}>{n(c.username)}</span>
               {c.role === 'admin' && (
                 <span className="shrink-0 rounded-full border border-[#14B8A6]/40 px-2 py-0.5 text-[10px] text-[#14B8A6]">{t('dashboard.chat_layout.colleagues_admin_badge', 'Admin')}</span>
               )}
@@ -1440,7 +1450,7 @@ function ContactsListPanel({ authToken, onClose, showToast }) {
   const handleRemove = async (username) => {
     const confirmMsg = t(
       'dashboard.contacts_list.remove_confirm',
-      `Rimuovere ${username} dai tuoi amici? Potrete tornare amici in futuro se vi ri-inviterete.`
+      `Rimuovere ${testoConNomi(username)} dai tuoi amici? Potrete tornare amici in futuro se vi ri-inviterete.`
     );
     if (!(await chiediConferma({  // [palacan-ui2]
       messaggio: confirmMsg,
@@ -1481,7 +1491,7 @@ function ContactsListPanel({ authToken, onClose, showToast }) {
               className={`flex items-center gap-3 rounded-2xl border ${T.borderSoft} ${T.surface} p-3`}
             >
               <UserAvatar username={c.username} size={40} />
-              <p className={`flex-1 truncate text-sm font-medium ${T.text}`}>{c.username}</p>
+              <p className={`flex-1 truncate text-sm font-medium ${T.text}`}><Nome di={c.username} /></p>
               <button
                 type="button"
                 onClick={() => handleRemove(c.username)}
@@ -1657,7 +1667,7 @@ const ChatBubble = ({ msg, isDirect, onDelete, onHideForMe, onReply, selectionMo
         className="flex w-full justify-center"
       >
         <span className={`rounded-full px-3 py-1 text-[11px] ${T.textFaint} ${T.elevated}`}>
-          {msg?.text}
+          <Nome di={msg?.text} />{/* [palacan-nomiaz3] avviso scritto dal server: "<codice> si e' unito" */}
         </span>
       </motion.div>
     );
@@ -1825,7 +1835,7 @@ const ChatBubble = ({ msg, isDirect, onDelete, onHideForMe, onReply, selectionMo
         />
                 {!isSelf && !isDirect && (
           <p className={`mb-1 text-[11px] font-medium ${T.accentText}`}>
-            {msg?.sender || msg?.sender_username || t('dashboard.chat_bubble.default_sender')}
+            {(msg?.sender || msg?.sender_username) ? <Nome di={msg.sender || msg.sender_username} /> : t('dashboard.chat_bubble.default_sender')}
           </p>
         )}
         {msg?.replyTo && (
@@ -1834,7 +1844,7 @@ const ChatBubble = ({ msg, isDirect, onDelete, onHideForMe, onReply, selectionMo
           }`}>
             {!msg.replyTo.scaduto && (  /* [palacan-autoelim3] citazione di un messaggio scaduto: niente autore ne' testo */
               <p className={`truncate text-[10px] font-semibold leading-tight ${isSelf ? 'text-[#0B0C11]/70' : T.accentText}`}>
-                {msg.replyTo.sender}
+                <Nome di={msg.replyTo.sender} />
               </p>
             )}
             <p className={`truncate text-[11px] leading-tight ${isSelf ? 'text-[#0B0C11]/55' : T.textFaint} ${msg.replyTo.scaduto ? 'italic' : ''}`}>
@@ -1850,7 +1860,7 @@ const ChatBubble = ({ msg, isDirect, onDelete, onHideForMe, onReply, selectionMo
           <>
             {!isSelf && isDirect && (
               <p className="mb-0.5 text-xs font-semibold text-[#0F766E]">
-                {msg?.sender || msg?.sender_username || t('dashboard.chat_bubble.default_sender')}
+                {(msg?.sender || msg?.sender_username) ? <Nome di={msg.sender || msg.sender_username} /> : t('dashboard.chat_bubble.default_sender')}
               </p>
             )}
             <p className={`break-words [overflow-wrap:anywhere] text-[15px] leading-[1.85] tracking-[-0.15px] ${isSelf ? 'font-medium' : 'font-normal'}`}>
@@ -2045,9 +2055,10 @@ const ConversationListItem = ({ room, currentRoom, onClick, draftText, isMuted, 
   const isDirect = room?.room_kind === 'direct';
   const isDepartment = room?.room_kind === 'department' || (room?.is_corporate && !room?.room_kind);
   const others = isDirect ? getDirectRoomOthers(room) : [];
-  const directDisplayName = isDirect && others.length > 0 ? others.join(', ') : null;
+  const n = useNomi();  // [palacan-nomiaz3]
+  const directDisplayName = isDirect && others.length > 0 ? others.map(n).join(', ') : null;
   const avatarSeed = isDirect ? (others[0] || room?.name || roomId) : (room?.name || roomId);
-  const displayName = directDisplayName || nomeChatOspite(room, linguaOspiti(i18n)) || room?.name || t('dashboard.list_item.default_room_name');  // [palacan-rospiti1]
+  const displayName = directDisplayName || n(nomeChatOspite(room, linguaOspiti(i18n))) || room?.name || t('dashboard.list_item.default_room_name');  // [palacan-rospiti1]
 
   return (
     <button
@@ -2457,7 +2468,7 @@ const AddFriendPanel = ({ roomId, roomName, onClose, onSearch, onInvite, showToa
                 className={`flex items-center gap-3 rounded-2xl border ${T.borderSoft} ${T.elevated} p-3`}
               >
                 <UserAvatar username={user.username} size={34} />
-                <span className={`flex-1 truncate text-sm font-medium ${T.text}`}>{user.username}</span>
+                <span className={`flex-1 truncate text-sm font-medium ${T.text}`}><Nome di={user.username} /></span>
                 <button
                   type="button"
                   disabled={already || inviting}
@@ -2533,7 +2544,7 @@ const RosterPanel = ({ room, authToken, currentUsername, onClose, onStartDirectC
               >
                 <UserAvatar username={p?.username} size={34} />
                 <div className="min-w-0 flex-1">
-                  <p className={`truncate text-sm font-medium ${T.text}`}>{p?.username}</p>
+                  <p className={`truncate text-sm font-medium ${T.text}`}><Nome di={p?.username} /></p>
                   {isSelf && <p className={`text-[11px] ${T.accentText}`}>{t('dashboard.roster_panel.you_badge')}</p>}
                 </div>
                 {!isSelf && (
@@ -2600,7 +2611,7 @@ const IncomingInvitesPanel = ({ invites, onClose, onAccept, onReject, showToast 
                   <UserAvatar username={senderUsername} size={32} />
                   <div className="min-w-0">
                     <p className={`truncate text-sm font-medium ${T.text}`}>{roomName}</p>
-                    <p className={`text-xs ${T.textFaint}`}>{t('dashboard.incoming_invites.invited_by_prefix')} {senderUsername}</p>
+                    <p className={`text-xs ${T.textFaint}`}>{t('dashboard.incoming_invites.invited_by_prefix')} <Nome di={senderUsername} /></p>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -2713,7 +2724,7 @@ const IncomingContactRequestsPanel = ({ requests, onClose, onAccept, onReject, o
                 <div className="mb-3 flex items-center gap-3">
                   <UserAvatar username={senderUsername} size={32} />
                   <div className="min-w-0">
-                    <p className={`truncate text-sm font-medium ${T.text}`}>{senderUsername}</p>
+                    <p className={`truncate text-sm font-medium ${T.text}`}><Nome di={senderUsername} /></p>
                     <p className={`text-xs ${T.textFaint}`}>{t('dashboard.contact_requests.wants_to_add')}</p>
                     {/* [palacan-invito-richiesta] */}
                     {request.via_invito && <p className={`text-xs ${T.textFaint}`}>{t('dashboard.contact_requests.via_invite')}</p>}
@@ -2778,7 +2789,7 @@ const IncomingContactRequestsPanel = ({ requests, onClose, onAccept, onReject, o
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <UserAvatar username={user.username} size={30} />
-                    <p className={`truncate text-sm font-medium ${T.text}`}>{user.username}</p>
+                    <p className={`truncate text-sm font-medium ${T.text}`}><Nome di={user.username} /></p>
                   </div>
                   <button
                     type="button"
@@ -3350,7 +3361,7 @@ const ChatLayout = ({
 
   const showToast = useCallback((message, type = 'success') => {
     if (toastTimeoutRef.current) window.clearTimeout(toastTimeoutRef.current);
-    setToast({ show: true, message, type });
+    setToast({ show: true, message: testoConNomi(message), type });  // [palacan-nomiaz3]
     toastTimeoutRef.current = window.setTimeout(
       () => setToast({ show: false, message: '', type: 'success' }),
       2600
@@ -3462,11 +3473,11 @@ const ChatLayout = ({
     if (!searchQuery.trim()) return base;
     const q = searchQuery.toLowerCase();
     return base.filter((r) => {
-      const name = String(r?.name || '').toLowerCase();
+      const name = `${r?.name || ''} ${nomeVisibileStanza(r, currentUsername)}`.toLowerCase();  // [palacan-nomiaz3] anche il nome che si vede
       const id = normalizeRoomId(r?.id).toLowerCase();
       return name.includes(q) || id.includes(q);
     });
-  }, [safeRooms, isEnterprise, searchQuery, activeListFilter, customLists]);
+  }, [safeRooms, isEnterprise, searchQuery, activeListFilter, customLists, currentUsername]);
 
   const openCreatePanel = () => { setCreateRoomNameInput(''); setCreateRoomPwdInput(''); setShowCreatePanel(true); };
   const openJoinPanel = () => { setJoinIdInput(''); setJoinPwdInput(''); setShowJoinPanel(true); };
@@ -3637,6 +3648,7 @@ const ChatLayout = ({
       : 'flex h-full w-full min-h-0 flex-col pa-entra-chat'  // [palacan-vel3] apertura della chat: ingresso breve da destra
     : 'flex min-w-0 flex-1 flex-col';
 
+  const nomi = useNomi();  // [palacan-nomiaz3]
   const otherParticipantNameFromRoomName = (() => {
     // [palacan-metadati-2a] il contatto dai partecipanti forniti dal server (UN solo nome: serve anche al numero di sicurezza)
     if (!isCurrentRoomDirect) return null;
@@ -3645,7 +3657,7 @@ const ChatLayout = ({
 
   const headerTitle = currentRoom?.id
     ? (isCurrentRoomDirect
-        ? (otherParticipantNameFromRoomName || callTargetUser?.username || currentRoom.name || t('dashboard.chat_layout.default_room_name_header'))
+        ? (nomi(otherParticipantNameFromRoomName || callTargetUser?.username) || currentRoom.name || t('dashboard.chat_layout.default_room_name_header'))
         : (nomeMostratoStanza(currentRoom) || t('dashboard.chat_layout.default_room_name_header')))
     : isEnterprise
       ? (currentWorkspaceName || t('dashboard.chat_layout.default_workspace_name'))
@@ -3657,8 +3669,8 @@ const ChatLayout = ({
     : isEnterprise
       ? (isAdminLayout
           ? `${t('dashboard.chat_layout.workspace_prefix')} · ${String(currentWorkspaceId || '').slice(0, 8)}…`
-          : (currentWorkspaceName ? `@${currentUsername || ''} · ${currentWorkspaceName}` : `@${currentUsername || ''}`))
-      : `@${currentUsername || ''}`;
+          : (currentWorkspaceName ? `@${nomi(currentUsername) || ''} · ${currentWorkspaceName}` : `@${nomi(currentUsername) || ''}`))
+      : `@${nomi(currentUsername) || ''}`;
 
   return (
     <div
@@ -3687,7 +3699,7 @@ const ChatLayout = ({
                 <UserAvatar username={currentUsername} size={32} />
               </div>
               <div className="min-w-0 text-left">
-                <p className={`truncate text-sm font-medium ${T.text}`}>{currentUsername || t('dashboard.chat_layout.default_sender')}</p>
+                <p className={`truncate text-sm font-medium ${T.text}`}>{nomi(currentUsername) || t('dashboard.chat_layout.default_sender')}</p>
                 <p className={`text-xs ${T.textFaint}`}>
                   {currentUserRole === 'consumer' ? t('dashboard.chat_layout.personal_area')
                     : currentUserRole === 'admin' ? t('dashboard.chat_layout.admin_role')
@@ -4278,7 +4290,7 @@ const ChatLayout = ({
               {replyingTo && !selectionMode && (
                 <div className={`border-t ${T.borderSoft} ${T.bg} px-4 py-2 flex items-center justify-between gap-3`}>
                   <div className="min-w-0 flex-1 border-l-2 border-[#14B8A6] pl-2">
-                    <p className={`truncate text-xs font-medium ${T.accentText}`}>{replyingTo.sender}</p>
+                    <p className={`truncate text-xs font-medium ${T.accentText}`}><Nome di={replyingTo.sender} /></p>
                     <p className={`truncate text-xs ${T.textFaint}`}>{replyingTo.text}</p>
                   </div>
                   <button
@@ -4409,7 +4421,7 @@ const ChatLayout = ({
 
       <AnimatePresence>
         {showJoinPanel && (
-          <SlideOver title={t('dashboard.chat_layout.join_with_id_title')} subtitle={t('dashboard.chat_layout.join_with_id_subtitle')} onClose={() => setShowJoinPanel(false)}>
+          <SlideOver key="entra" title={t('dashboard.chat_layout.join_with_id_title')} subtitle={t('dashboard.chat_layout.join_with_id_subtitle')} onClose={() => setShowJoinPanel(false)}>
             <form onSubmit={submitJoinRoom} className="space-y-4">
               <input
                 autoFocus autoComplete="off" required
@@ -4437,7 +4449,7 @@ const ChatLayout = ({
         )}
 
       {showReportModal && callTargetUser && (
-        <ReportUserModal
+        <ReportUserModal key="segnala"
           targetUserId={callTargetUser.id}
           roomId={currentRoom?.id}
           authToken={authToken}
@@ -4447,18 +4459,22 @@ const ChatLayout = ({
       )}
 
       {showBlockConfirm && callTargetUser && (
-        <BlockConfirmSheet
+        <BlockConfirmSheet key="blocca"
           username={callTargetUser.username}
           onConfirm={confirmBlockUser}
           onCancel={() => setShowBlockConfirm(false)}
         />
       )}
 
+      {/* [palacan-ospiti11] figli diretti di AnimatePresence con la key: due senza (due avvisi sempre presenti) valevano come la stessa */}
+      {/* [palacan-recupero1] amministratore senza codice di recupero: con la chiave dell'azienda si perderebbero i nomi */}
+      <AvvisoCodiceRecupero key="avviso-codice" onApri={() => setShowRecoveryCodeModal(true)} />
+
       {/* [palacan-l4c5] questo dispositivo aspetta l'approvazione: si dice subito, con il codice di confronto */}
       <AvvisoDispositivoDaApprovare onApri={() => setShowDeviceManagementPanel(true)} />
 
       {showDeviceManagementPanel && (
-        <div
+        <div key="dispositivi"
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
           onMouseDown={(e) => { if (e.target === e.currentTarget) setShowDeviceManagementPanel(false); }}
         >
@@ -4476,7 +4492,7 @@ const ChatLayout = ({
       )}
 
       {showBlockedUsersPanel && (
-        <BlockedUsersPanel
+        <BlockedUsersPanel key="bloccati"
           authToken={authToken}
           onClose={() => setShowBlockedUsersPanel(false)}
           onUnblocked={(uid) => setBlockedUserIds((prev) => {
@@ -4488,17 +4504,17 @@ const ChatLayout = ({
         />
       )}
       {showContactsListPanel && (
-        <ContactsListPanel
+        <ContactsListPanel key="contatti"
           authToken={authToken}
           onClose={() => setShowContactsListPanel(false)}
           showToast={showToast}
         />
       )}
       {showColleghiPanel && (  /* [palacan-aziendaux1] */
-        <ColleghiPanel authToken={authToken} onClose={() => setShowColleghiPanel(false)} onOpen={apriChatCollega} />
+        <ColleghiPanel key="colleghi" authToken={authToken} onClose={() => setShowColleghiPanel(false)} onOpen={apriChatCollega} />
       )}
       {showOspitiPanel && (  /* [palacan-ospiti2b] */
-        <SlideOver title={testiOspitiAdmin(linguaOspiti(i18n)).titolo} onClose={() => setShowOspitiPanel(false)}>
+        <SlideOver key="ospiti" title={testiOspitiAdmin(linguaOspiti(i18n)).titolo} onClose={() => setShowOspitiPanel(false)}>
           <OspitiPanel authToken={authToken} senzaTitolo />  {/* [palacan-rospiti1] il titolo e' gia' quello del riquadro */}
         </SlideOver>
       )}

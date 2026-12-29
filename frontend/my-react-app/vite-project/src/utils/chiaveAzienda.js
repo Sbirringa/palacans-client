@@ -26,6 +26,7 @@ import * as apiService from '../apiService';
 import * as cronologia from './cronologiaLocale';
 import * as moduloBusta from './busta';
 import * as moduloBuste from './busteSigillate';
+import { chiaveRecuperata, dimenticaRecuperata } from './codiceRecupero';  // [palacan-recupero1]
 
 export const VOCE_CHIAVE_AZIENDA = 'chiave_azienda';
 export const PREFISSO = 'pn1';
@@ -37,6 +38,8 @@ export const PAUSA_CONSEGNA_MS = 30 * 60 * 1000;
 export const PAUSA_CONSEGNA_NUOVO_MS = 60 * 1000;
 export const NUOVO_PER_MS = 10 * 60 * 1000;
 
+// [palacan-nomiaz2] nome di una persona: il suo codice e' nel tipo, quindi nei dati autenticati (utils/nomiPersone.js)
+const tipoAmmesso = (tipo) => TIPI_NOME.includes(tipo) || /^persona:d-[0-9a-f]{32}$/.test(String(tipo));
 const ETICHETTA_IMPRONTA = 'palacans-chiave-azienda-v1';
 const ETICHETTA_NOME = 'palacans-nome-v1';
 const FORMATO = /^pn1:([0-9a-f]{16}):([A-Za-z0-9+/]{20,}={0,2})$/;
@@ -124,7 +127,7 @@ export function eNomeCifrato(valore) {
 
 /** Cifra un nome con la chiave data. tipo: uno di TIPI_NOME. */
 export async function cifraConChiave(chiaveB64, azienda, tipo, chiaro) {
-  if (!TIPI_NOME.includes(tipo) || !testo(azienda)) throw new Error('nome_non_cifrabile');
+  if (!tipoAmmesso(tipo) || !testo(azienda)) throw new Error('nome_non_cifrabile');  // [palacan-nomiaz2]
   const impronta = await improntaDi(chiaveB64);
   const chiave = await chiaveNomi(chiaveB64, impronta);
   const nonce = crypto.getRandomValues(new Uint8Array(12));
@@ -192,6 +195,15 @@ async function improntaDelServer(token) {
   const r = await server().impronta(token);
   const v = r && r.impronta ? String(r.impronta).toLowerCase() : null;
   return v && /^[0-9a-f]{64}$/.test(v) ? v : null;
+}
+
+// [palacan-recupero1] chiave riavuta con il codice di recupero (la copia era cifrata: il server non l'ha potuta scegliere).
+// Si adotta solo se e' quella registrata per l'azienda; altrimenti non si usa.
+async function adottaRecuperata(io, azienda, registrata) {
+  const chiave = await chiaveRecuperata(io, testo(azienda));
+  if (!chiave || !chiaveValida(chiave) || (await improntaDi(chiave)) !== registrata) return null;
+  if (await conservaChiave(io, azienda, chiave, registrata)) dimenticaRecuperata();
+  return { chiave, impronta: registrata };
 }
 
 async function confermaQuestoDispositivo(token, impronta) {
@@ -265,6 +277,7 @@ export async function assicuraChiaveAzienda({ io, token, azienda, amministratore
       }
     }
     if (!registrata) return 'errore';
+    if (!tenuta) tenuta = await adottaRecuperata(io, azienda, registrata);  // [palacan-recupero1]
     if (!tenuta) return 'in_attesa';
     if (tenuta.impronta !== registrata) {
       console.warn('Chiave dell\'azienda: il server mostra un\'impronta diversa da quella di questo dispositivo. Niente cifratura.');
@@ -282,7 +295,9 @@ export async function assicuraChiaveAzienda({ io, token, azienda, amministratore
  * dispositivo, in busta sigillata firmata). Ogni dispositivo al massimo una volta ogni PAUSA_CONSEGNA_MS da questa
  * pagina. Restituisce quanti utenti hanno ricevuto almeno una busta. Mai un'eccezione.
  */
-export async function consegnaChiaveMancante({ io, token, azienda, adesso = Date.now() } = {}) {
+// [palacan-nomiaz2] ammesso(utente): la chiave va solo a chi ha un nome cifrato con la chiave stessa. L'elenco lo da' il
+// server: prima poteva aggiungere una persona inventata e farsi consegnare la chiave.
+export async function consegnaChiaveMancante({ io, token, azienda, adesso = Date.now(), ammesso = () => true } = {}) {
   try {
     const tenuta = await chiaveAziendaLocale(io, azienda);
     if (!tenuta) return 0;
@@ -291,7 +306,7 @@ export async function consegnaChiaveMancante({ io, token, azienda, adesso = Date
     for (const voce of Array.isArray(elenco) ? elenco : []) {
       const utente = testo(voce && voce.username);
       const id = testo(voce && voce.device_id);
-      if (!utente || !id) continue;
+      if (!utente || !id || (utente !== io && !ammesso(utente))) continue;  // [palacan-nomiaz2]
       const chiaveVoce = `${utente}|${id}`;
       if (viste.size > 5000) viste.clear();  // [palacan-consegna1]
       if (!viste.has(chiaveVoce)) viste.set(chiaveVoce, adesso);

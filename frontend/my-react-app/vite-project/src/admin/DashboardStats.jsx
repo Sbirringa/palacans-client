@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import Nome from '../components/Nome';  // [palacan-nomiaz3]
 import { motion } from 'framer-motion';
 import { RefreshCw, Users, MessageSquare, Building2, Activity, Loader2 } from 'lucide-react';
 import { T, EASE } from './theme';
@@ -134,7 +135,7 @@ export default function DashboardStats({ authToken }) {
             {stats.recent_activity.map((a, i) => (
               <div key={i} className="flex items-center justify-between gap-2 text-xs">
                 <span className={T.text}>
-                  <span className={T.accentText}>{a.actor_username || '—'}</span>
+                  <span className={T.accentText}>{a.actor_username ? <Nome di={a.actor_username} /> : '—'}</span>
                   {' → '}
                   {a.action}
                 </span>

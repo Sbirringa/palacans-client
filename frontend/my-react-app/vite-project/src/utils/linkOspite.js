@@ -10,12 +10,16 @@ const CHIAVE_PENDENTE = 'palacan_ospite_pendente';
 const FORMA_TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
 const FORMA_NOME = /^[^\s#&]{1,100}$/;
 
+const pulisci = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 100) : '');
+
 export function tokenValido(token) {
   return FORMA_TOKEN.test(String(token || ''));
 }
 
-export function linkOspite(origine, token, segreto, invitante) {
-  return `${String(origine || '').replace(/\/+$/, '')}/o/${token}#s=${encodeURIComponent(segreto)}&e=${encodeURIComponent(invitante)}`;
+// [palacan-nomiaz3] nome: chi invita e' un codice per il server; il nome sta anche lui dopo il #, che al server non arriva
+export function linkOspite(origine, token, segreto, invitante, nome = '') {
+  const chi = pulisci(nome);
+  return `${String(origine || '').replace(/\/+$/, '')}/o/${token}#s=${encodeURIComponent(segreto)}&e=${encodeURIComponent(invitante)}${chi && chi !== invitante ? `&n=${encodeURIComponent(chi)}` : ''}`;
 }
 
 // { segreto, invitante } dal frammento (#s=...&e=...), oppure null.
@@ -34,14 +38,15 @@ export function leggiFrammentoOspite(frammento) {
   const segreto = String(valori.s || '');
   const invitante = String(valori.e || '').trim();
   if (segreto.length < 32 || segreto.length > 200 || !FORMA_NOME.test(invitante)) return null;
-  return { segreto, invitante };
+  const nome = pulisci(valori.n);
+  return nome ? { segreto, invitante, nome } : { segreto, invitante };
 }
 
 // L'invito resta in sospeso mentre l'ospite crea l'account o accede (anche dopo un ricaricamento della pagina).
 export function salvaOspitePendente(voce) {
   try {
     if (voce && tokenValido(voce.token) && voce.segreto && voce.invitante) {
-      window.localStorage.setItem(CHIAVE_PENDENTE, JSON.stringify(conAzienda({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }, voce.azienda)));  // [palacan-rospiti1]
+      window.localStorage.setItem(CHIAVE_PENDENTE, JSON.stringify(conAzienda({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }, voce.azienda, voce.nome)));  // [palacan-rospiti1]
     }
   } catch (_) {
     /* senza localStorage l'invito si usa solo restando sulla pagina */
@@ -120,7 +125,7 @@ const CHIAVE_RITORNO = 'palacan_ospite_ritorno';
 export function segnaRitornoOspite(voce) {
   try {
     if (voce && tokenValido(voce.token) && voce.segreto && voce.invitante) {
-      window.sessionStorage.setItem(CHIAVE_RITORNO, JSON.stringify(conAzienda({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }, voce.azienda)));  // [palacan-rospiti1]
+      window.sessionStorage.setItem(CHIAVE_RITORNO, JSON.stringify(conAzienda({ token: voce.token, segreto: voce.segreto, invitante: voce.invitante }, voce.azienda, voce.nome)));  // [palacan-rospiti1]
     }
   } catch (_) {
     /* senza sessionStorage si riapre il link a mano */
@@ -139,7 +144,8 @@ export function prendiRitornoOspite() {
 }
 
 // [palacan-rospiti1] il nome dell'azienda (da GET /ospiti/link) resta con l'invito: serve al nome della chat sul dispositivo dell'ospite
-function conAzienda(voce, azienda) {
-  const nome = typeof azienda === 'string' ? azienda.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 100) : '';
-  return nome ? { ...voce, azienda: nome } : voce;
+function conAzienda(voce, azienda, nome) {
+  const a = pulisci(azienda);
+  const n = pulisci(nome);  // [palacan-nomiaz3]
+  return { ...voce, ...(a ? { azienda: a } : {}), ...(n ? { nome: n } : {}) };
 }

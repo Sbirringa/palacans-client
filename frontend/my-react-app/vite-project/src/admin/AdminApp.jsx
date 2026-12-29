@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { testoConNomi } from '../utils/nomiPersone';  // [palacan-nomiaz3]
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, LayoutDashboard, Building2, ShieldOff, ScrollText, Users, KeyRound, UserPlus, BookOpen } from 'lucide-react';  // [palacan-ospiti2b] UserPlus [palacan-guida1] BookOpen
 import GuidaPanel from './GuidaPanel';  // [palacan-guida1] scheda Guida
@@ -102,7 +103,7 @@ export default function AdminApp({ authToken, currentUsername, onClose, nuovoRep
   }, [activeTab, currentUsername]);
 
   const showToast = useCallback((message, type = 'success') => {
-    setToast({ message, type });
+    setToast({ message: testoConNomi(message), type });  // [palacan-nomiaz3]
     window.setTimeout(() => setToast(null), 2600);
   }, []);
 

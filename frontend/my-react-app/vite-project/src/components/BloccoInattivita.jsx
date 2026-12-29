@@ -3,6 +3,7 @@
 // Schermata di blocco dopo 30 minuti senza attivita' (utils/bloccoInattivita.js). Copre tutta l'app, che sotto resta
 // aperta (i messaggi continuano ad arrivare) ma diventa irraggiungibile: niente clic, niente Tab (#root "inert").
 // Per riaprire serve la password; "Esci" fa il logout normale.
+import { useNomi } from './Nome';  // [palacan-nomiaz3]
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Lock } from 'lucide-react';
@@ -12,6 +13,7 @@ import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, pas
 
 export default function BloccoInattivita({ utente, onSblocca, onEsci }) {
   const t = useTestiBlocco();
+  const nomi = useNomi();  // [palacan-nomiaz3]
   const [password, setPassword] = useState('');
   const [errore, setErrore] = useState('');
   const [inCorso, setInCorso] = useState(false);
@@ -60,9 +62,9 @@ export default function BloccoInattivita({ utente, onSblocca, onEsci }) {
         </span>
         <h1 id="blocco-titolo" style={{ margin: 0, fontSize: 28, fontWeight: 300, letterSpacing: '-0.03em' }}>{t.title}</h1>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: BRAND.nebbia }}>{t.text}</p>
-        <p style={{ margin: '4px 0 0', fontSize: 15 }}>@{utente}</p>
+        <p style={{ margin: '4px 0 0', fontSize: 15 }}>@{nomi(utente)}</p>
         {/* [palacan-l3] nome utente nascosto accanto alla password (come vuole Chrome e chi usa un gestore di password) */}
-        <input type="text" name="username" autoComplete="username" value={utente || ''} readOnly hidden aria-hidden="true" tabIndex={-1} />
+        <input type="text" name="username" autoComplete="username" value={nomi(utente) || ''} readOnly hidden aria-hidden="true" tabIndex={-1} />
         <label htmlFor="blocco-password" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{t.password}</label>
         {/* [palacan-o1segreti] campo segreto: occhio, Bloc Maiusc, valore mai nella pagina */}
         <CampoSegreto

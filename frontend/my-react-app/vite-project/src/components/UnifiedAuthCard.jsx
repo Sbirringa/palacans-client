@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, User, KeyRound, Loader2, ArrowRight, CheckCircle2, AlertCircle, ShieldQuestion } from 'lucide-react';
+import { X, User, Building2, KeyRound, Loader2, ArrowRight, CheckCircle2, AlertCircle, ShieldQuestion } from 'lucide-react';
 import * as apiService from '../apiService';
 import { useTranslation } from 'react-i18next';
 import PasswordRequirementsChecklist, { isPasswordValid } from './PasswordRequirementsChecklist';
@@ -130,6 +130,7 @@ export default function UnifiedAuthCard({
   isOlmReady,
   onClose,
   dimmed = false,
+  aziendaRecupero = '',  // [palacan-nomiaz2] nome dell'azienda gia' scritto nell'accesso aziendale
 }) {
   const [registerPasswordConfirm, setRegisterPasswordConfirm] = React.useState('');
   React.useEffect(() => {
@@ -157,6 +158,7 @@ export default function UnifiedAuthCard({
   const isRecoverView = view === 'recover';
 
   const [recoverUsername, setRecoverUsername] = React.useState('');
+  const [recoverAzienda, setRecoverAzienda] = React.useState(aziendaRecupero);  // [palacan-nomiaz2]
   const [recoverCode, setRecoverCode] = React.useState('');
   const [recoverNewPassword, setRecoverNewPassword] = React.useState('');
   const [recoverNewPasswordConfirm, setRecoverNewPasswordConfirm] = React.useState('');  // [palacan-password2]
@@ -188,7 +190,8 @@ export default function UnifiedAuthCard({
       await apiService.resetPasswordWithRecoveryCode(
         recoverUsername.trim(),
         recoverCode.trim(),
-        recoverNewPassword
+        recoverNewPassword,
+        ...(recoverAzienda.trim() ? [recoverAzienda.trim()] : [])  // [palacan-nomiaz2]
       );
       setRecoverSuccess(true);
     } catch (err) {
@@ -298,6 +301,21 @@ export default function UnifiedAuthCard({
           <div className="relative px-7 pb-8">
             {!recoverSuccess ? (
               <form onSubmit={handleRecoverSubmit} className="space-y-5">
+                {/* [palacan-nomiaz2] account aziendale: serve anche il nome dell'azienda (il server non conosce i nomi) */}
+                <div>
+                  <Etichetta htmlFor="recover-company" icona={Building2}>{tp('azienda')}</Etichetta>
+                  <input
+                    id="recover-company"
+                    type="text"
+                    value={recoverAzienda}
+                    onChange={(e) => setRecoverAzienda(e.target.value)}
+                    placeholder={tp('aziendaVuota')}
+                    autoComplete="organization"
+                    disabled={recoverLoading}
+                    className={CLASSE_CAMPO}
+                  />
+                </div>
+
                 <div>
                   <Etichetta htmlFor="recover-username" icona={User}>{t('account.username_label')}</Etichetta>
                   <input
@@ -322,7 +340,7 @@ export default function UnifiedAuthCard({
                     onCambia={setRecoverCode}
                     visibileIniziale
                     avvisoMaiuscole={false}
-                    placeholder="XXXX-XXXX-XXXX-XXXX"
+                    placeholder={recoverAzienda.trim() ? 'XXXX-XXXX-XXXX-XXXX-XXXX' : 'XXXX-XXXX-XXXX-XXXX' /* [palacan-nomiaz2] */}
                     autoComplete="off"
                     disabled={recoverLoading}
                     className={CLASSE_CAMPO}

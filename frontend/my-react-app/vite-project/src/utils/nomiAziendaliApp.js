@@ -15,9 +15,21 @@ import {
   assicuraChiaveAzienda, consegnaChiaveMancante, ricifraNomiAziendali, cifraNomeAziendale, ruoloDaMandare, ruoliInChiaro,
   ruoloInChiaro, stanzeInChiaro, eNomeCifrato, nomeAziendaleInChiaro,
 } from './chiaveAzienda';
+import { segnaCodiceMancante } from './codiceRecupero';  // [palacan-recupero1]
 import { registraSigilloRegistro, apriRigaRegistro } from './chiaveAzienda';  // [palacan-registro1] registro sigillato
+import { aggiornaNomi, personaVerificata, preparaNomi } from './nomiPersone';  // [palacan-nomiaz2] nomi veri delle persone
 
 const stati = new Map(); // `${io}|${azienda}` -> ultimo stato della chiave
+// [palacan-nomiaz3] chiave non ancora qui: appena arriva (App.jsx avvisa con "palacan:stanze-cambiate") si leggono subito
+// i nomi, senza aspettare il giro dei 10 minuti
+let inAttesaDellaChiave = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('palacan:stanze-cambiate', () => {
+    const giro = inAttesaDellaChiave;
+    inAttesaDellaChiave = null;
+    if (giro) avviaChiaveAzienda(giro).catch(() => null);
+  });
+}
 
 function avvisa() {
   try {
@@ -141,12 +153,16 @@ export async function registroDaMostrare(vociDalServer, token) {
  * prima ricifrati. Quando i nomi diventano leggibili (chiave appena pronta, nomi ricifrati) l'elenco si ricarica.
  */
 export async function avviaChiaveAzienda({ io, token, azienda, amministratore = false } = {}) {
+  await preparaNomi(io).catch(() => null);  // [palacan-nomiaz3] i nomi gia' noti si vedono subito
   const voce = `${io}|${azienda}`;
   const stato = await assicuraChiaveAzienda({ io, token, azienda, amministratore });
+  inAttesaDellaChiave = stato === 'in_attesa' ? { io, token, azienda, amministratore } : null;  // [palacan-nomiaz3]
   let ricifrati = 0;
+  if (stato === 'pronta') await aggiornaNomi({ io, azienda, token, amministratore });  // [palacan-nomiaz2]
   if (stato === 'pronta' && amministratore) {
+    await controllaCodiceRecupero(token);  // [palacan-recupero1]
     await registraSigilloRegistro({ io, token, azienda });  // [palacan-registro1] da qui il registro si conserva sigillato
-    await consegnaChiaveMancante({ io, token, azienda });
+    await consegnaChiaveMancante({ io, token, azienda, ammesso: personaVerificata });  // [palacan-nomiaz2]
     tieniConsegne({ io, token, azienda });  // [palacan-consegna1] poi ogni 30 secondi finche' la pagina e' aperta
     const stanze = await apiService.fetchWithAuth('/rooms/', token, { method: 'GET' }).catch(() => []);
     const ruoli = await getRoles(token).catch(() => []);
@@ -167,6 +183,16 @@ export async function avviaChiaveAzienda({ io, token, azienda, amministratore = 
   return stato;
 }
 
+
+// [palacan-recupero1] l'amministratore ha un codice di recupero che protegge anche la chiave? Se no, glielo si chiede.
+async function controllaCodiceRecupero(token) {
+  try {
+    const r = await apiService.fetchWithAuth('/auth/azienda/codice-recupero', token, { method: 'GET' });
+    segnaCodiceMancante(r && r.con_chiave === false);
+  } catch (_) {
+    segnaCodiceMancante(false);  // azienda di prima, o server non raggiungibile: si ricontrolla al prossimo giro
+  }
+}
 
 // [palacan-registro1] righe del registro sigillate dal server per l'azienda: aperte con la chiave tenuta qui. Una riga che
 // non si apre (chiave non ancora arrivata, riga alterata) mostra solo l'azione, senza chi e su chi.
@@ -200,7 +226,12 @@ function tieniConsegne({ io, token, azienda }) {
     if ((await utente().catch(() => null)) !== io) { fermaConsegne(); return; }
     // [palacan-sonno2] ogni 30 secondi una richiesta al server: a scheda nascosta teneva il database SEMPRE acceso
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-    await consegnaChiaveMancante({ io, token: giro.token, azienda }).catch(() => 0);
+    let sconosciuti = false;  // [palacan-nomiaz2] persona creata da un altro amministratore: prima si legge il suo nome
+    const ammesso = (chi) => { const si = personaVerificata(chi); if (!si) sconosciuti = true; return si; };
+    await consegnaChiaveMancante({ io, token: giro.token, azienda, ammesso }).catch(() => 0);
+    if (sconosciuti && (await aggiornaNomi({ io, azienda, token: giro.token }))) {
+      await consegnaChiaveMancante({ io, token: giro.token, azienda, ammesso: personaVerificata }).catch(() => 0);
+    }
   }, CONSEGNA_OGNI_MS);
   giroConsegne = giro;
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import Nome from '../components/Nome';  // [palacan-nomiaz3]
 import { Loader2, ShieldOff, LogOut, Smartphone } from 'lucide-react';
 import { T } from './theme';
 import { useTranslation } from 'react-i18next';
@@ -114,7 +115,7 @@ export default function SessionsPanel({ authToken, showToast, preselectedUserId 
                   selectedUserId === u.id ? `${T.accentSoftBg} ${T.accentText}` : `${T.text} hover:bg-white/5`
                 }`}
               >
-                {u.username}
+                <Nome di={u.username} />
                 {!u.is_active && <span className={`ml-2 text-[10px] ${T.textFaint}`}>{t('admin.sessions_panel.inactive_suffix')}</span>}
               </button>
             ))}

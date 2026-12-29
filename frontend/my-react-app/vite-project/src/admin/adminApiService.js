@@ -7,6 +7,7 @@
 // fetch qui: se la sessione scade mentre l'admin sta usando questo
 // pannello, il logout automatico registrato in App.jsx scatta comunque.
 import { fetchWithAuth } from '../apiService';
+import { passwordProvvisoria, personaLocale, ricavaAccesso } from '../utils/accessoAzienda';  // [palacan-nomiaz2]
 
 const encode = (v) => encodeURIComponent(String(v));
 
@@ -95,8 +96,18 @@ export const unblockUser = async (userId, token, riparteDaAdesso = false) =>
     body: JSON.stringify({ riparte_da_adesso: riparteDaAdesso === true }),
   });
 
-export const resetUserPassword = async (userId, token) =>
-  fetchWithAuth(`/rooms/admin/users/${encode(userId)}/reset-password`, token, { method: 'POST' });
+export const resetUserPassword = async (userId, token) => {
+  const io = await personaLocale();
+  if (io) {  // [palacan-nomiaz2] la password provvisoria nasce qui: il server non la vede
+    const { nomeDaId } = await import('../utils/nomiPersone');
+    const nome = await nomeDaId(userId, token);
+    const provvisoria = passwordProvvisoria();
+    const valori = await ricavaAccesso(nome, provvisoria, io.sale);
+    await fetchWithAuth(`/auth/azienda/persone/${encode(userId)}/accesso`, token, { method: 'PUT', body: JSON.stringify(valori) });
+    return { temporary_password: provvisoria, force_password_change: true };
+  }
+  return fetchWithAuth(`/rooms/admin/users/${encode(userId)}/reset-password`, token, { method: 'POST' });
+};
 
 /* ── Fase G-bis: ruoli custom + catalogo permessi ────────────────────── */
 export const getRoles = async (token) =>

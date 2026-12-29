@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import Nome from '../components/Nome';  // [palacan-nomiaz3]
+import { testoConNomi } from '../utils/nomiPersone';
 import { Loader2, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { T } from './theme';
 import { useTranslation } from 'react-i18next';
@@ -92,14 +94,14 @@ export default function AuditLogPanel({ authToken, showToast }) {
               <div key={e.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className={`text-sm ${T.text}`}>
-                    <span className={T.accentText}>{e.actor_username || '—'}</span>
+                    <span className={T.accentText}>{e.actor_username ? <Nome di={e.actor_username} /> : '—'}</span>
                     {' · '}
                     {actionLabel(e.action)}
                   </p>
                   {e.metadata && (
                     <p className={`mt-0.5 truncate text-xs ${T.textFaint}`}>
                       {Object.entries(e.metadata)
-                        .map(([k, v]) => `${metadataFieldLabel(k)}: ${v}`)
+                        .map(([k, v]) => `${metadataFieldLabel(k)}: ${k === 'target_username' ? testoConNomi(v) : v}`)
                         .join(' · ')}
                     </p>
                   )}

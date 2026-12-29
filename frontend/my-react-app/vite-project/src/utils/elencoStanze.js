@@ -85,6 +85,9 @@ export async function applicaElenco(elenco, { rientro = false } = {}) {
       // [palacan-ospiti7] chat ospite nascosta solo perche' all'avvio il suo segreto non era ancora caricato: la voce PRIVATA del
       // dispositivo non diventa aziendale (prima veniva sovrascritta e salvata: dopo un ricaricamento la chat spariva)
       if (primaAz && primaAz.privata && stanza.nascosta) return stanza;
+      // [palacan-ospiti11] chat ospite ancora senza segreto (l'ospite non e' entrato): non si mostra e non si registra. Salvata come
+      // aziendale, all'ingresso dell'ospite non diventava piu' privata: lui non era tra i membri e non riceveva nessuna chiave
+      if (stanza.nascosta && !primaAz) return stanza;
       const ultimoAz = numero(stanza.ultimo_numero ?? stanza.ultimoNumero);
       const voceAz = primaAz && primaAz.aziendale ? { ...primaAz } : {
         aziendale: true,
@@ -108,7 +111,11 @@ export async function applicaElenco(elenco, { rientro = false } = {}) {
       segnaRientro(id);
     }
     const prima = stanze.get(id);
-    const voce = prima ? { ...prima } : {
+    // [palacan-ospiti11] voce rimasta aziendale da prima: si ripara solo quando a dirlo e' QUESTO dispositivo (ospite ammesso con
+    // il segreto verificato, o segreto gia' qui: formaOspite), mai per il solo elenco del server
+    const daRiparare = Boolean(prima && prima.aziendale && !prima.privata && (rientro || stanza.ospite === true));
+    const { aziendale: _aziendale, ...tenute } = daRiparare ? prima : {};
+    const voce = daRiparare ? { ...tenute, privata: true } : prima ? { ...prima } : {
       privata: true,
       preferita: Boolean(stanza.is_favorite ?? stanza.isFavorite),
       silenziata: Boolean(stanza.notifications_muted ?? stanza.notificationsMuted),

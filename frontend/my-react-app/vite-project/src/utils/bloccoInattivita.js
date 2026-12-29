@@ -7,6 +7,8 @@
 // Limite dichiarato: il blocco nasconde le chat a chi si siede davanti al computer; chi usa gli strumenti per
 // sviluppatori del browser puo' aggirarlo. La protezione dei dati sul dispositivo resta la loro cifratura.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { dimenticaRecuperata, segnaCodiceMancante } from './codiceRecupero';  // [palacan-recupero1]
+import { dimenticaPersona, personaLocale, ricavaAccesso } from './accessoAzienda';  // [palacan-nomiaz2]
 
 export const MINUTI_BLOCCO = 30;
 const LIMITE_MS = MINUTI_BLOCCO * 60 * 1000;
@@ -45,6 +47,9 @@ export function deveEssereBloccato(utente, ora = Date.now()) {
 
 /** [palacan-blocco2] Uscita vera dall'account (logout): si dimentica il blocco. Solo da qui, mai all'avvio. */
 export function dimenticaBlocco() {
+  dimenticaRecuperata();  // [palacan-recupero1]
+  segnaCodiceMancante(false);
+  dimenticaPersona();  // [palacan-nomiaz2] anche il nome vero tenuto per lo sblocco
   scrivi(null);
 }
 
@@ -117,8 +122,10 @@ export function useBloccoInattivita(utente) {
 // [palacan-sessione1] tieniSessione: allo sblocco la sessione nuova si tiene (quella vecchia e' stata chiusa al blocco)
 // e si restituiscono i suoi dati { access_token, refresh_token, ... } invece di true.
 export async function verificaPassword({ apiUrl, utente, azienda, password, tieniSessione = false }) {
-  const percorso = azienda ? '/auth/login-enterprise' : '/auth/login-consumer';
-  const corpo = azienda ? { company_name: azienda, username: utente, password } : { username: utente, password };
+  const persona = azienda ? await personaLocale(utente) : null;  // [palacan-nomiaz2] azienda: ne' nome ne' password al server
+  const percorso = persona ? '/auth/azienda/accedi' : azienda ? '/auth/login-enterprise' : '/auth/login-consumer';
+  const corpo = persona ? { azienda, ...(await ricavaAccesso(persona.nome, password, persona.sale)) }
+    : azienda ? { company_name: azienda, username: utente, password } : { username: utente, password };
   let risposta;
   try {
     risposta = await fetch(`${apiUrl}${percorso}`, {
