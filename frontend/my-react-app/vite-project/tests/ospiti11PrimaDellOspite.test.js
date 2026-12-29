@@ -62,7 +62,7 @@ describe('[palacan-ospiti11] chat con ospite vista prima che l\'ospite entri', (
       if (m[1] === 'OspitiPanel' || m[2].startsWith(' className=')) continue;  // dentro un pannello, non figli diretti
       chiavi.push((m[2].match(/ key="([^"]+)"/) || [])[1]);
     }
-    expect(chiavi).toHaveLength(10);
-    expect(new Set(chiavi).size, 'al massimo uno senza key').toBe(10);
+    expect(chiavi).toHaveLength(9);  // [palacan-azienda58] i colleghi ora sono una sezione, non un pannello
+    expect(new Set(chiavi).size, 'al massimo uno senza key').toBe(9);
   });
 });

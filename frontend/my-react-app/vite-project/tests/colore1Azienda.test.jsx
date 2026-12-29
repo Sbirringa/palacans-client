@@ -39,7 +39,7 @@ describe('[palacan-colore1] i colori', () => {
     _azzeraColore();
     expect(coloreAzienda()).toBe('lime');
     for (const c of [null, undefined, 'rosso', 'constructor']) { ricordaColore(c); expect(coloreAzienda()).toBe('acqua'); }
-    expect(stileColore('boh')).toEqual({ '--az-campo': COLORI_AZIENDA.acqua });
+    expect(stileColore('boh')).toMatchObject({ '--az-campo': COLORI_AZIENDA.acqua, '--az-d': '#0B4A4D' });  // [palacan-azienda58] anche le tinte
   });
 
   it('si rilegge dal server una volta al minuto; un errore non cambia niente', async () => {
@@ -59,8 +59,7 @@ describe('[palacan-colore1] scelta', () => {
   it('Amministrazione: vale subito; se il server rifiuta torna quello di prima, con un avviso', async () => {
     const avviso = vi.fn();
     let vista;
-    await act(async () => { vista = render(<ColoreAzienda authToken="t" nomeAzienda="Aurora" showToast={avviso} />); });
-    expect(vista.container.textContent).toContain('Aurora');
+    await act(async () => { vista = render(<ColoreAzienda authToken="t" showToast={avviso} />); });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Wisteria' })); });
     expect(finto.put).toHaveBeenCalledWith('glicine', 't');
     expect(coloreAzienda()).toBe('glicine');

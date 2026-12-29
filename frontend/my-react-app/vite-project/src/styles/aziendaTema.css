@@ -1,0 +1,252 @@
+/* GENERATO da scripts/genera-tema-azienda.mjs: non modificare a mano.  [palacan-azienda58] */
+html.palacan-app.az-tema .accent-\[\#14B8A6\] { accent-color: var(--az); }
+html.palacan-app.az-tema .before\:bg-\[linear-gradient\(180deg\,rgba\(255\,255\,255\,0\.25\)_0\%\,rgba\(255\,255\,255\,0\)_100\%\)\]::before { background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink) 50%, transparent) 0%, color-mix(in srgb, var(--ink) 0%, transparent) 100%); }
+html.palacan-app.az-tema .before\:bg-\[linear-gradient\(180deg\,rgba\(255\,255\,255\,0\.7\)_0\%\,rgba\(255\,255\,255\,0\)_100\%\)\]::before { background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink) 4.5%, transparent) 0%, color-mix(in srgb, var(--ink) 0%, transparent) 100%); }
+html.palacan-app.az-tema .bg-\[\#14B8A6\] { background-color: var(--az); }
+html.palacan-app.az-tema .bg-\[\#14B8A6\]\/10 { background-color: color-mix(in srgb, var(--az) 10%, transparent); }
+html.palacan-app.az-tema .bg-\[\#4FC3F7\] { background-color: var(--az); }
+html.palacan-app.az-tema .bg-\[\#5ED6A8\] { background-color: var(--az); }
+html.palacan-app.az-tema .bg-\[\#C2410C\] { background-color: var(--allarme); }
+html.palacan-app.az-tema .bg-\[\#EEF4F4\] { background-color: var(--carta); }
+html.palacan-app.az-tema .bg-\[\#F7FBFB\] { background-color: var(--velo); }
+html.palacan-app.az-tema .bg-\[\#F7FBFB\]\/40 { background-color: color-mix(in srgb, var(--rialzo) 40%, transparent); }
+html.palacan-app.az-tema .bg-\[\#FCE9E0\] { background-color: color-mix(in srgb, var(--allarme) 10%, transparent); }
+html.palacan-app.az-tema .bg-\[\#FDF1E0\] { background-color: color-mix(in srgb, var(--ambra) 10%, transparent); }
+html.palacan-app.az-tema .bg-\[\#FFFFFF\] { background-color: var(--rialzo); }
+html.palacan-app.az-tema .bg-\[linear-gradient\(135deg\,\#14B8A6_0\%\,\#7F77DD_100\%\)\] { background-image: linear-gradient(135deg, var(--az) 0%, var(--az) 50%, var(--az) 100%); }
+html.palacan-app.az-tema .bg-\[linear-gradient\(135deg\,\#1DCDB0_0\%\,\#0D9488_100\%\)\] { background-image: linear-gradient(var(--az), var(--az)); }
+html.palacan-app.az-tema .bg-\[linear-gradient\(135deg\,\#9089E8_0\%\,\#6C5FD6_100\%\)\] { background-image: linear-gradient(135deg, var(--az) 0%, var(--az) 100%); }
+html.palacan-app.az-tema .bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] { background-image: linear-gradient(180deg, var(--az) 0%, var(--az) 100%); }
+html.palacan-app.az-tema .bg-red-50 { background-color: color-mix(in srgb, var(--allarme) 10%, transparent); }
+html.palacan-app.az-tema .bg-white { background-color: var(--rialzo); }
+html.palacan-app.az-tema .border-\[\#14B8A6\] { border-color: color-mix(in srgb, var(--az) 60%, transparent); }
+html.palacan-app.az-tema .border-\[\#14B8A6\]\/25 { border-color: color-mix(in srgb, var(--az) 32.5%, transparent); }
+html.palacan-app.az-tema .border-\[\#14B8A6\]\/30 { border-color: color-mix(in srgb, var(--az) 39%, transparent); }
+html.palacan-app.az-tema .border-\[\#C2410C\]\/25 { border-color: color-mix(in srgb, var(--allarme) 32.5%, transparent); }
+html.palacan-app.az-tema .border-\[\#DCE6E6\] { border-color: color-mix(in srgb, var(--ink) 10%, transparent); }
+html.palacan-app.az-tema .border-\[\#E3ECEC\] { border-color: color-mix(in srgb, var(--ink) 7%, transparent); }
+html.palacan-app.az-tema .border-red-200 { border-color: color-mix(in srgb, var(--allarme) 30%, transparent); }
+html.palacan-app.az-tema .focus-within\:border-\[\#14B8A6\]:focus-within { border-color: color-mix(in srgb, var(--az) 60%, transparent); }
+html.palacan-app.az-tema .focus-within\:border-\[\#7F77DD\]\/40:focus-within { border-color: color-mix(in srgb, var(--az) 52%, transparent); }
+html.palacan-app.az-tema .focus-within\:ring-\[\#14B8A6\]\/20:focus-within { --tw-ring-color: color-mix(in srgb, var(--az) 20%, transparent); }
+html.palacan-app.az-tema .focus-within\:shadow-\[0_0_0_3px_rgba\(127\,119\,221\,0\.12\)\]:focus-within { --tw-shadow: 0 0 0 3px color-mix(in srgb, var(--az) 14%, transparent); --tw-shadow-colored: 0 0 0 3px color-mix(in srgb, var(--az) 14%, transparent); }
+html.palacan-app.az-tema .focus\:border-\[\#14B8A6\]\/40:focus { border-color: color-mix(in srgb, var(--az) 52%, transparent); }
+html.palacan-app.az-tema .hover\:bg-\[\#0F766E\]:hover { background-color: var(--az); }
+html.palacan-app.az-tema .hover\:bg-\[\#E4EEEE\]:hover { background-color: color-mix(in srgb, var(--ink) 5%, transparent); }
+html.palacan-app.az-tema .hover\:bg-red-100:hover { background-color: color-mix(in srgb, var(--allarme) 16%, transparent); }
+html.palacan-app.az-tema .hover\:bg-white\/50:hover { background-color: color-mix(in srgb, var(--ink) 5%, transparent); }
+html.palacan-app.az-tema .hover\:border-\[\#14B8A6\]\/40:hover { border-color: color-mix(in srgb, var(--az) 52%, transparent); }
+html.palacan-app.az-tema .hover\:shadow-\[0_10px_26px_-6px_rgba\(28\,37\,48\,0\.18\)\]:hover { --tw-shadow: 0 12px 28px -10px rgba(0,24,24,0.169); --tw-shadow-colored: 0 12px 28px -10px rgba(0,24,24,0.169); }
+html.palacan-app.az-tema .hover\:shadow-\[0_14px_30px_-8px_rgba\(56\,120\,212\,0\.55\)\]:hover { --tw-shadow: 0 16px 34px -12px rgba(0,24,24,0.156), 0 0 24px -10px color-mix(in srgb, var(--az) 25%, transparent); --tw-shadow-colored: 0 16px 34px -12px rgba(0,24,24,0.156), 0 0 24px -10px color-mix(in srgb, var(--az) 25%, transparent); }
+html.palacan-app.az-tema .hover\:shadow-\[0_6px_16px_-2px_rgba\(108\,95\,214\,0\.5\)\]:hover { --tw-shadow: 0 8px 20px -4px color-mix(in srgb, var(--az) 45%, transparent); --tw-shadow-colored: 0 8px 20px -4px color-mix(in srgb, var(--az) 45%, transparent); }
+html.palacan-app.az-tema .hover\:shadow-\[0_6px_16px_-2px_rgba\(13\,148\,136\,0\.5\)\]:hover { --tw-shadow: 0 8px 20px -4px color-mix(in srgb, var(--ink) 35%, transparent); --tw-shadow-colored: 0 8px 20px -4px color-mix(in srgb, var(--ink) 35%, transparent); }
+html.palacan-app.az-tema .hover\:text-\[\#122023\]:hover { color: var(--ink); }
+html.palacan-app.az-tema .hover\:text-\[\#14B8A6\]:hover { color: var(--az); }
+html.palacan-app.az-tema .hover\:text-neutral-800:hover { color: var(--ink); }
+html.palacan-app.az-tema .placeholder\:text-\[\#8CA0A2\]::placeholder { color: var(--mu); }
+html.palacan-app.az-tema .ring-\[\#0B0C11\] { --tw-ring-color: var(--velo); }
+html.palacan-app.az-tema .ring-\[\#EEF4F4\] { --tw-ring-color: color-mix(in srgb, var(--az) 50%, transparent); }
+html.palacan-app.az-tema .shadow-\[0_0_20px_-8px_rgba\(20\,184\,166\,0\.4\)\] { --tw-shadow: 0 0 22px -8px color-mix(in srgb, var(--az) 35%, transparent); --tw-shadow-colored: 0 0 22px -8px color-mix(in srgb, var(--az) 35%, transparent); }
+html.palacan-app.az-tema .shadow-\[0_0_40px_-12px_rgba\(20\,184\,166\,0\.35\)\] { --tw-shadow: 0 40px 90px -30px rgba(0,24,24,0.182), 0 0 44px -16px color-mix(in srgb, var(--az) 28%, transparent); --tw-shadow-colored: 0 40px 90px -30px rgba(0,24,24,0.182), 0 0 44px -16px color-mix(in srgb, var(--az) 28%, transparent); }
+html.palacan-app.az-tema .shadow-\[0_4px_12px_-2px_rgba\(108\,95\,214\,0\.4\)\] { --tw-shadow: 0 6px 16px -4px color-mix(in srgb, var(--az) 35%, transparent); --tw-shadow-colored: 0 6px 16px -4px color-mix(in srgb, var(--az) 35%, transparent); }
+html.palacan-app.az-tema .shadow-\[0_4px_12px_-2px_rgba\(13\,148\,136\,0\.4\)\] { --tw-shadow: 0 6px 16px -4px color-mix(in srgb, var(--ink) 25%, transparent); --tw-shadow-colored: 0 6px 16px -4px color-mix(in srgb, var(--ink) 25%, transparent); }
+html.palacan-app.az-tema .shadow-\[0_4px_16px_-4px_rgba\(28\,37\,48\,0\.12\)\] { --tw-shadow: 0 6px 18px -8px rgba(0,24,24,0.156); --tw-shadow-colored: 0 6px 18px -8px rgba(0,24,24,0.156); }
+html.palacan-app.az-tema .shadow-\[0_8px_20px_-6px_rgba\(56\,120\,212\,0\.45\)\] { --tw-shadow: 0 10px 26px -10px rgba(0,24,24,0.143); --tw-shadow-colored: 0 10px 26px -10px rgba(0,24,24,0.143); }
+html.palacan-app.az-tema .shadow-\[0_8px_24px_-4px_rgba\(23\,23\,43\,0\.25\)\] { --tw-shadow: 0 12px 30px -8px rgba(0,24,24,0.182); --tw-shadow-colored: 0 12px 30px -8px rgba(0,24,24,0.182); }
+html.palacan-app.az-tema .text-\[\#0B2A20\] { color: var(--suaz); }
+html.palacan-app.az-tema .text-\[\#0E7490\] { color: var(--az); }
+html.palacan-app.az-tema .text-\[\#0F766E\] { color: var(--az); }
+html.palacan-app.az-tema .text-\[\#122023\] { color: var(--ink); }
+html.palacan-app.az-tema .text-\[\#14B8A6\] { color: var(--az); }
+html.palacan-app.az-tema .text-\[\#5C6D6F\] { color: var(--mu); }
+html.palacan-app.az-tema .text-\[\#8CA0A2\] { color: var(--mu); }
+html.palacan-app.az-tema .text-\[\#B45309\] { color: var(--ambra); }
+html.palacan-app.az-tema .text-\[\#C2410C\] { color: var(--allarme); }
+html.palacan-app.az-tema .text-neutral-500 { color: var(--mu); }
+html.palacan-app.az-tema .text-red-500 { color: var(--allarme); }
+html.palacan-app.az-tema .bg-\[\#E2685C\] { background-color: var(--allarme); }
+html.palacan-app.az-tema .bg-amber-50 { background-color: color-mix(in srgb, var(--ambra) 8%, transparent); }
+html.palacan-app.az-tema .bg-emerald-600 { background-color: var(--az); }
+html.palacan-app.az-tema .bg-zinc-100 { background-color: color-mix(in srgb, var(--ink) 6%, transparent); }
+html.palacan-app.az-tema .border-amber-300 { border-color: color-mix(in srgb, var(--ambra) 40%, transparent); }
+html.palacan-app.az-tema .border-amber-500 { border-color: color-mix(in srgb, var(--ambra) 55%, transparent); }
+html.palacan-app.az-tema .border-amber-600\/40 { border-color: color-mix(in srgb, var(--ambra) 30%, transparent); }
+html.palacan-app.az-tema .hover\:bg-amber-100:hover { background-color: color-mix(in srgb, var(--ambra) 14%, transparent); }
+html.palacan-app.az-tema .hover\:bg-emerald-700:hover { background-color: var(--az); }
+html.palacan-app.az-tema .hover\:bg-zinc-100:hover { background-color: color-mix(in srgb, var(--ink) 8%, transparent); }
+html.palacan-app.az-tema .hover\:text-zinc-700:hover { color: var(--ink); }
+html.palacan-app.az-tema .text-amber-500 { color: var(--ambra); }
+html.palacan-app.az-tema .text-amber-800 { color: var(--ambra); }
+html.palacan-app.az-tema .text-amber-900 { color: var(--ambra); }
+html.palacan-app.az-tema .text-emerald-600 { color: var(--az); }
+html.palacan-app.az-tema .text-emerald-700 { color: var(--az); }
+html.palacan-app.az-tema .text-zinc-400 { color: var(--mu); }
+html.palacan-app.az-tema .text-zinc-600 { color: var(--mu); }
+html.palacan-app.az-tema .text-zinc-900 { color: var(--ink); }
+@media (min-width: 1024px) {
+  html.palacan-app.az-tema .lg\:border-\[\#DCE6E6\] { border-color: color-mix(in srgb, var(--ink) 10%, transparent); }
+}
+html.palacan-app.az-tema, html.palacan-app.az-tema body, html.palacan-app.az-tema #root, html.palacan-app.az-tema .app-shell { background-color: var(--carta); color: var(--ink); }
+html.palacan-app.az-tema ::selection { background: color-mix(in srgb, var(--az) 35%, transparent); color: var(--ink); }
+html.palacan-app.az-tema .bg-\[\#14B8A6\].text-white, html.palacan-app.az-tema .bg-\[linear-gradient\(135deg\,\#14B8A6_0\%\,\#7F77DD_100\%\)\].text-white, html.palacan-app.az-tema .bg-\[linear-gradient\(135deg\,\#14B8A6_0\%\,\#7F77DD_100\%\)\] .text-white, html.palacan-app.az-tema .bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\].text-white, html.palacan-app.az-tema .bg-\[linear-gradient\(135deg\,\#1DCDB0_0\%\,\#0D9488_100\%\)\].text-white, html.palacan-app.az-tema .bg-\[linear-gradient\(135deg\,\#9089E8_0\%\,\#6C5FD6_100\%\)\].text-white { color: var(--suaz); }
+html.palacan-app.az-tema .bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] a { color: var(--az); }
+html.palacan-app.az-tema [style*="rgb(238, 241, 245)"] { background: radial-gradient(60% 50% at 12% 0%, color-mix(in srgb, var(--az) 7%, transparent), transparent 70%), radial-gradient(50% 45% at 92% 100%, color-mix(in srgb, var(--az) 5%, transparent), transparent 70%), var(--carta) !important; }
+html.palacan-app.az-tema [style*="rgb(20, 184, 166) 0%, rgb(127, 119, 221) 100%"] { background: linear-gradient(135deg, var(--az) 0%, var(--az) 50%, var(--az) 100%) !important; box-shadow: 0 0 14px color-mix(in srgb, var(--az) 35%, transparent) !important; }
+html.palacan-app.az-tema *:focus-visible { --tw-ring-color: color-mix(in srgb, var(--az) 55%, transparent); --tw-ring-offset-color: var(--carta); }
+html.palacan-app.az-tema input, html.palacan-app.az-tema textarea { caret-color: var(--az); }
+html.palacan-app.az-tema input::placeholder, html.palacan-app.az-tema textarea::placeholder { color: color-mix(in srgb, var(--mu) 75%, transparent); }
+html.palacan-app.az-tema .btn-primary { background: var(--az); color: var(--suaz); }
+html.palacan-app.az-tema .btn-primary:hover { background: var(--az); }
+html.palacan-app.az-tema .btn-secondary { border-color: color-mix(in srgb, var(--ink) 16%, transparent); color: var(--ink); }
+html.palacan-app.az-tema .input-base, html.palacan-app.az-tema .input-base-light { background: color-mix(in srgb, var(--ink) 4%, transparent); border-color: color-mix(in srgb, var(--ink) 10%, transparent); }
+html.palacan-app.az-tema .input-base:focus, html.palacan-app.az-tema .input-base-light:focus { border-color: color-mix(in srgb, var(--az) 55%, transparent); }
+html.palacan-app.az-tema .conversation-item-active { border-color: color-mix(in srgb, var(--az) 30%, transparent); background: color-mix(in srgb, var(--az) 8%, transparent); }
+html.palacan-app.az-tema .message-bubble-self { background: var(--az); color: var(--suaz); }
+html.palacan-app.az-tema .message-bubble-peer { background: var(--rialzo); border-color: color-mix(in srgb, var(--ink) 8%, transparent); }
+html.palacan-app.az-tema .status-chip-success { border-color: color-mix(in srgb, var(--az) 30%, transparent); background: color-mix(in srgb, var(--az) 10%, transparent); color: var(--az); }
+html.palacan-app.az-tema .glass-panel, html.palacan-app.az-tema .surface-panel, html.palacan-app.az-tema .surface-panel-strong { border-color: color-mix(in srgb, var(--ink) 8%, transparent); background-color: var(--velo); }
+html.palacan-app.az-tema * { scrollbar-color: color-mix(in srgb, var(--ink) 14%, transparent) transparent; }
+html.palacan-app.az-tema *::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+html.palacan-app.az-tema .bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] .text-\[\#122023\] { color: var(--suaz); }
+html.palacan-app.az-tema .bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] .text-\[\#5C6D6F\] { color: var(--suaz); }
+html.palacan-app.az-tema .bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] .text-\[\#8CA0A2\] { color: var(--az); }
+html.palacan-app.az-tema .bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] .text-\[\#0F766E\] { color: var(--az); }
+html.palacan-app.az-tema rect[fill="#14B8A6"] { fill: var(--az); }
+html.palacan-app.az-tema rect[fill="#6FA8DC"] { fill: var(--az); }
+html.palacan-app.az-tema rect[fill="#B39DDB"] { fill: var(--az); }
+html.palacan-app.az-tema rect[fill="#E0B97D"] { fill: var(--ambra); }
+html.palacan-app.az-tema rect[fill="#E093A8"] { fill: var(--ambra); }
+html.palacan-app.az-tema rect[fill="#7FCDCD"] { fill: var(--mu); }
+html.palacan-app.az-tema [style*="rgb(238, 241, 245)"] { background: radial-gradient(1px 1px at 12% 18%, color-mix(in srgb, var(--ink) 55%, transparent), transparent 60%), radial-gradient(1px 1px at 68% 9%, color-mix(in srgb, var(--az) 60%, transparent), transparent 60%), radial-gradient(1.4px 1.4px at 83% 64%, color-mix(in srgb, var(--ink) 45%, transparent), transparent 60%), radial-gradient(1px 1px at 34% 77%, color-mix(in srgb, var(--az) 50%, transparent), transparent 60%), radial-gradient(1px 1px at 52% 42%, color-mix(in srgb, var(--ink) 35%, transparent), transparent 60%), radial-gradient(1.2px 1.2px at 91% 27%, color-mix(in srgb, var(--az) 45%, transparent), transparent 60%), radial-gradient(1px 1px at 6% 58%, color-mix(in srgb, var(--ink) 40%, transparent), transparent 60%), radial-gradient(60% 45% at 18% 0%, color-mix(in srgb, var(--az) 7.5%, transparent), transparent 72%), radial-gradient(55% 45% at 88% 100%, color-mix(in srgb, var(--az) 5.5%, transparent), transparent 72%), var(--carta) !important; }
+html.palacan-app.az-tema .max-w-\[88\%\].group.bg-white { background: var(--rialzo); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 12px 28px -18px rgba(0,24,24,0.234); }
+html.palacan-app.az-tema .max-w-\[88\%\].group.bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] { background: var(--az); color: var(--suaz); box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--ink) 35%, transparent), 0 10px 24px -16px rgba(0,24,24,0.208); }
+html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.gap-2 .bg-black\/20::before { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+@media (hover: hover) {
+  html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.gap-2 { background: color-mix(in srgb, var(--rialzo) 98%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 18px 36px -14px rgba(0,24,24,0.247), 0 0 0 1px rgba(0,24,24,0.104); }
+  html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.gap-2 button { color: color-mix(in srgb, var(--ink) 86%, transparent); }
+  html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.gap-2 button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+  html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.gap-2 button.text-red-400 { color: var(--allarme); }
+  html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.gap-2 button.text-red-400:hover { background: color-mix(in srgb, var(--allarme) 12%, transparent); color: var(--allarme); }
+}
+html.palacan-app.az-tema .max-w-\[88\%\].group .mb-1.border-l-2.pl-2 { border-left-color: var(--az); background: color-mix(in srgb, var(--az) 8%, transparent); }
+html.palacan-app.az-tema .max-w-\[88\%\].group.bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] .mb-1.border-l-2.pl-2 { border-left-color: color-mix(in srgb, var(--rialzo) 35%, transparent); background: color-mix(in srgb, var(--rialzo) 6%, transparent); }
+html.palacan-app.az-tema .border-t.px-4.py-2.flex.items-center.justify-between.gap-3 { background: var(--rialzo) !important; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent), inset 1px 0 0 color-mix(in srgb, var(--ink) 6%, transparent), inset -1px 0 0 color-mix(in srgb, var(--ink) 6%, transparent); }
+html.palacan-app.az-tema .border-t.px-4.py-2.flex.items-center.justify-between.gap-3 .border-l-2 { border-image: linear-gradient(180deg, var(--az), var(--az)) 1; }
+html.palacan-app.az-tema .border-t.px-4.py-2.flex.items-center.justify-between.gap-3 button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+html.palacan-app.az-tema header.h-14.shadow-sm { background: color-mix(in srgb, var(--rialzo) 94%, transparent) !important; border-bottom-color: color-mix(in srgb, var(--ink) 6%, transparent) !important; }
+html.palacan-app.az-tema header.h-14.shadow-sm::after { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--az) 45%, transparent), color-mix(in srgb, var(--ink) 55%, transparent), color-mix(in srgb, var(--az) 45%, transparent), transparent); }
+html.palacan-app.az-tema form.border-t.p-4 { background: linear-gradient(180deg, color-mix(in srgb, var(--rialzo) 0%, transparent) 0%, var(--carta) 55%) !important; }
+html.palacan-app.az-tema .focus-within\:border-\[\#7F77DD\]\/40 { background: var(--rialzo) !important; border-color: color-mix(in srgb, var(--ink) 9%, transparent) !important; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent), 0 14px 34px -18px rgba(0,24,24,0.234); }
+html.palacan-app.az-tema .focus-within\:border-\[\#7F77DD\]\/40:focus-within { border-color: color-mix(in srgb, var(--az) 40%, transparent) !important; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent), 0 0 0 3px color-mix(in srgb, var(--az) 10%, transparent), 0 0 36px -8px color-mix(in srgb, var(--az) 22%, transparent) !important; }
+html.palacan-app.az-tema form.border-t.p-4 button.rounded-2xl.p-3:not(:disabled):hover { box-shadow: 0 0 22px -4px color-mix(in srgb, var(--az) 55%, transparent), 0 0 30px -8px color-mix(in srgb, var(--ambra) 35%, transparent); }
+html.palacan-app.az-tema .lg\:max-w-md.lg\:border-l { background: linear-gradient(180deg, var(--rialzo) 0%, var(--rialzo) 100%) !important; box-shadow: inset 1px 0 0 color-mix(in srgb, var(--az) 14%, transparent), -30px 0 80px rgba(0,24,24,0.143) !important; }
+html.palacan-app.az-tema .lg\:max-w-md.lg\:border-l > .border-b { border-bottom-color: color-mix(in srgb, var(--ink) 6%, transparent) !important; }
+html.palacan-app.az-tema .lg\:max-w-md.lg\:border-l button.rounded-2xl.px-3.py-3:hover { background-color: color-mix(in srgb, var(--ink) 4.5%, transparent); }
+html.palacan-app.az-tema .lg\:max-w-md.lg\:border-l button.rounded-2xl.px-3.py-3::after { color: color-mix(in srgb, var(--ink) 45%, transparent); }
+html.palacan-app.az-tema .lg\:max-w-md.lg\:border-l button .h-10.w-10.rounded-full { background: color-mix(in srgb, var(--az) 7%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--az) 18%, transparent); color: var(--az) !important; }
+html.palacan-app.az-tema .lg\:max-w-md.lg\:border-l button:hover .h-10.w-10.rounded-full { background: color-mix(in srgb, var(--az) 13%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--az) 32%, transparent), 0 0 18px -6px color-mix(in srgb, var(--az) 50%, transparent); }
+html.palacan-app.az-tema .lg\:max-w-md.lg\:border-l button .h-10.w-10.rounded-full.bg-red-500\/10 { background: color-mix(in srgb, var(--allarme) 8%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--allarme) 22%, transparent); color: var(--allarme) !important; }
+html.palacan-app.az-tema .lg\:max-w-md.lg\:border-l button:hover .h-10.w-10.rounded-full.bg-red-500\/10 { background: color-mix(in srgb, var(--allarme) 14%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--allarme) 35%, transparent), 0 0 18px -6px color-mix(in srgb, var(--allarme) 50%, transparent); }
+html.palacan-app.az-tema .lg\:max-w-md.lg\:border-l .mt-4.border-t.pt-4::before { background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 10%, transparent), color-mix(in srgb, var(--ink) 3%, transparent)); }
+html.palacan-app.az-tema .rounded-3xl.border-\[\#14B8A6\]\/25.p-6 { background: linear-gradient(180deg, var(--rialzo) 0%, var(--rialzo) 100%) !important; border-color: color-mix(in srgb, var(--az) 16%, transparent) !important; }
+html.palacan-app.az-tema .rounded-3xl.border-\[\#14B8A6\]\/25.p-6 input, html.palacan-app.az-tema .rounded-3xl.border-\[\#14B8A6\]\/25.p-6 textarea, html.palacan-app.az-tema .rounded-3xl.border-\[\#14B8A6\]\/25.p-6 select { background: color-mix(in srgb, var(--ink) 4%, transparent) !important; border-color: color-mix(in srgb, var(--ink) 10%, transparent) !important; }
+html.palacan-app.az-tema .rounded-3xl.border-\[\#14B8A6\]\/25.p-6 input:focus, html.palacan-app.az-tema .rounded-3xl.border-\[\#14B8A6\]\/25.p-6 textarea:focus { background: color-mix(in srgb, var(--az) 5%, transparent) !important; border-color: color-mix(in srgb, var(--az) 50%, transparent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--az) 10%, transparent), 0 0 28px -8px color-mix(in srgb, var(--az) 30%, transparent); }
+html.palacan-app.az-tema .bg-emerald-600.text-white { color: var(--suaz); }
+html.palacan-app.az-tema .max-w-\[88\%\].group.bg-white { background: linear-gradient(180deg, var(--rialzo) 0%, var(--rialzo) 100%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent), 0 10px 24px -18px rgba(0,24,24,0.234); }
+html.palacan-app.az-tema .max-w-\[88\%\].group.bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] { background: linear-gradient(180deg, var(--az) 0%, var(--az) 100%); box-shadow: 0 12px 26px -18px color-mix(in srgb, var(--ink) 40%, transparent), 0 8px 20px -16px rgba(0,24,24,0.208); }
+@media (hover: none) {
+  html.palacan-app.az-tema .max-w-\[88\%\].group[data-azioni="aperte"] .mt-0\.5.gap-2, html.palacan-app.az-tema .max-w-\[88\%\].group:has(.bg-black\/20) .mt-0\.5.gap-2 { border-top: 1px solid color-mix(in srgb, var(--mu) 18%, transparent); }
+  html.palacan-app.az-tema .max-w-\[88\%\].group[data-azioni="aperte"], html.palacan-app.az-tema .max-w-\[88\%\].group:has(.bg-black\/20) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--az) 45%, transparent), 0 14px 30px -18px rgba(0,24,24,0.234); }
+}
+html.palacan-app.az-tema .pa-riga-chat:hover { background: color-mix(in srgb, var(--ink) 4%, transparent) !important; }
+html.palacan-app.az-tema .pa-riga-chat:active { background: color-mix(in srgb, var(--ink) 7%, transparent) !important; }
+html.palacan-app.az-tema .pa-riga-chat[data-attiva="si"] { background: linear-gradient(90deg, color-mix(in srgb, var(--az) 10%, transparent), color-mix(in srgb, var(--az) 3%, transparent)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--az) 18%, transparent); }
+html.palacan-app.az-tema .pa-riga-chat p.text-sm { color: color-mix(in srgb, var(--ink) 55%, transparent); }
+html.palacan-app.az-tema .pa-riga-chat[data-non-letti="si"] p.text-sm { color: color-mix(in srgb, var(--ink) 82%, transparent); }
+html.palacan-app.az-tema .pa-riga-chat .pa-riga-ora { color: color-mix(in srgb, var(--ink) 45%, transparent); }
+html.palacan-app.az-tema .pa-riga-chat[data-non-letti="si"] .pa-riga-ora { color: var(--az); }
+html.palacan-app.az-tema .pa-riga-chat .pa-badge { color: var(--suaz) !important; background: linear-gradient(135deg, var(--az) 0%, var(--az) 55%, var(--az) 100%) !important; box-shadow: 0 0 14px -4px color-mix(in srgb, var(--az) 60%, transparent); }
+html.palacan-app.az-tema aside .mb-1\.5.px-2.uppercase.tracking-wider { color: color-mix(in srgb, var(--ink) 38%, transparent); }
+html.palacan-app.az-tema aside > .border-b button.rounded-full.p-2\.5 { background: color-mix(in srgb, var(--ink) 4%, transparent) !important; border-color: color-mix(in srgb, var(--ink) 8%, transparent) !important; color: color-mix(in srgb, var(--ink) 78%, transparent) !important; }
+html.palacan-app.az-tema aside > .border-b button.rounded-full.p-2\.5:hover { background: color-mix(in srgb, var(--az) 10%, transparent) !important; color: var(--ink) !important; }
+html.palacan-app.az-tema aside > .border-b { border-bottom-color: color-mix(in srgb, var(--ink) 6%, transparent) !important; }
+html.palacan-app.az-tema aside .flex.flex-1.items-center.gap-2.rounded-2xl.border.px-3.py-2 { background: color-mix(in srgb, var(--ink) 5%, transparent) !important; border-color: color-mix(in srgb, var(--ink) 8%, transparent) !important; }
+html.palacan-app.az-tema aside .flex.flex-1.items-center.gap-2.rounded-2xl.border.px-3.py-2:focus-within { border-color: color-mix(in srgb, var(--az) 45%, transparent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--az) 10%, transparent) !important; }
+@media (max-width: 640px) {
+  html.palacan-app.az-tema .fixed.inset-0.flex.items-center.justify-center > .rounded-3xl.border-\[\#14B8A6\]\/25.p-6::before, html.palacan-app.az-tema .fixed.inset-0.flex.items-center.justify-center > .rounded-3xl.bg-\[\#0E1018\]::before { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+}
+html.palacan-app.az-tema .max-w-\[88\%\].group[data-menu="aperto"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--az) 55%, transparent), 0 18px 40px -18px rgba(0,24,24,0.247); }
+html.palacan-app.az-tema .pa-freccia-risposta { background: var(--rialzo); color: var(--az); }
+html.palacan-app.az-tema .pa-menu-reazioni { background: var(--rialzo); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 16px 36px -16px rgba(0,24,24,0.234); }
+html.palacan-app.az-tema .pa-menu-emoji-mia { background: color-mix(in srgb, var(--az) 18%, transparent); }
+html.palacan-app.az-tema .pa-menu-anteprima { background: var(--az); color: var(--suaz); }
+html.palacan-app.az-tema .pa-menu-anteprima.self-start { background: var(--rialzo); color: var(--ink); }
+html.palacan-app.az-tema .pa-menu-azioni { background: var(--rialzo); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 18px 40px -18px rgba(0,24,24,0.247); }
+html.palacan-app.az-tema .pa-menu-voce + .pa-menu-voce { border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent); }
+html.palacan-app.az-tema .pa-menu-voce:active, html.palacan-app.az-tema .pa-menu-voce:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+html.palacan-app.az-tema .pa-suggerimento { background: var(--rialzo); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--az) 35%, transparent), 0 18px 40px -18px rgba(0,24,24,0.247); }
+html.palacan-app.az-tema .pa-dialogo { background: linear-gradient(180deg, var(--rialzo) 0%, var(--rialzo) 100%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--az) 16%, transparent), 0 -20px 60px -20px rgba(0,24,24,0.234); }
+html.palacan-app.az-tema .pa-dialogo-campo { background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }
+html.palacan-app.az-tema .pa-dialogo-campo:focus { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--az) 55%, transparent), 0 0 0 3px color-mix(in srgb, var(--az) 12%, transparent); }
+html.palacan-app.az-tema .pa-dialogo-annulla { color: color-mix(in srgb, var(--ink) 75%, transparent); }
+html.palacan-app.az-tema .pa-dialogo-annulla:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+html.palacan-app.az-tema .pa-dialogo-ok { background: var(--az); color: var(--suaz); }
+html.palacan-app.az-tema .pa-dialogo-pericolo { background: var(--allarme); color: var(--ink); }
+html.palacan-app.az-tema .pa-chiamata { background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--az) 16%, transparent) 0%, color-mix(in srgb, var(--rialzo) 0%, transparent) 60%), var(--carta); color: var(--ink); }
+html.palacan-app.az-tema .pa-chiamata.is-video { background: var(--carta); }
+html.palacan-app.az-tema .pa-chiamata-riduci { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+html.palacan-app.az-tema .pa-chiamata-riduci:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-cifrata { color: color-mix(in srgb, var(--ink) 62%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-avatar { background: linear-gradient(135deg, var(--az) 0%, var(--az) 100%); color: var(--suaz); box-shadow: 0 18px 60px -20px color-mix(in srgb, var(--az) 60%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-avatar.is-squilla::before, html.palacan-app.az-tema .pa-chiamata-avatar.is-squilla::after { border: 2px solid color-mix(in srgb, var(--az) 55%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-stato { color: color-mix(in srgb, var(--ink) 70%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-stato.is-avviso { color: var(--ambra); }
+html.palacan-app.az-tema .pa-chiamata-intestazione { text-shadow: 0 1px 8px color-mix(in srgb, var(--rialzo) 80%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-remoto { background: var(--carta); }
+html.palacan-app.az-tema .pa-chiamata-locale { border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); background: var(--rialzo); box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--rialzo) 90%, transparent); }
+html.palacan-app.az-tema .pa-chiamata.is-video .pa-chiamata-comandi { background: color-mix(in srgb, var(--rialzo) 55%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-tasto { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+html.palacan-app.az-tema .pa-chiamata-tasto:hover { background: color-mix(in srgb, var(--ink) 20%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-tasto:focus-visible { outline: 2px solid var(--az); }
+html.palacan-app.az-tema .pa-chiamata-tasto.is-attivo { background: var(--az); color: var(--suaz); }
+html.palacan-app.az-tema .pa-chiamata-tasto.is-pericolo { background: var(--allarme); color: var(--ink); }
+html.palacan-app.az-tema .pa-chiamata-comandi.is-arrivo .pa-chiamata-tasto.is-attivo { background: var(--az); color: var(--suaz); }
+html.palacan-app.az-tema .pa-chiamata-etichetta { color: color-mix(in srgb, var(--ink) 75%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-tocco { background: var(--ambra); color: var(--suaz); }
+html.palacan-app.az-tema .pa-chiamata-barra { background: var(--rialzo); color: var(--ink); border: 1px solid color-mix(in srgb, var(--az) 35%, transparent); box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--rialzo) 80%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-punto { background: var(--az); }
+html.palacan-app.az-tema .pa-chiamata-barra-stato { color: color-mix(in srgb, var(--ink) 70%, transparent); }
+html.palacan-app.az-tema .pa-chiamata-errore { background: var(--rialzo); color: var(--ink); border: 1px solid color-mix(in srgb, var(--allarme) 55%, transparent); box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--rialzo) 80%, transparent); }
+html.palacan-app.az-tema .pa-tasto-chiamata { background: color-mix(in srgb, var(--az) 14%, transparent); color: var(--az); }
+html.palacan-app.az-tema .pa-tasto-chiamata:hover { background: color-mix(in srgb, var(--az) 24%, transparent); }
+html.palacan-app.az-tema .pa-registro { background: var(--carta); color: var(--ink); }
+html.palacan-app.az-tema .pa-registro-indietro { color: var(--ink); }
+html.palacan-app.az-tema .pa-registro-indietro:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+html.palacan-app.az-tema .pa-registro-filtro { background: color-mix(in srgb, var(--ink) 6%, transparent); color: color-mix(in srgb, var(--ink) 75%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+html.palacan-app.az-tema .pa-registro-filtro[data-attivo="si"] { background: var(--az); color: var(--suaz); border-color: var(--az); }
+html.palacan-app.az-tema .pa-registro-voce + .pa-registro-voce { border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent); }
+html.palacan-app.az-tema .pa-registro-icona { background: color-mix(in srgb, var(--az) 14%, transparent); color: var(--az); }
+html.palacan-app.az-tema .pa-registro-voce[data-esito="persa"] .pa-registro-icona, html.palacan-app.az-tema .pa-registro-voce[data-esito="rifiutata"] .pa-registro-icona { background: color-mix(in srgb, var(--allarme) 14%, transparent); color: var(--allarme); }
+html.palacan-app.az-tema .pa-registro-voce[data-esito="persa"] .pa-registro-nome { color: var(--allarme); }
+html.palacan-app.az-tema .pa-registro-esito { color: color-mix(in srgb, var(--ink) 60%, transparent); }
+html.palacan-app.az-tema .pa-registro-data { color: color-mix(in srgb, var(--ink) 45%, transparent); }
+html.palacan-app.az-tema .pa-registro-vuoto { color: color-mix(in srgb, var(--ink) 55%, transparent); }
+html.palacan-app.az-tema .pa-suoni { border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+html.palacan-app.az-tema .pa-suoni-titolo { color: color-mix(in srgb, var(--ink) 50%, transparent); }
+html.palacan-app.az-tema .pa-suoni-riga { color: var(--ink); }
+html.palacan-app.az-tema .pa-suoni-riga:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+html.palacan-app.az-tema .pa-suoni-riga:focus-visible { outline: 2px solid var(--az); }
+html.palacan-app.az-tema .pa-suoni-icona { background: color-mix(in srgb, var(--az) 14%, transparent); color: var(--az); }
+html.palacan-app.az-tema .pa-suoni-nota { color: color-mix(in srgb, var(--ink) 50%, transparent); }
+html.palacan-app.az-tema .pa-suoni-levetta { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+html.palacan-app.az-tema .pa-suoni-levetta > span { background: var(--az); }
+html.palacan-app.az-tema .pa-suoni-levetta[data-acceso="si"] { background: var(--az); }
+html.palacan-app.az-tema .pa-suoni-levetta[data-acceso="si"] > span { background: var(--carta); }
+html.palacan-app.az-tema .pa-giorno span { color: color-mix(in srgb, var(--ink) 62%, transparent); background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+html.palacan-app.az-tema .pa-scheletro-avatar, html.palacan-app.az-tema .pa-scheletro-linea, html.palacan-app.az-tema .pa-scheletro-bolla { background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 4.5%, transparent) 0%, color-mix(in srgb, var(--ink) 10%, transparent) 50%, color-mix(in srgb, var(--ink) 4.5%, transparent) 100%); }
+html.palacan-app.az-tema .pa-lingua-freccia { color: color-mix(in srgb, var(--ink) 50%, transparent); }
+html.palacan-app.az-tema .pa-lingua-voce { color: color-mix(in srgb, var(--ink) 78%, transparent); }
+html.palacan-app.az-tema .pa-lingua-voce:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+html.palacan-app.az-tema .pa-lingua-voce:focus-visible { outline: 2px solid var(--az); }
+html.palacan-app.az-tema .pa-lingua-voce[data-scelta="si"] { color: var(--ink); }
+html.palacan-app.az-tema .pa-lingua-voce[data-scelta="si"] svg { color: var(--az); }

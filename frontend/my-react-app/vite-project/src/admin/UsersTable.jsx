@@ -24,10 +24,12 @@ import { testoConNomi } from '../utils/nomiPersone';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search, ShieldCheck, ShieldOff, KeyRound, Loader2, Copy, Check,
-  AlertCircle, Users as UsersIcon, ExternalLink,
+  AlertCircle, ExternalLink, ChevronRight,
 } from 'lucide-react';
 
 import { T } from './theme';
+import Volto from '../components/Volto';  // [palacan-azienda58]
+import Indietro from './Indietro';
 import { useTranslation } from 'react-i18next';
 // [palacan-fuori1] i nomi dei ruoli: etichettaRuolo.js
 import { getWorkspacePeople } from '../apiService';  // [palacan-fuori1] anche i bloccati: prima sparivano e non si potevano sbloccare
@@ -153,90 +155,45 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
     }
   };
 
+  // [palacan-azienda58] o l'elenco o la persona: ognuno con tutto lo spazio, uguale su telefono e computer
   return (
-    <div className={`flex h-full ${T.bg}`}>
-      {/* Colonna sinistra: lista utenti */}
-      <div className={`w-80 flex-shrink-0 border-r ${T.border} flex flex-col`}>
-        <div className={`p-4 border-b ${T.borderSoft}`}>
-          <div className="flex items-center gap-2 mb-3">
-            <UsersIcon size={16} className={T.textMuted} />
-            <span className={`text-sm font-medium ${T.text}`}>{t('admin.users_table.title')}</span>
-          </div>
-          <div className="relative">
-            <Search size={14} className={`absolute left-3 top-1/2 -translate-y-1/2 ${T.textFaint}`} />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('admin.users_table.search_placeholder')}
-              className={`w-full pl-9 pr-3 py-2 text-sm rounded-lg ${T.surface} ${T.text} border ${T.borderSoft} outline-none focus:border-[#14B8A6]/40 placeholder:${T.textFaint}`}
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
-          {loading && (
-            <div className={`flex items-center justify-center py-10 ${T.textMuted}`}>
-              <Loader2 size={18} className="animate-spin" />
-            </div>
-          )}
-
+    <div>
+      {!selectedUser && (
+        <>
+          <label className="az-cerca">
+            <Search size={19} aria-hidden="true" />
+            <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('admin.users_table.search_placeholder')} aria-label={t('admin.users_table.search_placeholder')} autoComplete="off" />
+          </label>
+          {loading && <div className="flex justify-center py-10"><Loader2 size={22} className={`animate-spin ${T.textMuted}`} /></div>}
           {!loading && error && (
-            <div className={`flex items-start gap-2 p-4 text-sm ${T.danger}`}>
-              <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
+            <div className={`flex items-start gap-2 p-4 text-sm ${T.danger}`}><AlertCircle size={16} className="mt-0.5 flex-shrink-0" /><span>{error}</span></div>
           )}
-
-          {!loading && !error && filteredUsers.length === 0 && (
-            <div className={`p-4 text-sm ${T.textFaint}`}>{t('admin.users_table.no_users_found')}</div>
+          {!loading && !error && filteredUsers.length === 0 && <div className="az-vuoto">{t('admin.users_table.no_users_found')}</div>}
+          {!loading && !error && filteredUsers.length > 0 && (
+            <ul className="az-gruppo">
+              {filteredUsers.map((user) => (
+                <li key={user.id}>
+                  <button type="button" className="az-riga" onClick={() => handleSelectUser(user)} data-spento={user.is_active ? undefined : 'si'}>
+                    <Volto username={user.username} />
+                    <span className="az-riga-testo">
+                      <b><Nome di={user.username} />{user.is_me && ` ${t('admin.users_table.you_suffix')}`}</b>
+                      <span>{etichettaRuolo(t, user)}</span>
+                    </span>
+                    {!user.is_active && <span className="az-segno" data-tipo="no">{t('admin.users_table.status_blocked_badge')}</span>}
+                    <ChevronRight size={20} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
+        </>
+      )}
 
-          {!loading &&
-            !error &&
-            filteredUsers.map((user) => (
-              <button
-                key={user.id}
-                type="button"
-                onClick={() => handleSelectUser(user)}
-                className={`w-full flex items-center justify-between gap-2 px-4 py-3 text-left border-b ${T.borderSoft} transition-colors duration-150 ${
-                  selectedUserId === user.id ? T.elevated : T.surfaceHover
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                      user.is_active ? 'bg-[#14B8A6]' : 'bg-[#E2685C]'
-                    }`}
-                  />
-                  <div className="min-w-0">
-                    <div className={`text-sm truncate ${T.text}`}>
-                      <Nome di={user.username} />
-                      {user.is_me && <span className={`ml-1 text-xs ${T.textFaint}`}>{t('admin.users_table.you_suffix')}</span>}
-                    </div>
-                    <div className={`text-xs ${T.textFaint}`}>{etichettaRuolo(t, user)}</div>
-                  </div>
-                </div>
-                {!user.is_active && (
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${T.dangerSoftBg} ${T.danger} flex-shrink-0`}>
-                    {t('admin.users_table.status_blocked_badge')}
-                  </span>
-                )}
-              </button>
-            ))}
-        </div>
-      </div>
-
-      {/* Colonna destra: dettaglio + azioni */}
-      <div className="flex-1 overflow-y-auto p-6">
-        {!selectedUser && (
-          <div className={`flex items-center justify-center h-full text-sm ${T.textFaint}`}>
-            {t('admin.users_table.select_user_prompt')}
-          </div>
-        )}
-
+      <div>
         {selectedUser && (
-          <div className="max-w-lg">
+          <div className="az-dettaglio">
+            <Indietro a={t('admin.users_table.title')} onClick={() => setSelectedUserId(null)} />
+            <div className="az-persona"><Volto username={selectedUser.username} size={84} /></div>
             <div className="flex items-center gap-3 mb-1">
               <h2 className={`text-lg font-medium ${T.text}`}><Nome di={selectedUser.username} /></h2>
               <span

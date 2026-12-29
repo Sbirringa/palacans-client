@@ -11,9 +11,10 @@ const dash = () => readFileSync('src/pages/Dashboard.jsx', 'utf8');
 describe('aziendaux1 - azienda organizzata per ruolo', () => {
   it('in alto: Colleghi in azienda, rubrica privata fuori; Amministrazione per chi amministra', () => {
     const d = dash();
-    expect(d).toContain("onClick={() => (isEnterprise ? setShowColleghiPanel(true) : setShowContactsListPanel(true))}");
-    expect(d).toContain('{isEnterprise && isAdmin && onOpenAdminApp && (');
-    expect(d).toContain('<ShieldCheck size={17} />');
+    // [palacan-azienda58] in azienda Colleghi e Gestione sono sezioni della barra
+    expect(d).toContain("if (sezione === 'colleghi') return <PaginaColleghi authToken={authToken} onOpen={apriChatCollega} Volto={Volto} />;");
+    expect(d).toContain('amministra={isAdmin && Boolean(onOpenAdminApp)}');
+    expect(d).toContain('{!isEnterprise && (  /* [palacan-azienda58] in azienda i colleghi hanno la loro sezione */');
   });
 
   it('richieste di contatto e campanella: sempre nell\'app privata, in azienda solo se c\'e\' qualcosa in attesa', () => {
@@ -24,9 +25,9 @@ describe('aziendaux1 - azienda organizzata per ruolo', () => {
 
   it('Colleghi: rubrica della stessa azienda, senza se stessi ne\' gli account bloccati; un tocco apre la chat', () => {
     const d = dash();
-    expect(d).toContain('function ColleghiPanel({ authToken, onClose, onOpen }) {');
-    expect(d).toContain('apiService.getWorkspaceColleagues(authToken)');
-    expect(d).toContain('.filter((c) => c && c.username && !c.is_me && c.is_active !== false)');
+    const casa = readFileSync('src/components/ImpiantoAzienda.jsx', 'utf8');  // [palacan-azienda58]
+    expect(casa).toContain('getWorkspaceColleagues(authToken)');
+    expect(casa).toContain('.filter((c) => c && c.username && !c.is_me && c.is_active !== false)');
     expect(d).toContain('const creata = await apiService.creaDirettaAziendale(username, authToken);');
     const api = readFileSync('src/apiService.js', 'utf8');
     expect(api).toContain("fetchWithAuth('/rooms/direct', token, {");

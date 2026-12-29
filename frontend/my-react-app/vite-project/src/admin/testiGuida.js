@@ -11,7 +11,7 @@ const en = {
   intro: 'Everything you can do in Administration, step by step. Tap a topic to open it.',
   sezioni: {
     inizio: { titolo: 'First steps', passi: [
-      'Open Administration with the shield button at the top of the chat list.',
+      'Open Administration with the Manage button: on the left on a computer, at the bottom on a phone.',
       'Create the departments in [[admin.app.tabs.rooms]].',
       'Add the people in [[admin.app.tabs.users]] and choose their departments.',
       'If someone needs extra powers, create a role in [[admin.app.tabs.roles]] and assign it in [[admin.app.tabs.users]].',
@@ -70,7 +70,7 @@ const it = {
   intro: "Tutto quello che puoi fare nell'Amministrazione, passo per passo. Tocca un argomento per aprirlo.",
   sezioni: {
     inizio: { titolo: 'Primi passi', passi: [
-      "Apri l'Amministrazione con il pulsante dello scudo, in alto sopra l'elenco delle chat.",
+      "Apri l'Amministrazione con il pulsante Gestione: a sinistra dal computer, in basso dal telefono.",
       'Crea i reparti in [[admin.app.tabs.rooms]].',
       'Aggiungi le persone in [[admin.app.tabs.users]] e scegli i loro reparti.',
       'Se qualcuno deve poter fare di più, crea un ruolo in [[admin.app.tabs.roles]] e assegnalo in [[admin.app.tabs.users]].',
@@ -129,7 +129,7 @@ const fr = {
   intro: "Tout ce que vous pouvez faire dans l'Administration, étape par étape. Touchez un sujet pour l'ouvrir.",
   sezioni: {
     inizio: { titolo: 'Premiers pas', passi: [
-      "Ouvrez l'Administration avec le bouton en forme de bouclier, en haut de la liste des discussions.",
+      "Ouvrez l'Administration avec le bouton Gestion\u00a0: à gauche sur ordinateur, en bas sur téléphone.",
       'Créez les services dans [[admin.app.tabs.rooms]].',
       'Ajoutez les personnes dans [[admin.app.tabs.users]] et choisissez leurs services.',
       "Si quelqu'un a besoin de plus de droits, créez un rôle dans [[admin.app.tabs.roles]] et attribuez-le dans [[admin.app.tabs.users]].",
@@ -188,7 +188,7 @@ const es = {
   intro: 'Todo lo que puedes hacer en la Administración, paso a paso. Toca un tema para abrirlo.',
   sezioni: {
     inizio: { titolo: 'Primeros pasos', passi: [
-      'Abre la Administración con el botón del escudo, arriba de la lista de chats.',
+      'Abre la Administración con el botón Gestión: a la izquierda en el ordenador, abajo en el teléfono.',
       'Crea los departamentos en [[admin.app.tabs.rooms]].',
       'Añade a las personas en [[admin.app.tabs.users]] y elige sus departamentos.',
       'Si alguien necesita más permisos, crea un rol en [[admin.app.tabs.roles]] y asígnalo en [[admin.app.tabs.users]].',
@@ -247,7 +247,7 @@ const de = {
   intro: 'Alles, was du in der Verwaltung tun kannst, Schritt für Schritt. Tippe auf ein Thema, um es zu öffnen.',
   sezioni: {
     inizio: { titolo: 'Erste Schritte', passi: [
-      'Öffne die Verwaltung mit dem Schild-Symbol oben über der Chatliste.',
+      'Öffne die Verwaltung mit der Taste Verwalten: am Computer links, am Telefon unten.',
       'Lege die Abteilungen in [[admin.app.tabs.rooms]] an.',
       'Füge die Personen in [[admin.app.tabs.users]] hinzu und wähle ihre Abteilungen.',
       'Wenn jemand mehr Rechte braucht, lege in [[admin.app.tabs.roles]] eine Rolle an und weise sie in [[admin.app.tabs.users]] zu.',

@@ -29,7 +29,7 @@ describe('agganci', () => {
   it('Amministrazione: scheda Ospiti, etichetta in 5 lingue', () => {
     const a = readFileSync('src/admin/AdminApp.jsx', 'utf8');
     expect(a).toContain("{ key: 'guests', label: 'Ospiti', icon: UserPlus },");
-    expect(a).toContain("{activeTab === 'guests' && <OspitiPanel authToken={authToken} showToast={showToast} />}");
+    expect(a).toContain("{activeTab === 'guests' && <OspitiPanel authToken={authToken} showToast={showToast} senzaTitolo />}");
     for (const lingua of ['en', 'it', 'fr', 'es', 'de']) {
       const l = JSON.parse(readFileSync(`src/locales/${lingua}.json`, 'utf8'));
       expect(l.admin.app.tabs.guests, lingua).toBeTruthy();

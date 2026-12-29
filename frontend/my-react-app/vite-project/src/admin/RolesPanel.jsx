@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Loader2, Plus, Trash2, Save, Lock } from 'lucide-react';
+import { Loader2, Plus, Trash2, Save, Lock, ChevronRight } from 'lucide-react';
 import { T } from './theme';
+import Indietro from './Indietro';  // [palacan-azienda58]
 import { useTranslation } from 'react-i18next';
 import PermissionsMatrix from './PermissionsMatrix';
 import { getRoles, createRole, updateRole, deleteRole, getPermissions } from './adminApiService';
@@ -147,48 +148,31 @@ export default function RolesPanel({ authToken, showToast }) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_1fr]">
-      <div className={`rounded-2xl border ${T.border} ${T.surface} p-3 max-h-[600px] overflow-y-auto`}>
-        <div className="mb-2 flex items-center justify-between px-1">
-          <p className={`text-xs font-medium uppercase tracking-wider ${T.textFaint}`}>{t('admin.roles_panel.title')}</p>
-          <button
-            type="button"
-            onClick={startNew}
-            className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs ${T.accentText} hover:bg-white/5`}
-          >
-            <Plus size={13} /> {t('admin.roles_panel.new_button')}
-          </button>
-        </div>
-        {roles.length === 0 ? (
-          <p className={`px-1 text-xs ${T.textFaint}`}>{t('admin.roles_panel.no_roles_found')}</p>
-        ) : (
-          <div className="space-y-1">
-            {roles.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => selectRole(r)}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors duration-150 ${
-                  selectedRoleId === r.id ? `${T.accentSoftBg} ${T.accentText}` : `${T.text} hover:bg-white/5`
-                }`}
-              >
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: r.color || '#14B8A6' }}
-                />
-                <span className="min-w-0 flex-1 truncate">{r.name}</span>
-                {r.is_system && <Lock size={11} className={T.textFaint} />}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+    <div>
+      {!draft && (  /* [palacan-azienda58] o l'elenco o il ruolo */
+        <>
+          <button type="button" onClick={startNew} className="az-bottone az-intero"><Plus size={20} aria-hidden="true" />{t('admin.roles_panel.new_button')}</button>
+          {roles.length === 0 ? <div className="az-vuoto">{t('admin.roles_panel.no_roles_found')}</div> : (
+            <ul className="az-gruppo">
+              {roles.map((r) => (
+                <li key={r.id}>
+                  <button type="button" className="az-riga" onClick={() => selectRole(r)}>
+                    <span className="az-pallino" style={{ backgroundColor: r.color || '#14B8A6' }} aria-hidden="true" />
+                    <span className="az-riga-testo"><b>{r.name}</b><span>{r.description || t(r.scope === 'global' ? 'admin.roles_panel.scope_global' : 'admin.roles_panel.scope_room')}</span></span>
+                    {r.is_system && <Lock size={18} aria-hidden="true" />}
+                    <ChevronRight size={20} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
 
-      <div className={`rounded-2xl border ${T.border} ${T.surface} p-4`}>
-        {!draft ? (
-          <p className={`text-sm ${T.textFaint}`}>{t('admin.roles_panel.select_role_prompt')}</p>
-        ) : (
+      <div>
+        {!draft ? null : (
           <div className="space-y-4">
+            <Indietro a={t('admin.roles_panel.title')} onClick={cancelEdit} />
             {readOnly && (
               <div className={`flex items-center gap-2 rounded-xl border ${T.borderSoft} ${T.elevated} px-3 py-2 text-xs ${T.textMuted}`}>
                 <Lock size={13} /> {t('admin.roles_panel.system_role_warning')}

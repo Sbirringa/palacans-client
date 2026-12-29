@@ -18,8 +18,7 @@ describe('aziendaux2 - tutto nell\'Amministrazione', () => {
     expect(d).toContain('nuovoReparto={moduloNuovoReparto}');
     expect(d).toContain('nuovaPersona={moduloNuovaPersona}');
     const a = leggi('src/admin/AdminApp.jsx');
-    expect(a).toContain('{nuovoReparto && <div className="max-w-md">{nuovoReparto}</div>}');
-    expect(a).toContain('{nuovaPersona && <div className="max-w-md">{nuovaPersona}</div>}');
+    expect(a).toContain("{activeTab === 'rooms' ? nuovoReparto : nuovaPersona}");  // [palacan-azienda58]
     expect(a).toContain('key={`persone-${versionePersone}`}');
   });
 
@@ -38,6 +37,11 @@ describe('aziendaux2 - tutto nell\'Amministrazione', () => {
     expect(corpo).toContain("style={{ appearance: 'auto', WebkitAppearance: 'checkbox', opacity: 1, colorScheme: 'dark' }}");
     expect(corpo).toContain("{t('dashboard.admin_panel.no_room_selected_hint')}");
     expect(corpo).toContain('<CampoSegreto');
+  });
+
+  it('dal dettaglio si torna all\'elenco con un nome diverso da quello della sezione', () => {  // [palacan-azienda58]
+    expect(leggi('src/admin/Indietro.jsx')).toContain('aria-label={`${testoCasa(i18n?.language).indietroA}: ${a}`}');
+    for (const f of ['UsersTable', 'RoomDetailPanel', 'SessionsPanel', 'RolesPanel']) expect(leggi(`src/admin/${f}.jsx`), f).toContain('<Indietro a={');
   });
 
   it('"Reparti" al posto di "Stanze" e messaggi di esito, in 5 lingue', () => {

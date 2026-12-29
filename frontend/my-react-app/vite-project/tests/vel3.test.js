@@ -54,7 +54,7 @@ describe('[palacan-vel3] apertura di una chat', () => {
 
   it('le bolle si animano solo se arrivano dopo, e mai con "riduci movimento"', () => {
     expect(dash).toContain("useReducedMotion } from 'framer-motion'");
-    expect(dash).toContain('initial={bollaNuova(msg, idx) ? { opacity: 0, y: 10, scale: 0.98 } : false}');
+    expect(dash).toContain(': { opacity: 0, y: 10, scale: 0.98 }) : false}');  // app personale; in azienda il mio messaggio parte dal campo
     expect(dash).not.toContain('initial={{ opacity: 0, y: 14, scale: 0.97 }}');
     const f = dash.slice(dash.indexOf('const bollaNuova'), dash.indexOf('const bollaNuova') + 200);
     expect(f).toContain('!riduciMovimento');

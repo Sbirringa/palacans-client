@@ -68,8 +68,7 @@ export default function AuditLogPanel({ authToken, showToast }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className={`text-sm font-medium ${T.text}`}>{t('admin.audit_log.title')}</h3>
+      <div className="flex items-center justify-end">
         <button
           type="button"
           onClick={() => load(page)}

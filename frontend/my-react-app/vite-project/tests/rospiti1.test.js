@@ -87,7 +87,7 @@ describe('rospiti1 - pagine d\'invito e pannello Ospiti', () => {
     expect(p).toContain('senzaTitolo = false');
     expect(p).toContain('{senzaTitolo ? <span /> : <h2');
     expect(leggi('src/pages/Dashboard.jsx')).toContain('<OspitiPanel authToken={authToken} senzaTitolo />');
-    expect(leggi('src/admin/AdminApp.jsx')).toContain("<OspitiPanel authToken={authToken} showToast={showToast} />");
+    expect(leggi('src/admin/AdminApp.jsx')).toContain("<OspitiPanel authToken={authToken} showToast={showToast} senzaTitolo />");
   });
 });
 

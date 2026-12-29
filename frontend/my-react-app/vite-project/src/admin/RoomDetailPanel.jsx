@@ -2,10 +2,12 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import Nome from '../components/Nome';  // [palacan-nomiaz3]
 import { testoConNomi } from '../utils/nomiPersone';
 import {
-  Loader2, RefreshCw, Building2, Lock, Archive, CheckCircle2,
-  VolumeX, Volume2, Circle, UserCog, UserPlus,  // [palacan-pannello1] UserPlus
+  Loader2, RefreshCw, Lock, Archive, CheckCircle2, ChevronRight,
+  VolumeX, Volume2, UserCog, UserPlus,  // [palacan-pannello1] UserPlus
 } from 'lucide-react';
 import { T } from './theme';
+import Volto from '../components/Volto';  // [palacan-azienda58]
+import Indietro from './Indietro';
 import { useTranslation } from 'react-i18next';
 import * as apiService from '../apiService';
 import {
@@ -268,7 +270,7 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
     setBusyAdd(true);
     try {
       await addEmployeeToDepartment(selectedRoomId, toAdd, authToken);
-      showToast?.(`${toAdd} ${t('admin.room_detail.member_added_suffix')}`);
+      showToast?.(`${testoConNomi(toAdd)} ${t('admin.room_detail.member_added_suffix')}`);
       setToAdd('');
       await loadRoomDetail(selectedRoomId);
     } catch (e) {
@@ -284,49 +286,43 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
   );
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_1fr]">
-      <div className={`rounded-2xl border ${T.border} ${T.surface} p-3 max-h-[600px] overflow-y-auto`}>
-        <p className={`mb-2 px-1 text-xs font-medium uppercase tracking-wider ${T.textFaint}`}>{t('admin.room_detail.rooms_title')}</p>
-        {loadingRooms ? (
+    <div>
+      {!selectedRoomId && (  /* [palacan-azienda58] o l'elenco o il reparto */
+        loadingRooms ? (
           <div className="flex items-center gap-2 px-1 py-3">
-            <Loader2 size={14} className={`${T.textFaint} animate-spin`} />
-            <span className={`text-xs ${T.textFaint}`}>{t('admin.room_detail.loading')}</span>
+            <Loader2 size={18} className={`${T.textFaint} animate-spin`} />
+            <span className={`text-sm ${T.textFaint}`}>{t('admin.room_detail.loading')}</span>
           </div>
         ) : rooms.length === 0 ? (
-          <p className={`px-1 text-xs ${T.textFaint}`}>{t('admin.room_detail.no_workspace_rooms')}</p>
+          <div className="az-vuoto">{t('admin.room_detail.no_workspace_rooms')}</div>
         ) : (
-          <div className="space-y-1">
+          <ul className="az-gruppo">
             {rooms.map((room) => (
-              <button
-                key={room.id}
-                type="button"
-                onClick={() => handleSelectRoom(room.id)}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors duration-150 ${
-                  String(selectedRoomId) === String(room.id)
-                    ? `${T.accentSoftBg} ${T.accentText}`
-                    : `${T.text} hover:bg-white/5`
-                }`}
-              >
-                <Building2 size={13} className="shrink-0" />
-                <span className="truncate">{room.name || t('admin.room_detail.default_room_name')}</span>
-              </button>
+              <li key={room.id}>
+                <button type="button" className="az-riga" onClick={() => handleSelectRoom(room.id)}>
+                  <Volto username={room.name || String(room.id)} reparto />
+                  <span className="az-riga-testo"><b>{room.name || t('admin.room_detail.default_room_name')}</b></span>
+                  <ChevronRight size={20} aria-hidden="true" />
+                </button>
+              </li>
             ))}
-          </div>
-        )}
-      </div>
+          </ul>
+        )
+      )}
 
-      <div className={`rounded-2xl border ${T.border} ${T.surface} p-4`}>
-        {!selectedRoomId ? (
-          <p className={`text-sm ${T.textFaint}`}>{t('admin.room_detail.select_room_prompt')}</p>
-        ) : loadingDetail ? (
+      <div>
+        {!selectedRoomId ? null
+          : loadingDetail ? (
           <div className="flex items-center gap-2 py-6">
             <Loader2 size={16} className={`${T.textFaint} animate-spin`} />
             <span className={`text-sm ${T.textFaint}`}>{t('admin.room_detail.loading_detail')}</span>
           </div>
         ) : !detail ? (
-          <p className={`text-sm ${T.textFaint}`}>{t('admin.room_detail.detail_unavailable')}</p>
+          <><Indietro a={t('admin.room_detail.rooms_title')} onClick={() => handleSelectRoom(null)} />
+          <p className={`text-sm ${T.textFaint}`}>{t('admin.room_detail.detail_unavailable')}</p></>
         ) : (
           <>
+            <Indietro a={t('admin.room_detail.rooms_title')} onClick={() => handleSelectRoom(null)} />
             <div className="mb-4 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h4 className={`truncate text-sm font-medium ${T.text}`}>{selectedRoomName || (eNomeCifrato(detail.name) ? '' : detail.name)}</h4>
@@ -433,12 +429,7 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
                         className={`flex flex-col gap-3 rounded-xl border ${T.borderSoft} ${T.elevated} p-3 sm:flex-row sm:items-center sm:justify-between`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <Circle
-                            size={8}
-                            className="shrink-0"
-                            fill={m.is_online ? T.accent : '#8CA0A2'}
-                            color={m.is_online ? T.accent : '#8CA0A2'}
-                          />
+                          <span className="az-presenza" data-online={m.is_online ? 'si' : undefined}><Volto username={m.username} size={42} /></span>
                           <div className="min-w-0">
                             <p className={`truncate text-sm ${T.text}`}>
                               <Nome di={m.username} />

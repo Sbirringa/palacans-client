@@ -1,3 +1,4 @@
+@import "@fontsource-variable/schibsted-grotesk";
 /* src/components/accessoAzienda.css  [palacan-grafica1]
    Schermate di accesso dell'azienda: un riquadro del colore dell'azienda con il nome grande, sotto il modulo.
    Tutto sta dentro .az-accesso: il resto dell'app e la pagina pubblica non cambiano. */
@@ -55,9 +56,6 @@
 .az-colori button.az-colore:hover:not(:disabled), .az-colori button.az-colore[aria-pressed='true'] { border-color: #06282A !important; }
 .az-colori button.az-colore:focus-visible { outline: 2px solid #06282A; outline-offset: 3px; }
 .az-colori button.az-colore:disabled { cursor: progress; }
-.az-anteprima { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; max-width: 760px; padding: 26px 28px 24px; border-radius: 32px; background: var(--az-campo); color: #06282A; font-family: 'Geist Sans', system-ui, sans-serif; transition: background-color 200ms; }
-.az-anteprima > p { margin: 0 0 14px; color: #06282A; font-weight: 600; letter-spacing: -0.055em; line-height: 1; font-size: clamp(28px, calc(560px / (var(--az-riga, 13) * 0.55)), 64px); overflow-wrap: anywhere; }
-.az-anteprima > small { color: #06282A; font-size: 14px; }
 @media (max-width: 640px) {
   .az-pagina { gap: 10px; padding: 10px; }
   .az-insegna { min-height: 220px; gap: 24px; padding: 14px 14px 26px 22px; border-radius: 30px; }
@@ -69,6 +67,38 @@
 }
 @media (prefers-color-scheme: dark) {
   .az-accesso { --az-sfondo: #081416; --az-carta: #10201F; --az-testo: #EEF5F4; --az-tenue: #A3B8B8; --az-bordo: #54706F; --az-bottone: var(--az-campo); --az-su-bottone: #06282A; --az-errore: #FFB4A8; --az-errore-fondo: #3A1915; --az-ok: #7FE0A8; color-scheme: dark; }
+}
+/* [palacan-azienda58] stesso aspetto dell'app dell'azienda: colore profondo con le luci, modulo su un foglio che sale dal basso.
+   Le tinte (--az-d, --az-g1, --az-g2, --az-p) arrivano da stileColore; senza, valgono quelle iniziali. */
+.az-accesso {
+  --az-inchiostro: #FFFFFF; --az-bottone: var(--az-d, #0B4A4D); --az-su-bottone: #FFFFFF;
+  background: radial-gradient(70vw 70vh at 85% -10%, color-mix(in srgb, var(--az-g1, #23A79C) 78%, transparent), transparent 75%), radial-gradient(60vw 70vh at -8% 78%, color-mix(in srgb, var(--az-g2, #0D6F92) 85%, transparent), transparent 75%), var(--az-d, #0B4A4D);
+  font-family: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
+}
+.az-accesso .az-pagina { gap: 0; padding: 0; }
+.az-accesso .az-insegna { animation: none; min-height: 280px; border-radius: 0; background: none; padding: max(24px, env(safe-area-inset-top)) clamp(20px, 5vw, 72px) 40px; }
+.az-accesso .az-nome, .az-accesso input.az-campo-nome, .az-accesso .az-marchio { font-weight: 700; }
+.az-accesso .az-nome { line-height: 1; animation: az-entra-nome 700ms cubic-bezier(0.2, 1, 0.3, 1) both; }
+@keyframes az-entra-nome { from { opacity: 0; transform: translateY(0.35em); } }
+.az-accesso .az-modulo { padding: 32px clamp(20px, 5vw, 72px) max(34px, env(safe-area-inset-bottom)); border-radius: 30px 30px 0 0; animation: az-sale 520ms cubic-bezier(0.2, 1, 0.3, 1) both; }
+@keyframes az-sale { from { transform: translateY(48px); opacity: 0; } }
+.az-accesso .az-chiudi { background: rgba(255, 255, 255, 0.16); }
+.az-accesso .az-chiudi:hover:not(:disabled) { background: rgba(255, 255, 255, 0.26); }
+.az-accesso .az-chiudi:focus-visible, .az-accesso input.az-campo-nome:focus-visible { outline-color: #FFFFFF; }
+.az-accesso input.az-campo-nome::placeholder { opacity: 0.55; }
+.az-accesso input.az-campo-nome:-webkit-autofill { -webkit-text-fill-color: #FFFFFF; box-shadow: 0 0 0 200px var(--az-d, #0B4A4D) inset; }
+.az-accesso .az-colori button.az-colore { border-color: rgba(255, 255, 255, 0.4) !important; }
+.az-accesso .az-colori button.az-colore:hover:not(:disabled), .az-accesso .az-colori button.az-colore[aria-pressed='true'] { border-color: #FFFFFF !important; }
+.az-accesso .az-colori button.az-colore:focus-visible { outline-color: #FFFFFF; }
+@media (prefers-color-scheme: dark) { .az-accesso { --az-bottone: var(--az-p, #8ED8D5); --az-su-bottone: #101C1B; --az-sfondo: #111819; --az-carta: #111819; } }
+@media (max-width: 640px) { .az-accesso .az-insegna { min-height: 230px; padding-bottom: 30px; } }
+@media (prefers-reduced-motion: reduce) { .az-accesso :is(.az-nome, .az-modulo) { animation: none; } }
+/* finestre basse: il nome lascia posto al modulo e al pulsante */
+@media (min-width: 641px) {
+  .az-accesso .az-nome { font-size: min(clamp(44px, calc((100vw - 144px) / (var(--az-riga, 13) * 0.55)), 184px), 20vh, calc(340vh / var(--az-lettere, 13))); }
+  .az-accesso input.az-campo-nome { font-size: min(clamp(38px, calc((100vw - 144px) / (var(--az-lettere, 13) * 0.55)), 160px), 18vh); }
+  .az-accesso .az-insegna { min-height: min(280px, 40vh); gap: 20px; padding-bottom: 30px; }
+  .az-accesso .az-modulo { gap: 16px; padding-top: 24px; padding-bottom: 24px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .az-insegna { animation: az-entra 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }

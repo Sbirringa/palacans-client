@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import Nome from '../components/Nome';  // [palacan-nomiaz3]
-import { Loader2, ShieldOff, LogOut, Smartphone } from 'lucide-react';
+import { Loader2, ShieldOff, LogOut, Smartphone, ChevronRight } from 'lucide-react';
 import { T } from './theme';
+import Volto from '../components/Volto';  // [palacan-azienda58]
+import Indietro from './Indietro';
 import { useTranslation } from 'react-i18next';
 import * as apiService from '../apiService';
 import { getUserSessions, terminateSession, terminateAllSessions, forceReauth } from './adminApiService';
@@ -94,41 +96,36 @@ export default function SessionsPanel({ authToken, showToast, preselectedUserId 
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_1fr]">
-      <div className={`rounded-2xl border ${T.border} ${T.surface} p-3 max-h-[520px] overflow-y-auto`}>
-        <p className={`mb-2 px-1 text-xs font-medium uppercase tracking-wider ${T.textFaint}`}>{t('admin.sessions_panel.title_people')}</p>
-        {loadingUsers ? (
+    <div>
+      {!selectedUserId && (  /* [palacan-azienda58] o l'elenco o i dispositivi della persona */
+        loadingUsers ? (
           <div className="flex items-center gap-2 px-1 py-3">
-            <Loader2 size={14} className={`${T.textFaint} animate-spin`} />
-            <span className={`text-xs ${T.textFaint}`}>{t('admin.sessions_panel.loading')}</span>
+            <Loader2 size={18} className={`${T.textFaint} animate-spin`} />
+            <span className={`text-sm ${T.textFaint}`}>{t('admin.sessions_panel.loading')}</span>
           </div>
         ) : users.length === 0 ? (
-          <p className={`px-1 text-xs ${T.textFaint}`}>{t('admin.sessions_panel.no_users_found')}</p>
+          <div className="az-vuoto">{t('admin.sessions_panel.no_users_found')}</div>
         ) : (
-          <div className="space-y-1">
+          <ul className="az-gruppo">
             {users.map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                onClick={() => handleSelectUser(u.id)}
-                className={`w-full rounded-xl px-3 py-2 text-left text-sm transition-colors duration-150 ${
-                  selectedUserId === u.id ? `${T.accentSoftBg} ${T.accentText}` : `${T.text} hover:bg-white/5`
-                }`}
-              >
-                <Nome di={u.username} />
-                {!u.is_active && <span className={`ml-2 text-[10px] ${T.textFaint}`}>{t('admin.sessions_panel.inactive_suffix')}</span>}
-              </button>
+              <li key={u.id}>
+                <button type="button" className="az-riga" onClick={() => handleSelectUser(u.id)} data-spento={u.is_active ? undefined : 'si'}>
+                  <Volto username={u.username} />
+                  <span className="az-riga-testo"><b><Nome di={u.username} /></b>{!u.is_active && <span>{t('admin.sessions_panel.inactive_suffix')}</span>}</span>
+                  <ChevronRight size={20} aria-hidden="true" />
+                </button>
+              </li>
             ))}
-          </div>
-        )}
-      </div>
+          </ul>
+        )
+      )}
 
-      <div className={`rounded-2xl border ${T.border} ${T.surface} p-4`}>
-        {!selectedUserId ? (
-          <p className={`text-sm ${T.textFaint}`}>{t('admin.sessions_panel.select_person_prompt')}</p>
-        ) : (
+      <div>
+        {!selectedUserId ? null : (
           <>
-            <div className="mb-4 flex items-center justify-between gap-2">
+            <Indietro a={t('admin.sessions_panel.title_people')} onClick={() => { setSelectedUserId(null); setSessions([]); }} />
+            <h2 className="az-chi"><Nome di={users.find((u) => u.id === selectedUserId)?.username} /></h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h4 className={`text-sm font-medium ${T.text}`}>{t('admin.sessions_panel.active_sessions_title')}</h4>
               <div className="flex gap-2">
                 <button

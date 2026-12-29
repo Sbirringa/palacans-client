@@ -95,6 +95,8 @@ export default function PermissionsMatrix({
                 <button
                   key={perm.key}
                   type="button"
+                  role="switch"
+                  aria-checked={Boolean(checked)}
                   disabled={disabled}
                   onClick={() => onToggle?.(perm.key)}
                   className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 ${
@@ -104,6 +106,7 @@ export default function PermissionsMatrix({
                   }`}
                 >
                   <span
+                    data-levetta={checked ? 'si' : 'no'}
                     className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                       checked
                         ? `${T.accentBg} border-transparent`
@@ -120,15 +123,7 @@ export default function PermissionsMatrix({
                   </span>
 
                   <span className="min-w-0">
-                    <span className={`block text-sm ${T.text}`}>
-                      {perm.key}
-                    </span>
-
-                    {(permissionDescription(perm.key) || perm.description) && (
-                      <span className={`block text-[11px] ${T.textFaint}`}>
-                        {permissionDescription(perm.key) || perm.description}
-                      </span>
-                    )}
+                    <span className={`block text-sm ${T.text}`}>{permissionDescription(perm.key) || perm.description || perm.key}</span>  {/* [palacan-azienda58] a parole, non la sigla */}
                   </span>
                 </button>
               );

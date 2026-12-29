@@ -3,8 +3,8 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { getColoreAzienda, impostaColoreAzienda } from '../apiService';
-import { COLORI_AZIENDA, ricordaColore, stileColore, useColoreAzienda } from '../utils/coloreAzienda';
-import { misureNome } from './testiAccessoAzienda';
+import { flushSync } from 'react-dom';
+import { COLORI_AZIENDA, TINTE_AZIENDA, ricordaColore, useColoreAzienda } from '../utils/coloreAzienda';
 import './accessoAzienda.css';
 
 const TESTI = {
@@ -34,16 +34,30 @@ export default function SceltaColore({ valore, onScegli, disabled = false }) {
   );
 }
 
+/** [palacan-azienda58] Il colore nuovo si apre in cerchio dal punto toccato (dove il browser lo sa fare e chi guarda non ha
+    ridotto le animazioni); altrimenti cambia e basta. */
+function conCerchio(evento, cambia) {
+  const fermo = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || fermo) { cambia(); return; }
+  const r = evento.currentTarget.getBoundingClientRect();
+  const h = document.documentElement;
+  h.style.setProperty('--az-x', `${r.left + r.width / 2}px`);
+  h.style.setProperty('--az-y', `${r.top + r.height / 2}px`);
+  h.classList.add('az-tinta-nuova');
+  const passaggio = document.startViewTransition(() => flushSync(cambia));
+  passaggio.finished.finally(() => h.classList.remove('az-tinta-nuova'));
+}
+
 /** Amministrazione: si tocca e vale subito per tutti; se il server non lo salva, torna quello di prima. */
-export function ColoreAzienda({ authToken, nomeAzienda, showToast }) {
+export function ColoreAzienda({ authToken, showToast }) {
   const { i18n } = useTranslation();
   const x = testoColore(i18n?.language);
   const colore = useColoreAzienda(authToken, getColoreAzienda);
   const [salva, setSalva] = useState(false);
-  const scegli = async (nuovo) => {
+  const scegli = async (evento, nuovo) => {
     if (nuovo === colore) return;
     setSalva(true);
-    ricordaColore(nuovo);
+    conCerchio(evento, () => ricordaColore(nuovo));
     try {
       await impostaColoreAzienda(nuovo, authToken);
     } catch (_) {
@@ -54,10 +68,16 @@ export function ColoreAzienda({ authToken, nomeAzienda, showToast }) {
     }
   };
   return (
-    <section className="az-anteprima" style={stileColore(colore)}>
-      {nomeAzienda && <p style={misureNome(nomeAzienda)}>{nomeAzienda}</p>}
-      <SceltaColore valore={colore} onScegli={scegli} disabled={salva} />
-      <small>{x.nota}</small>
+    <section className="az-tinte" aria-labelledby="az-tinte-titolo">
+      <h2 id="az-tinte-titolo">{x.titolo}</h2>
+      <p>{x.nota}</p>
+      <div>
+        {Object.entries(TINTE_AZIENDA).map(([nome, c]) => (
+          <button key={nome} type="button" aria-pressed={colore === nome} disabled={salva} onClick={(e) => scegli(e, nome)}>
+            <span style={{ '--c0': c.d, '--c1': c.g1, '--c2': c.g2 }} aria-hidden="true" />{x[nome]}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

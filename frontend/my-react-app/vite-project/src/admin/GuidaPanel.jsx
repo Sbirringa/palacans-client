@@ -24,9 +24,8 @@ export default function GuidaPanel() {
   const { i18n } = useTranslation();
   const g = testiGuida(linguaAttiva(i18n));
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="az-guida space-y-4">
       <div>
-        <h2 className={`text-base font-semibold ${T.text}`}>{g.titolo}</h2>
         <p className={`mt-1 text-sm ${T.textMuted}`}>{g.intro}</p>
       </div>
       {SEZIONI.map((chiave, i) => {
@@ -35,7 +34,7 @@ export default function GuidaPanel() {
         return (
           <details key={chiave} open={i === 0} className={`group rounded-2xl border ${T.borderSoft} ${T.surface} p-4`}>
             <summary className={`cursor-pointer list-none text-sm font-medium ${T.text}`}>
-              <span className={`mr-2 ${T.textFaint}`}>{i + 1}.</span>{s.titolo}
+              {s.titolo}
             </summary>
             <ol className={`mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed ${T.textMuted}`}>
               {s.passi.map((passo, j) => <li key={j}><Frase testo={passo} /></li>)}

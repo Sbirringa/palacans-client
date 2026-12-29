@@ -6,6 +6,15 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 export const COLORI_AZIENDA = { acqua: '#8ED8D5', pesca: '#FFC29A', glicine: '#C6C4FF', lime: '#D4E86B', sabbia: '#E6DAC4' };
+// [palacan-azienda58] le tinte della schermata: fondo profondo, due luci, chiaro, bolla propria di giorno e di notte.
+// Il testo bianco sul fondo e quello scuro sul chiaro si leggono sempre (tests/azienda58Tema).
+export const TINTE_AZIENDA = {
+  acqua: { d: '#0B4A4D', g1: '#23A79C', g2: '#0D6F92', p: '#8ED8D5', t: '#D9F1EE', ts: '#1B4A4B' },
+  pesca: { d: '#742C20', g1: '#D2683C', g2: '#A5364F', p: '#FFC29A', t: '#FFE8DB', ts: '#5C2B20' },
+  glicine: { d: '#332B7A', g1: '#7565DC', g2: '#2F63C2', p: '#C6C4FF', t: '#E8E7FF', ts: '#37317A' },
+  lime: { d: '#33470F', g1: '#7D9726', g2: '#2F7A45', p: '#D4E86B', t: '#EEF5CD', ts: '#3A4A18' },
+  sabbia: { d: '#4D3920', g1: '#A57D42', g2: '#7C4636', p: '#E6DAC4', t: '#F5EEE0', ts: '#4D3E28' },
+};
 export const COLORE_INIZIALE = 'acqua';
 const VOCE = 'palacan_colore_azienda';
 const OGNI = 60_000;
@@ -31,7 +40,7 @@ export function ricordaColore(colore) {
   ascoltatori.forEach((f) => f());
 }
 
-export const stileColore = (colore) => ({ '--az-campo': COLORI_AZIENDA[valido(colore)] });
+export const stileColore = (colore) => ({ '--az-campo': COLORI_AZIENDA[valido(colore)], ...Object.fromEntries(Object.entries(TINTE_AZIENDA[valido(colore)]).map(([k, v]) => [`--az-${k}`, v])) });  // [palacan-azienda58] anche le tinte
 
 const segui = (f) => { ascoltatori.add(f); return () => ascoltatori.delete(f); };
 
