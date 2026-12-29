@@ -273,6 +273,7 @@ import { esportaDatiPersonali, importaDatiPersonali } from './utils/datiPersonal
 import { riceviChiaveAzienda } from './utils/chiaveAzienda';  // [palacan-chiaveaz3] chiave dell'azienda in busta
 import { avviaChiaveAzienda } from './utils/nomiAziendaliApp';  // [palacan-chiaveaz3]
 import { nuovoCodicePersona } from './utils/accessoAzienda';  // [palacan-nomiaz2]
+import { COLORE_INIZIALE, ricordaColore } from './utils/coloreAzienda';  // [palacan-colore1]
 import { preparaGettoniAttivita, conservaGettoniAttivita, consegnaGettoneStato, riceviGettoneStato, impostaUtenteGettoni } from './utils/gettoniAttivita';  // [palacan-attivita1]
 import { riassuntoRipristino } from './utils/datiPersonali';  // [palacan-ripr1] diagnostica del ripristino: solo quanti
 import { diagnostica } from './utils/diagnostica';  // [palacan-diag1] arriva al pannello ?debug=1 anche nel sito pubblicato
@@ -572,6 +573,10 @@ function AppContent() {
      ForcedPasswordChangeScreen, finché l'utente non sceglie una password
      propria che soddisfi PasswordRequirementsChecklist. ────────────────── */
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
+  const [coloreScelto, setColoreScelto] = useState(COLORE_INIZIALE);  // [palacan-colore1] all'attivazione dell'azienda
+  // [palacan-grafica1] nome e password provvisoria appena scritti: solo in memoria, per il primo cambio; via appena cambiata o usciti
+  const primoAccessoRef = useRef(null);
+  useEffect(() => { if (!authToken) primoAccessoRef.current = null; }, [authToken]);
   const [licenzaBloccata, setLicenzaBloccata] = useState(null);  // [palacan-scadenza1] { code, scadenza, fuso }
 
   /* ── UI state (landing / auth modals) ───────────────────────────────── */
@@ -4308,7 +4313,9 @@ const checkKeysHealth = useCallback(
      chiude la connessione vecchia prima che il nuovo effect (innescato dal
      nuovo authToken) ne apra una nuova. ─────────────────────────────────── */
   useEffect(() => {
-    if (!authToken || !currentUsername) return;
+    // [palacan-primo1] con la password provvisoria il server rifiuta il canale (1008) e si riprovava solo dopo 60 secondi, poi 5
+    // minuti: al primo accesso reparti e chiave dell'azienda arrivavano tardi. Si apre appena la password e' cambiata
+    if (!authToken || !currentUsername || forcePasswordChange) return;
 
     connectPresence(authToken, {
       onOpen: () => {
@@ -4350,7 +4357,7 @@ const checkKeysHealth = useCallback(
       disconnectPresence();
       presenceConnectedRef.current = false;
     };
-  }, [authToken, currentUsername]);
+  }, [authToken, currentUsername, forcePasswordChange]);
 
   const schermoBloccatoRef = useRef(false);  // [palacan-sessione1] letto dal gestore dei 401 qui sotto
   const sessioneFinitaRef = useRef(false);  // [palacan-sessione2] la sessione e' finita davvero mentre lo schermo era bloccato
@@ -6097,7 +6104,8 @@ const handleSendMessage = async (text, replyTo = null) => {
           enterprisePassword,
           keys.identityKey,
           keys.registrationId,
-          codiceAdmin
+          codiceAdmin,
+          coloreScelto
         );
 
         acc = keys.account;
@@ -6263,6 +6271,7 @@ const handleSendMessage = async (text, replyTo = null) => {
       setCurrentUserRole(user.role);
       setCurrentWorkspaceId(user.workspace_id || workspace?.id || null);
       setCurrentWorkspaceName(user.workspace_name || workspace?.name || null);
+      ricordaColore(workspace?.colore);  // [palacan-colore1]
       setCurrentUserId(user.id);
 
       /* ── v1.11-AC (vedi punto AC nel changelog in cima al file) ─────────
@@ -6272,6 +6281,7 @@ const handleSendMessage = async (text, replyTo = null) => {
          creato da un admin con force_password_change=true vede quindi la
          schermata bloccante indipendentemente da quale dei due rami sopra
          lo ha autenticato. ────────────────────────────────────────────── */
+      primoAccessoRef.current = user.force_password_change ? { nome: enterpriseUsername.trim(), password: enterprisePassword } : null;  // [palacan-grafica1]
       setForcePasswordChange(Boolean(user.force_password_change));
 
       setShowEnterpriseModal(false);
@@ -6423,6 +6433,8 @@ const handleSendMessage = async (text, replyTo = null) => {
               setEnterprisePassword={setEnterprisePassword}
               licenseToken={licenseToken}
               setLicenseToken={setLicenseToken}
+              colore={coloreScelto}
+              setColore={setColoreScelto}
               onSubmit={handleEnterpriseSubmit}
               onClose={() => {
                 setShowEnterpriseModal(false);
@@ -6490,7 +6502,16 @@ const handleSendMessage = async (text, replyTo = null) => {
         apiService={apiService}
         token={authToken}
         username={currentUsername}
-        onSuccess={() => setForcePasswordChange(false)}
+        nome={primoAccessoRef.current?.nome}
+        passwordAttuale={primoAccessoRef.current?.password}
+        nomeAzienda={currentWorkspaceName}
+        onSuccess={() => {
+          primoAccessoRef.current = null;  // [palacan-grafica1]
+          setForcePasswordChange(false);
+          // [palacan-primo1] con la password provvisoria il server ha rifiutato elenco e chiave dell'azienda: si richiedono subito
+          window.dispatchEvent(new CustomEvent('palacan:stanze-cambiate'));
+          avviaChiaveAzienda({ io: currentUsername, token: authTokenRef.current, azienda: currentWorkspaceId, amministratore: currentUserRole === 'admin' || currentUserRole === 'owner' }).catch(() => null);
+        }}
         onLogout={() => performLogout(false)}
       />
     );

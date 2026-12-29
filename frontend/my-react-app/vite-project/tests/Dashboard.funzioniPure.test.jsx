@@ -166,8 +166,8 @@ describe('getMessagePreview', () => {
   it('usa il primo campo disponibile nell\'ordine di priorita documentato', () => {
     expect(getMessagePreview({ last_message_preview: 'preview1', last_message: 'preview2' })).toBe('preview1');
   });
-  it('per una stanza aziendale senza nessun messaggio, mostra il testo i18n dedicato', () => {
-    expect(getMessagePreview({ is_corporate: true })).toBe('dashboard.common.workspace_conversation_preview');
+  it('per una stanza aziendale senza nessun messaggio ritorna null: decide l\'elenco, come per le altre [palacan-grafica2]', () => {
+    expect(getMessagePreview({ is_corporate: true })).toBeNull();
   });
   it('per una stanza NON aziendale senza nessun messaggio, restituisce null (non il testo aziendale)', () => {
     expect(getMessagePreview({ is_corporate: false })).toBeNull();

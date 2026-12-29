@@ -12,7 +12,7 @@ import { utenteCorrenteNomi } from './nomiStanze';
 import * as apiService from '../apiService';
 import { getRoles, updateRole } from '../admin/adminApiService';
 import {
-  assicuraChiaveAzienda, consegnaChiaveMancante, ricifraNomiAziendali, cifraNomeAziendale, ruoloDaMandare, ruoliInChiaro,
+  assicuraChiaveAzienda, chiaveAziendaLocale, consegnaChiaveMancante, ricifraNomiAziendali, cifraNomeAziendale, ruoloDaMandare, ruoliInChiaro,
   ruoloInChiaro, stanzeInChiaro, eNomeCifrato, nomeAziendaleInChiaro,
 } from './chiaveAzienda';
 import { segnaCodiceMancante } from './codiceRecupero';  // [palacan-recupero1]
@@ -155,6 +155,8 @@ export async function registroDaMostrare(vociDalServer, token) {
 export async function avviaChiaveAzienda({ io, token, azienda, amministratore = false } = {}) {
   await preparaNomi(io).catch(() => null);  // [palacan-nomiaz3] i nomi gia' noti si vedono subito
   const voce = `${io}|${azienda}`;
+  // [palacan-primo1] chiave arrivata proprio ora (recupero, attivazione): l'elenco gia' a schermo ha i nomi illeggibili
+  const senzaChiave = !(await chiaveAziendaLocale(io, azienda).catch(() => null));
   const stato = await assicuraChiaveAzienda({ io, token, azienda, amministratore });
   inAttesaDellaChiave = stato === 'in_attesa' ? { io, token, azienda, amministratore } : null;  // [palacan-nomiaz3]
   let ricifrati = 0;
@@ -178,7 +180,7 @@ export async function avviaChiaveAzienda({ io, token, azienda, amministratore = 
       aggiornaRuolo: (id, payload) => updateRole(id, payload, token),
     });
   }
-  if (ricifrati || (stato === 'pronta' && stati.get(voce) && stati.get(voce) !== 'pronta')) avvisa();
+  if (ricifrati || (stato === 'pronta' && (senzaChiave || (stati.get(voce) && stati.get(voce) !== 'pronta')))) avvisa();
   stati.set(voce, stato);
   return stato;
 }

@@ -111,7 +111,7 @@ describe('"indietro" dalla chat', () => {
   it('Dashboard collega l\'indietro alla chat a pannello singolo', () => {
     const d = leggi('src/pages/Dashboard.jsx');
     expect(d).toContain("import { usaIndietroDallaChat } from '../utils/indietroChat';");
-    expect(d).toContain('usaIndietroDallaChat({ attivo: singlePane, aperta: Boolean(currentRoom?.id), onIndietro: onBack });');
+    expect(d).toContain('usaIndietroDallaChat({ attivo: true, aperta: Boolean(currentRoom?.id), onIndietro: onBack });');
   });
 });
 

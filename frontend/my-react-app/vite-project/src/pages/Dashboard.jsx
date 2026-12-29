@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';  // [palacan-vel3] useReducedMotion
 import {
-  LogOut, Plus, Send, Lock, CheckCircle2, AlertCircle, Menu, RefreshCw,
+  LogOut, Plus, Send, Lock, CheckCircle2, AlertCircle, RefreshCw,
   Copy, UserPlus, X, Building2, MessageSquare, Search, MoreVertical,
   Sun, Moon, Info, Edit3, DoorOpen, ChevronRight, ChevronLeft, Hash,
   Paperclip, Smile, Camera, Loader2, Share2, Bell, BellOff, Check, Reply, Star, Tag, Pencil, Users, UserX, ShieldCheck, KeyRound,
@@ -58,6 +58,11 @@ import CampoSegreto, { NON_E_LA_PASSWORD } from '../components/CampoSegreto';  /
 import AvvisoCodiceRecupero from '../components/AvvisoCodiceRecupero';  // [palacan-recupero1]
 import { testoRecupero } from '../components/testiRecupero';
 import PasswordRequirementsChecklist, { isPasswordValid } from '../components/PasswordRequirementsChecklist';  // [palacan-password1]
+import { InsegnaAzienda, LatoAzienda } from '../components/CasaAzienda.jsx';  // [palacan-grafica2]
+import { stileColore, useColoreAzienda } from '../utils/coloreAzienda';  // [palacan-colore1]
+import PasswordDaConsegnare from '../components/PasswordDaConsegnare.jsx';  // [palacan-provv1]
+import { testoProvvisoria } from '../components/testiProvvisoria';  // [palacan-provv1]
+import { eCodicePersona, passwordProvvisoria } from '../utils/accessoAzienda';  // [palacan-provv1]
 
 // [palacan-correzioni-prove] nome da mostrare: per un gruppo privato quello piu' recente conosciuto dal dispositivo
 function nomeMostratoStanza(stanza) {
@@ -171,7 +176,7 @@ export const getMessagePreview = (room) =>
   room?.lastMessageText ??
   room?.last_message ??
   room?.preview ??
-  (room?.is_corporate ? i18n.t('dashboard.common.workspace_conversation_preview') : null);
+  null;  // [palacan-grafica2] in azienda c'era un testo fisso: nascondeva l'anteprima del dispositivo e "N nuovi messaggi"
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isRealMessageId = (id) => UUID_PATTERN.test(String(id || ''));
@@ -2242,9 +2247,9 @@ const NuovoRepartoForm = ({ handleCreateCorporateRoom, roomNameInput, setRoomNam
 
 const NuovaPersonaForm = ({
   handleCreateEmployee, newEmpUser, setNewEmpUser, newEmpPass, setNewEmpPass, loadingAdmin,
-  corporateRooms, selectedRoomIds, onToggleRoomSelection, esito,
+  corporateRooms, selectedRoomIds, onToggleRoomSelection, esito, senzaNomi, onConsegnata,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <div className={`rounded-3xl border ${T.border} ${T.surface} p-4`}>
       <h3 className={`mb-3 text-sm font-medium ${T.text}`}>{t('dashboard.admin_panel.new_person_title')}</h3>
@@ -2257,6 +2262,9 @@ const NuovaPersonaForm = ({
           placeholder={t('dashboard.admin_panel.username_placeholder')}
           className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
         />
+        {senzaNomi ? (  /* [palacan-provv1] azienda nuova: la password provvisoria la genera l'app */
+          <p className={`text-xs leading-relaxed ${T.textMuted}`}>{testoProvvisoria(i18n.language).spiega}</p>
+        ) : (<>
         <CampoSegreto
           {...NON_E_LA_PASSWORD /* [palacan-o1segreti] password TEMPORANEA del dipendente: Chrome non deve salvarla al posto di quella dell'amministratore */}
           required
@@ -2270,6 +2278,7 @@ const NuovaPersonaForm = ({
         {/* [palacan-password1] le regole della password provvisoria, colorate come nella registrazione: ✓ verde quando la
             regola e' rispettata (le stesse che controlla il server); il pulsante si attiva solo con tutte verdi */}
         <PasswordRequirementsChecklist password={newEmpPass} />
+        </>)}
 
         <div className={`rounded-2xl border ${T.border} ${T.elevated} p-3`}>
           <p className={`mb-2 text-[11px] font-medium uppercase tracking-wider ${T.textFaint}`}>
@@ -2316,6 +2325,7 @@ const NuovaPersonaForm = ({
           {loadingAdmin ? <RefreshCw className="animate-spin" size={16} /> : t('dashboard.admin_panel.add_person_button')}
         </button>
         <EsitoModulo esito={esito} />
+        {esito?.password && <PasswordDaConsegnare key={esito.password} nome={esito.nome} password={esito.password} onFatto={onConsegnata} />}
       </form>
     </div>
   );
@@ -3609,8 +3619,10 @@ const ChatLayout = ({
     if (typeof onBack === 'function') onBack();
   };
 
-  const isAdminLayout = isEnterprise && isAdmin;
-  const singlePane = !isAdminLayout;
+  // [palacan-grafica2] azienda, senza una chat aperta: la schermata dell'azienda (insegna, conversazioni, da fare), uguale per
+  // dipendenti e amministratori. Con una chat aperta, dal computer l'elenco resta a sinistra; sul telefono c'e' solo la chat
+  const casa = isEnterprise && !currentRoom?.id;
+  const coloreAzienda = useColoreAzienda(casa ? authToken : null, apiService.getColoreAzienda);  // [palacan-colore1]
 
   // [palacan-vel3] Apertura di una chat: i messaggi entrano una volta sola, con una dissolvenza breve; si anima solo un
   // messaggio che arriva DOPO (prima ogni bolla entrava da sola: con tanti messaggi tutta la chat "saltava"). Niente
@@ -3628,25 +3640,19 @@ const ChatLayout = ({
     const viste = bolleVisteRef.current.chiavi;
     return Boolean(!riduciMovimento && viste && !viste.has(chiaveBolla(msg, idx)));
   };
-  usaIndietroDallaChat({ attivo: singlePane, aperta: Boolean(currentRoom?.id), onIndietro: onBack });  // [palacan-mobile1] "indietro" del telefono: dalla chat all'elenco
+  usaIndietroDallaChat({ attivo: true, aperta: Boolean(currentRoom?.id), onIndietro: onBack });  // [palacan-mobile1] "indietro" del telefono: dalla chat all'elenco
 
-  const asideClasses = singlePane
-    ? currentRoom?.id
-      ? 'hidden'
-      : 'flex w-full flex-col pa-entra-elenco'  // [palacan-vel3] ritorno all'elenco: ingresso breve
-    : [
-        'fixed inset-y-0 left-0 z-40 flex w-[290px] flex-col',
-        `border-r ${T.border} ${T.bg}`,
-        'transition-transform duration-200 ease-out',
-        'lg:static lg:translate-x-0',
-        sidebarOpen ? 'translate-x-0' : '-translate-x-full',
-      ].join(' ');
+  const asideClasses = casa
+    ? 'az-casa w-full pa-entra-elenco'  // [palacan-grafica2]
+    : currentRoom?.id
+      ? (isEnterprise ? `az-colonna flex flex-col border-r ${T.border}` : 'hidden')
+      : 'flex w-full flex-col pa-entra-elenco';  // [palacan-vel3] ritorno all'elenco: ingresso breve
 
-  const sectionClasses = singlePane
-    ? !currentRoom?.id
-      ? 'hidden'
-      : 'flex h-full w-full min-h-0 flex-col pa-entra-chat'  // [palacan-vel3] apertura della chat: ingresso breve da destra
-    : 'flex min-w-0 flex-1 flex-col';
+  const sectionClasses = !currentRoom?.id
+    ? 'hidden'
+    : isEnterprise
+      ? 'flex h-full min-h-0 min-w-0 flex-1 flex-col pa-entra-chat'
+      : 'flex h-full w-full min-h-0 flex-col pa-entra-chat';  // [palacan-vel3] apertura della chat: ingresso breve da destra
 
   const nomi = useNomi();  // [palacan-nomiaz3]
   const otherParticipantNameFromRoomName = (() => {
@@ -3667,9 +3673,7 @@ const ChatLayout = ({
     ? (currentRoom.chiusa ? testiOspitiAdmin(linguaOspiti(i18n)).chiusaSolaLettura  /* [palacan-ospiti2b] conversazione con ospite finita */
       : currentRoom.room_kind === 'direct' ? t('dashboard.chat_layout.private_chat_protected') : t('dashboard.chat_layout.protected'))
     : isEnterprise
-      ? (isAdminLayout
-          ? `${t('dashboard.chat_layout.workspace_prefix')} · ${String(currentWorkspaceId || '').slice(0, 8)}…`
-          : (currentWorkspaceName ? `@${nomi(currentUsername) || ''} · ${currentWorkspaceName}` : `@${nomi(currentUsername) || ''}`))
+      ? (currentWorkspaceName ? `@${nomi(currentUsername) || ''} · ${currentWorkspaceName}` : `@${nomi(currentUsername) || ''}`)
       : `@${nomi(currentUsername) || ''}`;
 
   return (
@@ -3678,9 +3682,9 @@ const ChatLayout = ({
       style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}
     >
 
-      <aside className={asideClasses}>
+      <aside className={asideClasses} style={casa ? stileColore(coloreAzienda) : undefined}>
 
-        <div className={`relative border-b ${T.borderSoft} px-4 py-4`}>
+        <div className={casa ? 'az-barra' : `relative border-b ${T.borderSoft} px-4 py-4`}>
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -3804,16 +3808,6 @@ const ChatLayout = ({
               </button>
             )}
 
-            {!singlePane && (
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(false)}
-                className={`rounded-xl p-2 ${T.textFaint} transition-colors duration-150 hover:bg-white/5 hover:${T.text} lg:hidden`}
-                aria-label={t('dashboard.chat_layout.close_sidebar_aria')}
-              >
-                <X size={18} />
-              </button>
-            )}
           </div>
 
           <AnimatePresence>
@@ -3849,6 +3843,8 @@ const ChatLayout = ({
             )}
           </AnimatePresence>
 
+          {/* [palacan-primo1] fuori dalla colonna: li' dentro (transform) "fixed" valeva per la colonna e la finestra restava schiacciata */}
+          {createPortal(
           <AnimatePresence>
             {showRecoveryCodeModal && (
               <RecoveryCodeModal
@@ -3857,8 +3853,11 @@ const ChatLayout = ({
                 showToast={showToast}
               />
             )}
-          </AnimatePresence>
+          </AnimatePresence>,
+            document.body
+          )}
 
+          {createPortal(
           <AnimatePresence>
             {showEliminaAccount && (
               <EliminaAccountModal
@@ -3868,9 +3867,22 @@ const ChatLayout = ({
                 onEliminato={onAccountEliminato}
               />
             )}
-          </AnimatePresence>
+          </AnimatePresence>,
+            document.body
+          )}
         </div>
 
+        {casa && (  /* [palacan-grafica2] */
+          <InsegnaAzienda
+            nomeAzienda={currentWorkspaceName || t('dashboard.chat_layout.default_workspace_name')}
+            nome={nomi(currentUsername)}
+            stanze={safeRooms}
+            onScrivi={() => setShowColleghiPanel(true)}
+          />
+        )}
+
+        <div className={casa ? 'az-sotto' : 'contents'}>
+        <div className={casa ? 'az-riquadro az-conversazioni' : 'contents'}>
         <div className="flex items-center gap-2 px-4 pt-3 pb-1">
           <div className={`flex flex-1 items-center gap-2 rounded-2xl border ${T.borderSoft} ${T.surface} px-3 py-2 transition-colors duration-150 focus-within:border-[#14B8A6] focus-within:ring-2 focus-within:ring-[#14B8A6]/20`}>
             <Search size={14} className={`${T.textFaint} shrink-0`} />
@@ -3973,47 +3985,31 @@ const ChatLayout = ({
             </motion.div>
           )}
         </div>
+        </div>
+        {casa && (
+          <LatoAzienda
+            stanze={safeRooms} authToken={authToken} io={currentUsername} mioId={currentUserId} decifra={decryptTaskList}
+            nomeStanza={(r) => nomeMostratoStanza(r)}
+            onApri={async (r) => { await handleRoomClick(r); setShowTaskPanel(true); }}
+            onAmministra={isAdmin ? onOpenAdminApp : undefined}
+          />
+        )}
+        </div>
 
       </aside>
-
-      {!singlePane && sidebarOpen && (
-        <button
-          type="button"
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
-          aria-label={t('dashboard.chat_layout.close_overlay_aria')}
-        />
-      )}
 
       <section className={sectionClasses}>
 
         <header className={`relative flex h-14 shrink-0 items-center justify-between border-b ${T.borderSoft} ${T.bg} px-4 shadow-sm`}>
           <div className="flex min-w-0 flex-1 items-center gap-3">
 
-            {singlePane && currentRoom?.id ? (
+            {currentRoom?.id ? (
               <button
                 type="button" onClick={handleBack}
                 className={`rounded-xl p-2 ${T.textMuted} transition-colors duration-150 hover:bg-white/5 hover:${T.text}`}
                 aria-label={t('dashboard.chat_layout.back_to_conversations_aria')}
               >
                 <ChevronLeft size={18} />
-              </button>
-            ) : !singlePane && currentRoom?.id ? (
-              <button
-                type="button" onClick={handleBack}
-                className={`rounded-xl p-2 ${T.textMuted} transition-colors duration-150 hover:bg-white/5 hover:${T.text}`}
-                aria-label={t('dashboard.chat_layout.back_to_home_aria')}
-                title={t('dashboard.chat_layout.back_to_home_aria')}
-              >
-                <ChevronLeft size={18} />
-              </button>
-            ) : !singlePane ? (
-              <button
-                type="button" onClick={() => setSidebarOpen(true)}
-                className={`rounded-xl p-2 ${T.textMuted} transition-colors duration-150 hover:bg-white/5 hover:${T.text} lg:hidden`}
-                aria-label={t('dashboard.chat_layout.open_sidebar_aria')}
-              >
-                <Menu size={18} />
               </button>
             ) : null}
 
@@ -4393,7 +4389,6 @@ const ChatLayout = ({
             )}
           </main>
 
-          {!singlePane && adminPanel}
         </div>
       </section>
 
@@ -4766,6 +4761,9 @@ export default function Dashboard({
   const [roomNameInput, setRoomNameInput] = useState('');
   const [roomPwdInput, setRoomPwdInput] = useState('');
   const [esitoPersona, setEsitoPersona] = useState(null);  // [palacan-aziendaux2] { testo, errore } sotto il modulo
+  // [palacan-provv1] azienda nuova: una password provvisoria generata qui, diversa per ogni persona
+  const senzaNomi = eCodicePersona(currentUsername);
+  useEffect(() => { if (senzaNomi && !newEmpPass) setNewEmpPass(passwordProvvisoria()); }, [senzaNomi, newEmpPass]);
   const [esitoReparto, setEsitoReparto] = useState(null);
 
   const [selectedEmpRoomIds, setSelectedEmpRoomIds] = useState([]);
@@ -4967,7 +4965,7 @@ export default function Dashboard({
       );
       setNewEmpUser(''); setNewEmpPass('');
       setSelectedEmpRoomIds([]);
-      setEsitoPersona({ testo: `${newEmpUser.trim()} ${t('dashboard.admin_panel.person_created_suffix')}` });  // [palacan-aziendaux2]
+      setEsitoPersona({ testo: `${newEmpUser.trim()} ${t('dashboard.admin_panel.person_created_suffix')}`, ...(senzaNomi ? { nome: newEmpUser.trim(), password: newEmpPass } : {}) });  // [palacan-aziendaux2] [palacan-provv1]
       const data = await apiService.getWorkspaceColleagues(authToken);
       setEmployees(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -5020,6 +5018,7 @@ export default function Dashboard({
       selectedRoomIds={selectedEmpRoomIds}
       onToggleRoomSelection={handleToggleEmpRoomSelection}
       esito={esitoPersona}
+      senzaNomi={senzaNomi} onConsegnata={() => setEsitoPersona(null)}  /* [palacan-provv1] */
     />
   ) : null;
 
@@ -5099,6 +5098,7 @@ export default function Dashboard({
           nuovaPersona={moduloNuovaPersona}
           versioneReparti={corporateRooms.length}
           versionePersone={employees.length}
+          nomeAzienda={currentWorkspaceName || ''}  /* [palacan-colore1] */
         />
       )}
     </>

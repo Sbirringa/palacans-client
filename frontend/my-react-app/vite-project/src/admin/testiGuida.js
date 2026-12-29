@@ -25,7 +25,7 @@ const en = {
       'The status of a department can be [[admin.room_detail.status_active]], [[admin.room_detail.status_archived]] or [[admin.room_detail.status_locked]].',
     ], nota: 'Everyone in a department sees its conversation; the administrator reads it only if they are a member too.' },
     persone: { titolo: 'People', passi: [
-      'In [[admin.app.tabs.users]] fill in “[[dashboard.admin_panel.username_placeholder]]” and “[[dashboard.admin_panel.temp_password_placeholder]]”: the rules turn green when the password is valid.',
+      'In [[admin.app.tabs.users]] fill in “[[dashboard.admin_panel.username_placeholder]]” and press “[[dashboard.admin_panel.add_person_button]]”: the app creates the temporary password and shows it to you once.',
       'Choose the departments and press “[[dashboard.admin_panel.add_person_button]]”.',
       'Give the temporary password to the person privately, never in the same message as the username. At the first sign-in they must choose a new password, and until then they cannot do anything else.',
       'Select a person to choose their role, “[[admin.users_table.block_user_button]]” or “[[admin.users_table.reset_password_button]]” (the new temporary password is shown only once).',
@@ -84,7 +84,7 @@ const it = {
       'Lo stato di un reparto può essere [[admin.room_detail.status_active]], [[admin.room_detail.status_archived]] o [[admin.room_detail.status_locked]].',
     ], nota: "Chi è in un reparto ne vede la conversazione; l'amministratore la legge solo se ne fa parte anche lui." },
     persone: { titolo: 'Persone', passi: [
-      "In [[admin.app.tabs.users]] compila “[[dashboard.admin_panel.username_placeholder]]” e “[[dashboard.admin_panel.temp_password_placeholder]]”: le regole diventano verdi quando la password va bene.",
+      "In [[admin.app.tabs.users]] compila “[[dashboard.admin_panel.username_placeholder]]” e premi “[[dashboard.admin_panel.add_person_button]]”: l'app crea la password provvisoria e te la mostra una volta.",
       'Scegli i reparti e premi “[[dashboard.admin_panel.add_person_button]]”.',
       'Dai la password provvisoria alla persona in privato, mai nello stesso messaggio del nome utente. Al primo accesso dovrà sceglierne una nuova, e fino ad allora non potrà fare altro.',
       'Seleziona una persona per sceglierne il ruolo, “[[admin.users_table.block_user_button]]” o “[[admin.users_table.reset_password_button]]” (la nuova password provvisoria si vede una volta sola).',
@@ -143,7 +143,7 @@ const fr = {
       "L'état d'un service peut être [[admin.room_detail.status_active]], [[admin.room_detail.status_archived]] ou [[admin.room_detail.status_locked]].",
     ], nota: "Les membres d'un service voient sa conversation\u00a0; l'administrateur ne la lit que s'il en fait aussi partie." },
     persone: { titolo: 'Personnes', passi: [
-      "Dans [[admin.app.tabs.users]], remplissez «\u00a0[[dashboard.admin_panel.username_placeholder]]\u00a0» et «\u00a0[[dashboard.admin_panel.temp_password_placeholder]]\u00a0»\u00a0: les règles deviennent vertes quand le mot de passe est valide.",
+      "Dans [[admin.app.tabs.users]], remplissez «\u00a0[[dashboard.admin_panel.username_placeholder]]\u00a0» et appuyez sur «\u00a0[[dashboard.admin_panel.add_person_button]]\u00a0»\u00a0: l'application crée le mot de passe temporaire et vous le montre une fois.",
       'Choisissez les services et appuyez sur «\u00a0[[dashboard.admin_panel.add_person_button]]\u00a0».',
       "Donnez le mot de passe temporaire à la personne en privé, jamais dans le même message que le nom d'utilisateur. À sa première connexion, elle devra en choisir un nouveau et ne pourra rien faire d'autre avant.",
       'Sélectionnez une personne pour choisir son rôle, «\u00a0[[admin.users_table.block_user_button]]\u00a0» ou «\u00a0[[admin.users_table.reset_password_button]]\u00a0» (le nouveau mot de passe temporaire ne s\'affiche qu\'une fois).',
@@ -202,7 +202,7 @@ const es = {
       'El estado de un departamento puede ser [[admin.room_detail.status_active]], [[admin.room_detail.status_archived]] o [[admin.room_detail.status_locked]].',
     ], nota: 'Quien está en un departamento ve su conversación; el administrador solo la lee si también forma parte.' },
     persone: { titolo: 'Personas', passi: [
-      'En [[admin.app.tabs.users]] rellena “[[dashboard.admin_panel.username_placeholder]]” y “[[dashboard.admin_panel.temp_password_placeholder]]”: las reglas se ponen en verde cuando la contraseña es válida.',
+      'En [[admin.app.tabs.users]] rellena “[[dashboard.admin_panel.username_placeholder]]” y pulsa “[[dashboard.admin_panel.add_person_button]]”: la aplicación crea la contraseña provisional y te la muestra una vez.',
       'Elige los departamentos y pulsa “[[dashboard.admin_panel.add_person_button]]”.',
       'Da la contraseña temporal a la persona en privado, nunca en el mismo mensaje que el nombre de usuario. En su primer inicio de sesión deberá elegir una nueva y hasta entonces no podrá hacer nada más.',
       'Selecciona a una persona para elegir su rol, “[[admin.users_table.block_user_button]]” o “[[admin.users_table.reset_password_button]]” (la nueva contraseña temporal se muestra una sola vez).',
@@ -261,7 +261,7 @@ const de = {
       'Der Status einer Abteilung kann [[admin.room_detail.status_active]], [[admin.room_detail.status_archived]] oder [[admin.room_detail.status_locked]] sein.',
     ], nota: 'Wer in einer Abteilung ist, sieht ihr Gespräch; der Administrator liest es nur, wenn er auch Mitglied ist.' },
     persone: { titolo: 'Personen', passi: [
-      'Fülle in [[admin.app.tabs.users]] „[[dashboard.admin_panel.username_placeholder]]“ und „[[dashboard.admin_panel.temp_password_placeholder]]“ aus: Die Regeln werden grün, wenn das Passwort gültig ist.',
+      'Fülle in [[admin.app.tabs.users]] „[[dashboard.admin_panel.username_placeholder]]“ aus und klicke auf „[[dashboard.admin_panel.add_person_button]]“: Die App erstellt das vorläufige Passwort und zeigt es dir einmal.',
       'Wähle die Abteilungen und tippe auf „[[dashboard.admin_panel.add_person_button]]“.',
       'Gib der Person das vorläufige Passwort privat, nie in derselben Nachricht wie den Benutzernamen. Bei der ersten Anmeldung muss sie ein neues wählen und kann bis dahin nichts anderes tun.',
       'Wähle eine Person, um ihre Rolle festzulegen, „[[admin.users_table.block_user_button]]“ oder „[[admin.users_table.reset_password_button]]“ (das neue vorläufige Passwort wird nur einmal angezeigt).',

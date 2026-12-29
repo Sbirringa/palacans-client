@@ -20,7 +20,7 @@ describe('password2 - attivazione dell\'azienda', () => {
   const p = leggi('src/components/WorkspaceActivationWizard.jsx');
   it('conferma e requisiti solo in attivazione; pulsante e Invio con le stesse regole', () => {
     expect(p).toContain('id="workspace-password-confirm"');
-    expect(p).toContain('{isActivationMode && (\n              <div>\n                <label\n                  htmlFor="workspace-password-confirm"');
+    expect(p).toContain('{isActivationMode && (\n              <div>\n                <label htmlFor="workspace-password-confirm"');  // [palacan-grafica1]
     expect(p).toContain('const passwordPronta = !isActivationMode || (isPasswordValid(enterprisePassword) && enterprisePassword === confermaPassword);');
     expect(p).toContain('onSubmit={invia /* [palacan-password2] */}');
     expect(p).toContain('disabled={loading || !isOlmReady || !passwordPronta /* [palacan-password2] */}');

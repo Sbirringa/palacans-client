@@ -150,7 +150,7 @@ describe('[palacan-nomiaz2] cosa parte verso il server', () => {
     await api.resetPasswordWithRecoveryCode('Ugo.Neri', codiceR, `${PW}2`, 'Vezio');
     expect(corpoDi('/recupera')).toEqual({ ricerca: await ricercaDaCodice(codiceR), ...nuova });
     const { temporary_password: provvisoria } = await resetUserPassword('7', 't');
-    expect(corpoDi('/persone/7/accesso')).toEqual(await ricavaAccesso('sara.blu', provvisoria, SALE));
+    expect(corpoDi('/persone/7/accesso')).toEqual({ ...(await ricavaAccesso('sara.blu', provvisoria, SALE)), chiave_provvisoria: expect.stringMatching(/^pp1:/) });  // [palacan-provv1]
     const sbloccato = await verificaPassword({ apiUrl: 'https://api', utente: io, azienda: 'Vezio', password: PW, tieniSessione: true });
     expect(sbloccato.access_token).toBe('nuovo');
     expect(corpoDi('/accedi')).toEqual({ azienda: 'Vezio', ...vecchia });

@@ -1,0 +1,77 @@
+/* src/components/accessoAzienda.css  [palacan-grafica1]
+   Schermate di accesso dell'azienda: un riquadro del colore dell'azienda con il nome grande, sotto il modulo.
+   Tutto sta dentro .az-accesso: il resto dell'app e la pagina pubblica non cambiano. */
+.az-accesso {
+  --az-campo: #8ED8D5; --az-inchiostro: #06282A;
+  --az-sfondo: #F3F7F7; --az-carta: #FFFFFF; --az-testo: #0B1F21; --az-tenue: #4A5F62; --az-bordo: #7C9395;
+  --az-bottone: #06282A; --az-su-bottone: #FFFFFF; --az-errore: #A3281C; --az-errore-fondo: #FCEBE8; --az-ok: #0B6B3A;
+  position: fixed; inset: 0; z-index: 100; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--az-sfondo); color: var(--az-testo); color-scheme: light;
+  font-family: 'Geist Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.5;
+}
+.az-pagina { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.az-insegna { flex: 1 0 auto; box-sizing: border-box; min-height: 300px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 24px 24px 36px 36px; border-radius: 36px; background: var(--az-campo); color: var(--az-inchiostro); }
+.az-testata { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.az-marchio { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+.az-chiudi { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(6, 40, 42, 0.1); color: inherit; transition: background-color 150ms; }
+.az-chiudi:hover:not(:disabled) { background: rgba(6, 40, 42, 0.18); }
+.az-sopra { margin: 0; font-size: clamp(19px, 2.1vw, 28px); letter-spacing: -0.015em; line-height: 1.3; }
+/* --az-riga, --az-lettere, --az-parola (misureNome): lettere per riga, cosi' il nome riempie lo spazio senza uscirne */
+.az-nome { margin: 10px 0 0; font-weight: 600; letter-spacing: -0.055em; line-height: 0.95; font-size: clamp(44px, calc((100vw - 104px) / (var(--az-riga, 13) * 0.55)), 184px); overflow-wrap: anywhere; text-wrap: balance; }
+.az-accesso input.az-campo-nome { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 0; padding: 0 0 0.06em; border: 0; border-bottom: 2px solid var(--az-inchiostro); border-radius: 0; background: transparent; color: var(--az-inchiostro); font-family: inherit; font-weight: 600; letter-spacing: -0.055em; line-height: 1.15; font-size: clamp(38px, calc((100vw - 104px) / (var(--az-lettere, 13) * 0.55)), 160px); outline: none; }
+.az-accesso input.az-campo-nome::placeholder { color: var(--az-inchiostro); opacity: 0.38; }
+/* la riga spessa e' il segno del campo attivo: niente riquadro generale dell'app */
+.az-accesso input:focus, .az-accesso input:focus-visible { outline: none !important; }
+.az-accesso input.az-campo-nome:focus { box-shadow: none; border-bottom-width: 4px; margin-bottom: -2px; }
+.az-modulo { flex: 0 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 28px 36px 30px; border-radius: 36px; background: var(--az-carta); }
+.az-spiega { margin: 0; max-width: 860px; color: var(--az-tenue); text-wrap: pretty; }
+.az-campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 18px 20px; align-items: start; }
+.az-etichetta { display: block; margin-bottom: 8px; color: var(--az-tenue); }
+.az-accesso input.az-campo { width: 100%; box-sizing: border-box; height: 56px; padding: 0 20px; border: 1px solid var(--az-bordo); border-radius: 18px; background: var(--az-carta); color: var(--az-testo); font: inherit; font-size: 17px; outline: none; }
+.az-accesso input.az-campo::placeholder { color: var(--az-tenue); opacity: 1; }
+.az-accesso input.az-campo:focus { border-color: var(--az-testo); box-shadow: 0 0 0 1px var(--az-testo); }
+.az-accesso input.az-campo[aria-invalid='true'] { border-color: var(--az-errore); }
+.az-accesso input:disabled { opacity: 0.6; cursor: not-allowed; }
+.az-accesso input:-webkit-autofill { -webkit-text-fill-color: var(--az-testo); box-shadow: 0 0 0 40px var(--az-carta) inset; }
+.az-accesso input.az-campo-nome:-webkit-autofill { -webkit-text-fill-color: var(--az-inchiostro); box-shadow: 0 0 0 200px var(--az-campo) inset; }
+.az-regole ul { flex-direction: row !important; flex-wrap: wrap; gap: 8px 22px !important; margin: 0 !important; }
+.az-regole li { font-size: 14px !important; color: var(--az-tenue) !important; }
+.az-errore { margin: 0; padding: 14px 18px; border-radius: 18px; background: var(--az-errore-fondo); color: var(--az-errore); }
+.az-errore.az-riuscito { background: transparent; border: 1px solid var(--az-ok); color: var(--az-ok); }
+.az-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.az-entra { display: inline-flex; align-items: center; justify-content: space-between; gap: 20px; min-width: 260px; min-height: 60px; padding: 0 26px 0 30px; border-radius: 30px; background: var(--az-bottone); color: var(--az-su-bottone); font-size: 18px; font-weight: 500; transition: opacity 150ms; }
+.az-entra:hover:not(:disabled) { opacity: 0.88; }
+.az-entra:disabled { opacity: 0.45; cursor: not-allowed; }
+.az-link { min-height: 44px; padding: 0 4px; color: var(--az-tenue); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.az-link:hover:not(:disabled) { color: var(--az-testo); }
+.az-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.az-accesso button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.az-entra:focus-visible { outline-color: var(--az-testo) !important; }
+.az-prepara { display: inline-flex; align-items: center; gap: 8px; color: var(--az-tenue); font-size: 14px; }
+/* [palacan-colore1] i cinque colori: all'attivazione e nell'Amministrazione */
+.az-colori { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; color: var(--az-inchiostro, #06282A); font-size: 17px; }
+.az-colori > div { display: flex; gap: 10px; }
+.az-colori button.az-colore { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border: 2px solid rgba(6, 40, 42, 0.3) !important; border-radius: 50%; background: var(--az-tinta) !important; color: #06282A !important; transition: border-color 150ms; }
+.az-colori button.az-colore:hover:not(:disabled), .az-colori button.az-colore[aria-pressed='true'] { border-color: #06282A !important; }
+.az-colori button.az-colore:focus-visible { outline: 2px solid #06282A; outline-offset: 3px; }
+.az-colori button.az-colore:disabled { cursor: progress; }
+.az-anteprima { box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; max-width: 760px; padding: 26px 28px 24px; border-radius: 32px; background: var(--az-campo); color: #06282A; font-family: 'Geist Sans', system-ui, sans-serif; transition: background-color 200ms; }
+.az-anteprima > p { margin: 0 0 14px; color: #06282A; font-weight: 600; letter-spacing: -0.055em; line-height: 1; font-size: clamp(28px, calc(560px / (var(--az-riga, 13) * 0.55)), 64px); overflow-wrap: anywhere; }
+.az-anteprima > small { color: #06282A; font-size: 14px; }
+@media (max-width: 640px) {
+  .az-pagina { gap: 10px; padding: 10px; }
+  .az-insegna { min-height: 220px; gap: 24px; padding: 14px 14px 26px 22px; border-radius: 30px; }
+  .az-nome { font-size: clamp(24px, calc((100vw - 60px) / (var(--az-parola, 8) * 0.57)), 96px); }
+  .az-accesso input.az-campo-nome { font-size: clamp(32px, calc((100vw - 60px) / (var(--az-lettere, 13) * 0.55)), 72px); }
+  .az-modulo { padding: 22px 20px 20px; border-radius: 30px; }
+  .az-azioni { flex-direction: column; align-items: stretch; }
+  .az-link { align-self: center; }
+}
+@media (prefers-color-scheme: dark) {
+  .az-accesso { --az-sfondo: #081416; --az-carta: #10201F; --az-testo: #EEF5F4; --az-tenue: #A3B8B8; --az-bordo: #54706F; --az-bottone: var(--az-campo); --az-su-bottone: #06282A; --az-errore: #FFB4A8; --az-errore-fondo: #3A1915; --az-ok: #7FE0A8; color-scheme: dark; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .az-insegna { animation: az-entra 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .az-modulo { animation: az-entra 320ms 60ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes az-entra { from { opacity: 0; transform: translateY(14px); } }
+}

@@ -13,6 +13,7 @@ import UsersTable from './UsersTable';
 import RolesPanel from './RolesPanel';
 import { useTranslation } from 'react-i18next';
 import { getPostiLicenza } from './adminApiService';  // [palacan-posti1]
+import { ColoreAzienda } from '../components/SceltaColore';  // [palacan-colore1]
 
 const TABS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -70,7 +71,7 @@ function PostiLicenza({ authToken, versione }) {
 
 // [palacan-aziendaux2] nuovoReparto / nuovaPersona: i moduli di creazione (da Dashboard.jsx, dove vive la logica);
 // versioneReparti / versionePersone cambiano dopo una creazione e fanno ricaricare l'elenco.
-export default function AdminApp({ authToken, currentUsername, onClose, nuovoReparto = null, nuovaPersona = null, versioneReparti = 0, versionePersone = 0 }) {
+export default function AdminApp({ authToken, currentUsername, onClose, nuovoReparto = null, nuovaPersona = null, versioneReparti = 0, versionePersone = 0, nomeAzienda = '' }) {
   const { t } = useTranslation();
   /* ── v1.12-B: lazy-init da localStorage invece del solito 'dashboard'
      fisso. Se non c'è username (non dovrebbe succedere: AdminApp viene
@@ -177,6 +178,7 @@ export default function AdminApp({ authToken, currentUsername, onClose, nuovoRep
             <div className="space-y-5">  {/* [palacan-scadenza1] posti e scadenza della licenza, in cima alla Dashboard */}
               <PostiLicenza authToken={authToken} versione={versionePersone} />
               <DashboardStats authToken={authToken} />
+              <ColoreAzienda authToken={authToken} nomeAzienda={nomeAzienda} showToast={showToast} />
             </div>
           )}
           {activeTab === 'rooms' && (

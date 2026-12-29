@@ -1,0 +1,78 @@
+/* src/components/casaAzienda.css  [palacan-grafica2]
+   La schermata dell'azienda dopo l'accesso: insegna colorata con il nome, sotto le conversazioni e le cose da fare.
+   Tutto sta dentro .az-casa (c'e' solo in azienda e senza una chat aperta): l'app personale non cambia.
+   #root nei selettori: per vincere sul tema generale (palacan-tema.css) senza !important sparsi. */
+#root .az-casa {
+  --az-campo: #8ED8D5; --az-inchiostro: #06282A; --az-carta: #10191C; --az-testo: #EEF5F4; --az-tenue: #A3B8B8; --az-linea: #223136;
+  display: flex; flex-direction: column; overflow-y: auto; box-sizing: border-box; padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom));
+  color: var(--az-testo); font-family: 'Geist Sans', system-ui, sans-serif; background: #07080E;
+}
+/* insegna: la riga dei pulsanti (gia' esistente) e il nome formano un riquadro solo */
+#root .az-casa > .az-barra { position: relative; z-index: 2; padding: 20px 20px 0 24px; border: 0; border-radius: 36px 36px 0 0; background: var(--az-campo); }
+#root .az-casa > .az-barra > div:first-child { gap: 10px; }
+#root .az-casa > .az-barra > div:first-child > button.rounded-full { width: 48px; height: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0 !important; background: rgba(6, 40, 42, 0.1) !important; color: var(--az-inchiostro) !important; }
+#root .az-casa > .az-barra > div:first-child > button.rounded-full:hover { background: rgba(6, 40, 42, 0.2) !important; color: var(--az-inchiostro) !important; transform: none; }
+#root .az-casa > .az-barra > div:first-child > button.rounded-full svg { width: 20px; height: 20px; }
+#root .az-casa > .az-barra > div:first-child > button:first-child { flex: 0 1 auto; margin-right: auto; padding: 6px 16px 6px 6px; border-radius: 28px; }
+#root .az-casa > .az-barra > div:first-child > button:first-child:hover { background: rgba(6, 40, 42, 0.08); }
+#root .az-casa > .az-barra > div:first-child > button:first-child > div:first-child { background: none !important; box-shadow: none !important; }
+#root .az-casa > .az-barra > div:first-child > button:first-child p { color: var(--az-inchiostro) !important; }
+#root .az-casa > .az-barra > div:first-child > button:first-child p:first-child { font-size: 16px; }
+#root .az-casa > .az-barra > div:first-child > button:first-child p + p { font-size: 13px; }
+#root .az-casa > .az-barra > div:first-child button:focus-visible, #root .az-insegna-casa button:focus-visible { outline: 2px solid var(--az-inchiostro); outline-offset: 2px; box-shadow: none; }
+
+#root .az-insegna-casa { box-sizing: border-box; padding: clamp(28px, 5vh, 64px) 24px 30px 36px; border-radius: 0 0 36px 36px; margin-top: -1px; background: var(--az-campo); color: var(--az-inchiostro); }
+#root .az-insegna-casa h1 { margin: 0; color: var(--az-inchiostro); font-family: inherit; font-weight: 600; letter-spacing: -0.055em; line-height: 0.95; font-size: clamp(44px, calc((100vw - 104px) / (var(--az-riga, 13) * 0.55)), 176px); overflow-wrap: anywhere; text-wrap: balance; }
+#root .az-insegna-riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; margin-top: clamp(22px, 4vh, 44px); }
+#root .az-insegna-riga p { margin: 0; color: var(--az-inchiostro); font-size: clamp(18px, 1.5vw, 21px); line-height: 1.4; }
+#root .az-scrivi { display: inline-flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 30px 0 24px; border-radius: 30px; background: var(--az-inchiostro); color: #FFFFFF; font-size: 18px; font-weight: 500; transition: opacity 150ms; }
+#root .az-scrivi:hover { opacity: 0.88; }
+
+#root .az-casa > * { flex-shrink: 0; }
+#root .az-sotto { flex: 1 0 auto; display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; margin-top: 16px; }
+#root .az-riquadro { box-sizing: border-box; min-width: 0; border-radius: 36px; background: var(--az-carta); }
+#root .az-conversazioni { flex: 1.7 1 440px; display: flex; flex-direction: column; min-height: 320px; padding: 16px 14px 18px; }
+#root .az-conversazioni > .overflow-y-auto { flex: 1 1 auto; overflow: visible; }
+#root .az-conversazioni .pa-riga-chat { padding: 15px 14px; }
+#root .az-conversazioni .pa-riga-chat p.text-base { font-size: 21px; font-weight: 500; letter-spacing: -0.03em; }
+#root .az-conversazioni .pa-riga-chat p.text-sm { font-size: 15px; color: var(--az-tenue); }
+#root .az-conversazioni .pa-riga-chat .pa-riga-ora { font-size: 13px; color: var(--az-tenue); }
+#root .az-conversazioni .pa-riga-chat .pa-badge { min-width: 28px; height: 28px; font-size: 14px; color: var(--az-inchiostro) !important; background: var(--az-campo) !important; box-shadow: none; }
+
+#root .az-conversazioni [class*="linear-gradient"] { background: var(--az-campo) !important; color: var(--az-inchiostro) !important; box-shadow: none !important; }
+#root .az-conversazioni > div:nth-child(2) { padding-top: 10px; }
+
+#root .az-lato { flex: 1 1 320px; display: flex; flex-direction: column; gap: 10px; padding: 26px 28px 28px; }
+#root .az-lato h2 { margin: 0 0 6px; color: var(--az-tenue); font-family: inherit; font-size: 17px; font-weight: 500; letter-spacing: 0; }
+#root .az-lato ul { margin: 0; padding: 0; list-style: none; }
+#root .az-lato li + li { border-top: 1px solid var(--az-linea); }
+#root .az-cosa { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; width: 100%; min-height: 64px; padding: 12px 0; text-align: left; color: var(--az-testo); }
+#root .az-cosa > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+#root .az-cosa small { color: var(--az-tenue); font-size: 14px; }
+#root .az-cosa time { flex: none; color: var(--az-tenue); font-size: 14px; }
+#root .az-cosa time[data-scaduta='si'] { color: #FFB59E; }
+#root .az-cosa:hover > span:first-child { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+#root .az-niente { margin: 0 0 12px; max-width: 34ch; color: var(--az-tenue); font-size: 16px; line-height: 1.5; }
+#root .az-vai { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 0 24px; border-radius: 30px; background: rgba(238, 245, 244, 0.07); color: var(--az-testo); font-size: 17px; font-weight: 500; transition: background-color 150ms; }
+#root .az-vai:hover { background: rgba(238, 245, 244, 0.12); }
+#root .az-lato > .az-vai:first-of-type { margin-top: auto; }
+
+/* con una chat aperta, dal computer resta l'elenco a sinistra */
+#root .az-colonna { width: 320px; flex: none; }
+@media (max-width: 1023px) { #root .az-colonna { display: none; } }
+
+@media (max-width: 640px) {
+  #root .az-casa { padding: 10px; }
+  #root .az-casa > .az-barra { padding: 12px 12px 0 10px; border-radius: 30px 30px 0 0; }
+  #root .az-casa > .az-barra > div:first-child { gap: 6px; }
+  #root .az-casa > .az-barra > div:first-child > button.rounded-full { width: 44px; height: 44px; }
+  #root .az-insegna-casa { padding: 26px 20px 22px; border-radius: 0 0 30px 30px; }
+  #root .az-insegna-casa h1 { font-size: clamp(24px, calc((100vw - 60px) / (var(--az-parola, 8) * 0.57)), 92px); }
+  #root .az-insegna-riga { margin-top: 20px; }
+  #root .az-scrivi { width: 100%; justify-content: center; min-height: 56px; }
+  #root .az-sotto { gap: 10px; margin-top: 10px; }
+  #root .az-riquadro { border-radius: 30px; }
+  #root .az-conversazioni { flex-basis: 100%; min-height: 0; padding: 12px 6px; }
+  #root .az-lato { flex-basis: 100%; padding: 22px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { #root .az-scrivi, #root .az-vai { transition: none; } }

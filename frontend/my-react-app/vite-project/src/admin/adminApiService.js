@@ -7,7 +7,7 @@
 // fetch qui: se la sessione scade mentre l'admin sta usando questo
 // pannello, il logout automatico registrato in App.jsx scatta comunque.
 import { fetchWithAuth } from '../apiService';
-import { passwordProvvisoria, personaLocale, ricavaAccesso } from '../utils/accessoAzienda';  // [palacan-nomiaz2]
+import { passwordProvvisoria, personaLocale } from '../utils/accessoAzienda';  // [palacan-nomiaz2]
 
 const encode = (v) => encodeURIComponent(String(v));
 
@@ -99,10 +99,11 @@ export const unblockUser = async (userId, token, riparteDaAdesso = false) =>
 export const resetUserPassword = async (userId, token) => {
   const io = await personaLocale();
   if (io) {  // [palacan-nomiaz2] la password provvisoria nasce qui: il server non la vede
-    const { nomeDaId } = await import('../utils/nomiPersone');
-    const nome = await nomeDaId(userId, token);
+    const { personaDaId } = await import('../utils/nomiPersone');
+    const { valoriProvvisori } = await import('../apiService');  // [palacan-provv1] con la chiave dell'azienda chiusa per lei
+    const { codice, nome } = await personaDaId(userId, token);
     const provvisoria = passwordProvvisoria();
-    const valori = await ricavaAccesso(nome, provvisoria, io.sale);
+    const valori = await valoriProvvisori(io, codice, nome, provvisoria);
     await fetchWithAuth(`/auth/azienda/persone/${encode(userId)}/accesso`, token, { method: 'PUT', body: JSON.stringify(valori) });
     return { temporary_password: provvisoria, force_password_change: true };
   }

@@ -11,7 +11,8 @@ import { ricordaNumeri } from './utils/bloccati';  // [palacan-m3b]
 import { ordinaStanze } from './utils/ultimaAttivita';  // [palacan-m3b]
 import { erroreDispositivoRevocato } from './utils/statoDispositivo';  // [palacan-disp2]
 import { segnalaLicenzaBloccata } from './utils/statoLicenza';  // [palacan-scadenza1]
-import { nuovoSaleAzienda, personaLocale, ricavaAccesso, ricordaPersona } from './utils/accessoAzienda';  // [palacan-nomiaz2]
+import { generataDallApp, nuovoSaleAzienda, personaLocale, ricavaAccesso, ricavaConBusta, ricordaPersona } from './utils/accessoAzienda';  // [palacan-nomiaz2]
+import { apriPerPersona, chiudiPerPersona } from './utils/chiaveProvvisoria';  // [palacan-provv1]
 import * as recupero from './utils/codiceRecupero';  // [palacan-recupero1]
 // src/apiService.js
 //
@@ -780,7 +781,8 @@ export const activateWorkspace = async (
   adminPassword,
   identityKey,
   registrationId,
-  codice  // [palacan-nomiaz2] codice casuale dell'amministratore: le sue chiavi nascono gia' con questo
+  codice,  // [palacan-nomiaz2] codice casuale dell'amministratore: le sue chiavi nascono gia' con questo
+  colore  // [palacan-colore1] uno dei cinque, o niente
 ) => {
   const sale = nuovoSaleAzienda();
   const valori = await ricavaAccesso(adminUsername, adminPassword, sale);
@@ -794,11 +796,17 @@ export const activateWorkspace = async (
       ...valori,
       identity_key: identityKey,
       registration_id: registrationId,
+      colore,
     }),
   });
   await ricordaPersona({ codice: res?.user?.username, nome: adminUsername, sale });
   return res;
 };
+
+// [palacan-colore1] il colore dell'insegna dell'azienda (utils/coloreAzienda.js)
+export const getColoreAzienda = async (token) => fetchWithAuth('/auth/azienda/colore', token, { method: 'GET' });
+export const impostaColoreAzienda = async (colore, token) =>
+  fetchWithAuth('/auth/azienda/colore', token, { method: 'PUT', body: JSON.stringify({ colore }) });
 
 // v-next: aggiunto roomIds come SESTO parametro, DOPO token (non prima),
 // proprio per restare retrocompatibile: qualunque chiamata esistente con
@@ -810,6 +818,17 @@ export const activateWorkspace = async (
 // creazione) crea l'utente con force_password_change=True e lo aggiunge
 // come membro di ciascuna stanza in roomIds, ignorando silenziosamente
 // id inesistenti o di un altro workspace (non è un errore bloccante).
+// [palacan-provv1] { accesso, prova } della password provvisoria e, se l'ha generata l'app, la chiave dell'azienda chiusa per
+// quella persona. Senza la chiave su questo dispositivo la persona si crea lo stesso.
+export const valoriProvvisori = async (io, codice, nome, password) => {
+  const { valori, busta } = await ricavaConBusta(nome, password, io.sale);
+  if (!generataDallApp(password)) return valori;
+  const azienda = String((await getSecureItem('workspace_id')) || '').trim();
+  const { chiaveAziendaLocale } = await import('./utils/chiaveAzienda');
+  const tenuta = await chiaveAziendaLocale(io.codice, azienda);
+  return tenuta ? { ...valori, chiave_provvisoria: await chiudiPerPersona(busta, azienda, codice, tenuta.chiave) } : valori;
+};
+
 export const createEmployee = async (
   username,
   password,
@@ -822,7 +841,7 @@ export const createEmployee = async (
   if (io) {  // [palacan-nomiaz2] codice casuale, nome cifrato con la chiave dell'azienda, password mai al server
     const { preparaPersona, impara } = await import('./utils/nomiPersone');
     const persona = await preparaPersona(username, token);
-    const valori = await ricavaAccesso(username, password, io.sale);
+    const valori = await valoriProvvisori(io, persona.codice, username, password);  // [palacan-provv1]
     const creata = await fetchWithAuth('/auth/azienda/persone', token, {
       method: 'POST',
       body: JSON.stringify({
@@ -904,12 +923,18 @@ export const eliminaAccount = async (password, confermaNome, token) => {
 export const changePassword = async (currentPassword, newPassword, token) => {
   const io = await personaLocale();
   if (io) {  // [palacan-nomiaz2]
-    const attuale = await ricavaAccesso(io.nome, currentPassword, io.sale);
+    const { valori: attuale, busta } = await ricavaConBusta(io.nome, currentPassword, io.sale);
     const nuova = await ricavaAccesso(io.nome, newPassword, io.sale);
-    return fetchWithAuth('/auth/azienda/cambia-password', token, {
+    const res = await fetchWithAuth('/auth/azienda/cambia-password', token, {
       method: 'POST',
       body: JSON.stringify({ prova_attuale: attuale.prova, ...nuova }),
     });
+    if (res?.chiave_provvisoria) {  // [palacan-provv1] la chiave dell'azienda c'era gia': la adotta utils/chiaveAzienda.js
+      const azienda = String((await getSecureItem('workspace_id')) || '').trim();
+      const chiave = await apriPerPersona(busta, azienda, io.codice, res.chiave_provvisoria);
+      await recupero.conservaRecuperata({ persona: io.codice, azienda, chiave }).catch(() => null);
+    }
+    return { message: res?.message, force_password_change: res?.force_password_change };
   }
   return fetchWithAuth('/auth/change-password', token, {
     method: 'POST',

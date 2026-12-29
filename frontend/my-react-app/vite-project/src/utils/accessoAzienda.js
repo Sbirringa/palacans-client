@@ -31,8 +31,7 @@ async function ricava(base, uso) {
   return esadecimale(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info }, base, 256));
 }
 
-/** { accesso, prova } per il server. Circa mezzo secondo di calcolo, apposta: rende lento provare nomi e password. */
-export async function ricavaAccesso(nome, password, saleHex) {
+async function baseAccesso(nome, password, saleHex) {
   const chi = nomePerAccesso(nome);
   const segreta = String(password ?? '').normalize('NFKC');
   if (!chi || !segreta) throw new Error('accesso_incompleto');
@@ -40,9 +39,26 @@ export async function ricavaAccesso(nome, password, saleHex) {
   const salt = Uint8Array.from(saleHex.match(/../g), (x) => parseInt(x, 16));
   // JSON: il confine tra nome e password e' certo ("ab" + "c" non vale mai "a" + "bc")
   const radice = await argon2id({ ...ARGON2_ACCESSO, password: JSON.stringify([chi, segreta]), salt, outputType: 'binary' });
-  const base = await crypto.subtle.importKey('raw', radice, 'HKDF', false, ['deriveBits']);
+  const base = await crypto.subtle.importKey('raw', radice, 'HKDF', false, ['deriveBits', 'deriveKey']);
   radice.fill(0);
-  return { accesso: await ricava(base, 'accesso'), prova: await ricava(base, 'prova') };
+  return base;
+}
+
+const perIlServer = async (base) => ({ accesso: await ricava(base, 'accesso'), prova: await ricava(base, 'prova') });
+
+/** { accesso, prova } per il server. Circa mezzo secondo di calcolo, apposta: rende lento provare nomi e password. */
+export async function ricavaAccesso(nome, password, saleHex) {
+  return perIlServer(await baseAccesso(nome, password, saleHex));
+}
+
+/** [palacan-provv1] Come sopra, piu' la chiave "busta" (non estraibile), che resta qui: utils/chiaveProvvisoria.js. */
+export async function ricavaConBusta(nome, password, saleHex) {
+  const base = await baseAccesso(nome, password, saleHex);
+  const busta = await crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: codifica.encode('palacans-accesso-azienda-v1|busta') },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'],
+  );
+  return { valori: await perIlServer(base), busta };
 }
 
 // ── chi sono, su questo dispositivo: il nome scritto all'accesso serve ancora per lo sblocco dello schermo, il cambio
@@ -78,6 +94,10 @@ function indice(massimo) {
   }
 }
 
+// [palacan-provv1] le password nate qui sono casuali davvero: solo con queste si chiude la chiave dell'azienda
+const generate = new Set();
+export const generataDallApp = (password) => generate.has(password);
+
 /** Password provvisoria (16 caratteri casuali, almeno uno per tipo: rispetta le regole dell'app). */
 export function passwordProvvisoria(lunghezza = 16) {
   const tutti = GRUPPI.join('');
@@ -87,5 +107,7 @@ export function passwordProvvisoria(lunghezza = 16) {
     const j = indice(i + 1);
     [segni[i], segni[j]] = [segni[j], segni[i]];
   }
-  return segni.join('');
+  const password = segni.join('');
+  if (lunghezza >= 16) generate.add(password);  // [palacan-provv1]
+  return password;
 }

@@ -180,15 +180,15 @@ export async function impara(codice, nome) {
   avvisa();
 }
 
-/** Nome di una persona a partire dal suo id (per reimpostarle la password). Errore se non si legge. */
-export async function nomeDaId(personaId, token) {
+/** { codice, nome } di una persona a partire dal suo id (per reimpostarle la password). Errore se non si legge. */
+export async function personaDaId(personaId, token) {
   const { io, azienda } = await chiSono();
   const tenuta = await chiaveAziendaLocale(io, azienda);
   if (!tenuta) throw errore('chiave');
   const p = (await leggi(token)).find((x) => String(x?.id) === String(personaId));
   const nome = p?.nome ? await decifraConChiave(tenuta.chiave, azienda, tipo(p.codice), p.nome) : null;
   if (!nome) throw errore('nome');
-  return nome;
+  return { codice: p.codice, nome };
 }
 
 export function _svuotaNomi() { // solo per le prove

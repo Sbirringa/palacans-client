@@ -23,42 +23,42 @@ beforeEach(() => {
 describe('ForcedPasswordChangeScreen — il pulsante resta disabilitato finche\' non tutto è a posto', () => {
   it('è disabilitato se manca la password temporanea attuale', () => {
     render(<ForcedPasswordChangeScreen apiService={creaApiServiceFinta()} token="t" username="mario" />);
-    expect(screen.getByRole('button', { name: 'Conferma nuova password' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Enter' })).toBeDisabled();
   });
 
   it('è disabilitato se la nuova password non soddisfa le regole', () => {
     render(<ForcedPasswordChangeScreen apiService={creaApiServiceFinta()} token="t" username="mario" />);
-    fireEvent.change(screen.getByLabelText(/Password temporanea/i), { target: { value: 'TempPass1!' } });
-    fireEvent.change(screen.getByLabelText('Nuova password'), { target: { value: 'debole' } });
-    fireEvent.change(screen.getByLabelText(/Conferma nuova password/i), { target: { value: 'debole' } });
-    expect(screen.getByRole('button', { name: 'Conferma nuova password' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Temporary password'), { target: { value: 'TempPass1!' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'debole' } });
+    fireEvent.change(screen.getByLabelText('Repeat the new password'), { target: { value: 'debole' } });
+    expect(screen.getByRole('button', { name: 'Enter' })).toBeDisabled();
   });
 
   it('è disabilitato se le due nuove password non coincidono', () => {
     render(<ForcedPasswordChangeScreen apiService={creaApiServiceFinta()} token="t" username="mario" />);
-    fireEvent.change(screen.getByLabelText(/Password temporanea/i), { target: { value: 'TempPass1!' } });
-    fireEvent.change(screen.getByLabelText('Nuova password'), { target: { value: PASSWORD_VALIDA } });
-    fireEvent.change(screen.getByLabelText(/Conferma nuova password/i), { target: { value: 'AltraPassword2!' } });
-    expect(screen.getByRole('button', { name: 'Conferma nuova password' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Temporary password'), { target: { value: 'TempPass1!' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.change(screen.getByLabelText('Repeat the new password'), { target: { value: 'AltraPassword2!' } });
+    expect(screen.getByRole('button', { name: 'Enter' })).toBeDisabled();
   });
 
   it('è disabilitato se la nuova password è IDENTICA a quella temporanea attuale, con messaggio esplicito', () => {
     render(<ForcedPasswordChangeScreen apiService={creaApiServiceFinta()} token="t" username="mario" />);
-    fireEvent.change(screen.getByLabelText(/Password temporanea/i), { target: { value: PASSWORD_VALIDA } });
-    fireEvent.change(screen.getByLabelText('Nuova password'), { target: { value: PASSWORD_VALIDA } });
-    fireEvent.change(screen.getByLabelText(/Conferma nuova password/i), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.change(screen.getByLabelText('Temporary password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.change(screen.getByLabelText('Repeat the new password'), { target: { value: PASSWORD_VALIDA } });
 
-    expect(screen.getByRole('button', { name: 'Conferma nuova password' })).toBeDisabled();
-    expect(screen.getByText('La nuova password deve essere diversa da quella attuale.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enter' })).toBeDisabled();
+    expect(screen.getByText('The new password must be different from the temporary one.')).toBeInTheDocument();
   });
 
   it('si abilita SOLO quando tutte le condizioni sono soddisfatte insieme', () => {
     render(<ForcedPasswordChangeScreen apiService={creaApiServiceFinta()} token="t" username="mario" />);
-    fireEvent.change(screen.getByLabelText(/Password temporanea/i), { target: { value: 'TempPass1!' } });
-    fireEvent.change(screen.getByLabelText('Nuova password'), { target: { value: PASSWORD_VALIDA } });
-    fireEvent.change(screen.getByLabelText(/Conferma nuova password/i), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.change(screen.getByLabelText('Temporary password'), { target: { value: 'TempPass1!' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.change(screen.getByLabelText('Repeat the new password'), { target: { value: PASSWORD_VALIDA } });
 
-    expect(screen.getByRole('button', { name: 'Conferma nuova password' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Enter' })).not.toBeDisabled();
   });
 });
 
@@ -70,10 +70,10 @@ describe('ForcedPasswordChangeScreen — sottomissione', () => {
 
     render(<ForcedPasswordChangeScreen apiService={apiService} token="token_vero" username="mario" onSuccess={onSuccess} />);
 
-    fireEvent.change(screen.getByLabelText(/Password temporanea/i), { target: { value: 'TempPass1!' } });
-    fireEvent.change(screen.getByLabelText('Nuova password'), { target: { value: PASSWORD_VALIDA } });
-    fireEvent.change(screen.getByLabelText(/Conferma nuova password/i), { target: { value: PASSWORD_VALIDA } });
-    fireEvent.click(screen.getByRole('button', { name: 'Conferma nuova password' }));
+    fireEvent.change(screen.getByLabelText('Temporary password'), { target: { value: 'TempPass1!' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.change(screen.getByLabelText('Repeat the new password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enter' }));
 
     await waitFor(() => {
       expect(apiService.changePassword).toHaveBeenCalledWith('TempPass1!', PASSWORD_VALIDA, 'token_vero');
@@ -88,10 +88,10 @@ describe('ForcedPasswordChangeScreen — sottomissione', () => {
 
     render(<ForcedPasswordChangeScreen apiService={apiService} token="token_vero" username="mario" onSuccess={onSuccess} />);
 
-    fireEvent.change(screen.getByLabelText(/Password temporanea/i), { target: { value: 'TempPass1!' } });
-    fireEvent.change(screen.getByLabelText('Nuova password'), { target: { value: PASSWORD_VALIDA } });
-    fireEvent.change(screen.getByLabelText(/Conferma nuova password/i), { target: { value: PASSWORD_VALIDA } });
-    fireEvent.click(screen.getByRole('button', { name: 'Conferma nuova password' }));
+    fireEvent.change(screen.getByLabelText('Temporary password'), { target: { value: 'TempPass1!' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.change(screen.getByLabelText('Repeat the new password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enter' }));
 
     await waitFor(() => {
       expect(screen.getByText('Password temporanea errata')).toBeInTheDocument();
@@ -104,10 +104,10 @@ describe('ForcedPasswordChangeScreen — sottomissione', () => {
     const { rerender } = render(
       <ForcedPasswordChangeScreen apiService={creaApiServiceFinta()} token="t" username="mario" onLogout={onLogout} />
     );
-    fireEvent.click(screen.getByText(/Esci e riprova/i));
+    fireEvent.click(screen.getByText(/Log out and try again/i));
     expect(onLogout).toHaveBeenCalled();
 
     rerender(<ForcedPasswordChangeScreen apiService={creaApiServiceFinta()} token="t" username="mario" />);
-    expect(screen.queryByText(/Esci e riprova/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Log out and try again/i)).not.toBeInTheDocument();
   });
 });
