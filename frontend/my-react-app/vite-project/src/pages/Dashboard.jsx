@@ -59,7 +59,7 @@ import AvvisoCodiceRecupero from '../components/AvvisoCodiceRecupero';  // [pala
 import { testoRecupero } from '../components/testiRecupero';
 import PasswordRequirementsChecklist, { isPasswordValid } from '../components/PasswordRequirementsChecklist';  // [palacan-password1]
 import { BarraAzienda, TestataAzienda, CasaAzienda, PaginaFare, PaginaColleghi, IngressoAzienda, SceltaAspetto } from '../components/ImpiantoAzienda.jsx';  // [palacan-azienda58]
-import { usaTemaAzienda } from '../utils/temaAzienda';
+import { usaTemaAzienda, temaEmoji } from '../utils/temaAzienda';
 import Volto from '../components/Volto';
 import { testoCasa } from '../components/testiCasaAzienda';  // [palacan-chat60]
 import AvvisoVersione from '../components/AvvisoVersione';  // [palacan-aggiorna1]
@@ -1458,14 +1458,21 @@ function ContactsListPanel({ authToken, onClose, showToast }) {
   );
 }
 
-const NewConversationTrigger = ({ onCreate, onJoin, variant = 'full' }) => {
-  const { t } = useTranslation();
+// [palacan-colori2] onNuovoReparto: solo per l'amministratore di un'azienda; dal computer il menu si apre sotto il pulsante
+const NewConversationTrigger = ({ onCreate, onJoin, onNuovoReparto = null, sottoIlPulsante = false, variant = 'full' }) => {
+  const { t, i18n: lingua } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [posto, setPosto] = useState(null);
+  const apriQui = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setPosto(sottoIlPulsante && window.innerWidth >= 860 ? { left: Math.max(16, r.right - 300), top: r.bottom + 10, bottom: 'auto' } : null);
+    setOpen(true);
+  };
   return (
     <>
       {variant === 'icon' ? (
         <button
-          type="button" onClick={() => setOpen(true)}
+          type="button" onClick={apriQui}
           className="relative flex h-[38px] w-[38px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)]"
           aria-label={t('dashboard.new_conversation.aria_label')}
         >
@@ -1502,6 +1509,7 @@ const NewConversationTrigger = ({ onCreate, onJoin, variant = 'full' }) => {
               <motion.div
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
                 transition={{ duration: 0.15, ease: EASE }}
+                style={posto || undefined}
                 className={`fixed bottom-4 left-4 z-50 w-[300px] max-w-[calc(100vw-2rem)] rounded-3xl border border-[#14B8A6]/25 ${T.surface} shadow-[0_0_40px_-12px_rgba(20,184,166,0.35)] p-3`}
               >
                 <button
@@ -1517,6 +1525,21 @@ const NewConversationTrigger = ({ onCreate, onJoin, variant = 'full' }) => {
                     <p className={`text-xs ${T.textFaint}`}>{t('dashboard.new_conversation.dropdown_new_subtitle')}</p>
                   </div>
                 </button>
+                {onNuovoReparto && (
+                  <button
+                    type="button"
+                    onClick={() => { setOpen(false); onNuovoReparto(); }}
+                    className="flex w-full items-center gap-3.5 rounded-2xl p-3 text-left transition-colors duration-150 hover:bg-white/5"
+                  >
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${T.elevated}`}>
+                      <Building2 size={19} className={T.accentText} />
+                    </div>
+                    <div>
+                      <p className={`text-sm font-medium ${T.text}`}>{t('dashboard.admin_panel.new_room_title')}</p>
+                      <p className={`text-xs ${T.textFaint}`}>{testoCasa(lingua?.language).repartoCosa}</p>
+                    </div>
+                  </button>
+                )}
                 {/* [palacan-gruppi-solo-invito] 'Entra con ID' tolto: in un gruppo si entra solo su invito */}
               </motion.div>
             </>
@@ -1954,7 +1977,7 @@ const ChatBubble = ({ msg, isDirect, onDelete, onHideForMe, onReply, selectionMo
                   }
                 >
                   {showFullReactionPicker ? (
-                    <EmojiPicker emojiStyle="native"
+                    <EmojiPicker emojiStyle="native" theme={temaEmoji()}
                       onEmojiClick={(emojiData) => { toggleLocalReaction(emojiData.emoji); setShowReactionPicker(false); }}
                       width={270}
                       height={330}
@@ -2834,7 +2857,7 @@ const ChatLayout = ({
   onLeaveRoom, onBack,
   sidebarOpen, setSidebarOpen,
   adminPanel, isEnterprise, isAdmin,
-  onOpenAdminApp, onCloseAdminApp, amministrazioneAperta = false,  // [palacan-azienda58]
+  onOpenAdminApp, onNuovoReparto, onCloseAdminApp, amministrazioneAperta = false,  // [palacan-azienda58]
   authToken,
   onCreateInviteLink, generatedInviteLink, inviteLinkCreateError, onClearGeneratedInviteLink,
   pendingInvites, onAcceptInvite, onRejectInvite, onSearchContacts, onInviteUserToRoom,
@@ -3887,7 +3910,7 @@ const ChatLayout = ({
               </button>
             )}
           </div>
-          <NewConversationTrigger onCreate={openCreatePanel} variant="icon" />
+          <NewConversationTrigger onCreate={openCreatePanel} onNuovoReparto={isEnterprise && isAdmin ? onNuovoReparto : null} sottoIlPulsante={isEnterprise} variant="icon" />
         </div>
         </div>
 
@@ -4358,7 +4381,7 @@ const ChatLayout = ({
                       </button>
                       {showComposerEmojiPicker && (
                         <div className="absolute bottom-full right-0 z-20 mb-2">
-                          <EmojiPicker emojiStyle="native"
+                          <EmojiPicker emojiStyle="native" theme={temaEmoji()}
                             onEmojiClick={(emojiData) => setMsgInput((prev) => prev + emojiData.emoji)}
                             width={280}
                             height={340}
@@ -4727,6 +4750,7 @@ export default function Dashboard({
      stesso schema di showAdminApp qui sotto. ─────────────────────────── */
   const [showCallsScreen, setShowCallsScreen] = useState(false);
 
+  const [creaReparto, setCreaReparto] = useState(false);  // [palacan-colori2]
   const [showAdminApp, setShowAdminApp] = useState(() => {
     try {
       return currentUsername
@@ -5058,7 +5082,8 @@ export default function Dashboard({
         isEnterprise={isEnterprise}
         isAdmin={isAdmin}
         adminPanel={adminPanelForAdmin || adminPanelForEmployee}
-        onOpenAdminApp={() => setShowAdminApp(true)}
+        onOpenAdminApp={() => { setCreaReparto(false); setShowAdminApp(true); }}
+        onNuovoReparto={() => { setCreaReparto(true); setShowAdminApp(true); }}  // [palacan-colori2]
         onCloseAdminApp={() => setShowAdminApp(false)}  // [palacan-azienda58]
         amministrazioneAperta={showAdminApp}
         onOpenCallHistory={() => setShowCallsScreen(true)}
@@ -5092,6 +5117,7 @@ export default function Dashboard({
           authToken={authToken}
           currentUsername={currentUsername}
           onClose={() => setShowAdminApp(false)}
+          creaReparto={creaReparto}
           nuovoReparto={moduloNuovoReparto}  /* [palacan-aziendaux2] */
           nuovaPersona={moduloNuovaPersona}
           versioneReparti={corporateRooms.length}

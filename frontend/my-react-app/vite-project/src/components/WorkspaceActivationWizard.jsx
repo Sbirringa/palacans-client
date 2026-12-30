@@ -10,7 +10,6 @@ import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, pas
 import PasswordRequirementsChecklist, { isPasswordValid } from './PasswordRequirementsChecklist';  // [palacan-password2]
 import { X, Loader2, ArrowRight } from 'lucide-react';
 import { testoAccesso, misureNome } from './testiAccessoAzienda';
-import SceltaColore from './SceltaColore';  // [palacan-colore1]
 import { stileColore, useColoreAzienda, COLORE_INIZIALE } from '../utils/coloreAzienda';
 import './accessoAzienda.css';
 
@@ -31,8 +30,6 @@ export default function WorkspaceActivationWizard({
   enterpriseError,
   loading,
   isOlmReady,
-  colore = COLORE_INIZIALE,  // [palacan-colore1] quello scelto, all'attivazione
-  setColore,
 }) {
   const { t, i18n } = useTranslation();
   const ultimoColore = useColoreAzienda();  // [palacan-colore1] accesso: quello dell'azienda gia' vista su questo dispositivo
@@ -78,7 +75,7 @@ export default function WorkspaceActivationWizard({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
       className="az-accesso"
-      style={stileColore(isActivationMode ? colore : ultimoColore)}
+      style={stileColore(isActivationMode ? COLORE_INIZIALE : ultimoColore)}
       role="dialog"
       aria-modal="true"
       aria-label={isActivationMode ? t('workspace.title_activate') : t('workspace.title_login')}
@@ -106,7 +103,6 @@ export default function WorkspaceActivationWizard({
               disabled={loading}
             />
           </div>
-          {isActivationMode && setColore && <SceltaColore valore={colore} onScegli={setColore} disabled={loading} />}
         </section>
 
         <section className="az-modulo">

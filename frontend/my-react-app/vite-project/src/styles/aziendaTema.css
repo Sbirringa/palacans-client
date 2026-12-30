@@ -186,6 +186,7 @@ html.palacan-app.az-tema .pa-menu-anteprima.self-start { background: var(--rialz
 html.palacan-app.az-tema .pa-menu-azioni { background: var(--rialzo); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent), 0 18px 40px -18px rgba(0,24,24,0.247); }
 html.palacan-app.az-tema .pa-menu-voce + .pa-menu-voce { border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent); }
 html.palacan-app.az-tema .pa-menu-voce:active, html.palacan-app.az-tema .pa-menu-voce:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+html.palacan-app.az-tema .EmojiPickerReact { --epr-bg-color: var(--rialzo); --epr-category-label-bg-color: var(--rialzo); --epr-search-input-bg-color: var(--rialzo); --epr-search-input-bg-color-active: var(--rialzo); --epr-picker-border-color: color-mix(in srgb, var(--ink) 12%, transparent); }
 html.palacan-app.az-tema .pa-suggerimento { background: var(--rialzo); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--az) 35%, transparent), 0 18px 40px -18px rgba(0,24,24,0.247); }
 html.palacan-app.az-tema .pa-dialogo { background: linear-gradient(180deg, var(--rialzo) 0%, var(--rialzo) 100%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--az) 16%, transparent), 0 -20px 60px -20px rgba(0,24,24,0.234); }
 html.palacan-app.az-tema .pa-dialogo-campo { background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }

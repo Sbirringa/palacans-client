@@ -781,8 +781,7 @@ export const activateWorkspace = async (
   adminPassword,
   identityKey,
   registrationId,
-  codice,  // [palacan-nomiaz2] codice casuale dell'amministratore: le sue chiavi nascono gia' con questo
-  colore  // [palacan-colore1] uno dei cinque, o niente
+  codice  // [palacan-nomiaz2] codice casuale dell'amministratore: le sue chiavi nascono gia' con questo
 ) => {
   const sale = nuovoSaleAzienda();
   const valori = await ricavaAccesso(adminUsername, adminPassword, sale);
@@ -796,17 +795,40 @@ export const activateWorkspace = async (
       ...valori,
       identity_key: identityKey,
       registration_id: registrationId,
-      colore,
     }),
   });
   await ricordaPersona({ codice: res?.user?.username, nome: adminUsername, sale });
   return res;
 };
 
-// [palacan-colore1] il colore dell'insegna dell'azienda (utils/coloreAzienda.js)
-export const getColoreAzienda = async (token) => fetchWithAuth('/auth/azienda/colore', token, { method: 'GET' });
-export const impostaColoreAzienda = async (colore, token) =>
-  fetchWithAuth('/auth/azienda/colore', token, { method: 'PUT', body: JSON.stringify({ colore }) });
+// [palacan-colore1] il colore dell'insegna dell'azienda (utils/coloreAzienda.js). [palacan-colore3] Viaggia e resta sul server
+// chiuso con la chiave dell'azienda: chi gestisce il server non lo sa. In chiaro c'e' solo quello di partenza, deciso con la licenza.
+const perIlColore = async () => {
+  const azienda = String((await getSecureItem('workspace_id')) || '').trim();
+  const chiavi = await import('./utils/chiaveAzienda');
+  const tenuta = await chiavi.chiaveAziendaLocale(await getSecureItem('username'), azienda);
+  return { chiavi, azienda, chiave: tenuta?.chiave || null };
+};
+/** { colore } oppure { daAprire: true } se la chiave dell'azienda non e' ancora su questo dispositivo. */
+export const getColoreAzienda = async (token) => {
+  const r = await fetchWithAuth('/auth/azienda/colore', token, { method: 'GET' });
+  if (!r?.colore_chiuso) return { colore: r?.colore ?? null };
+  const { chiavi, azienda, chiave } = await perIlColore();
+  const aperto = chiave ? await chiavi.decifraConChiave(chiave, azienda, chiavi.TIPO_COLORE, r.colore_chiuso) : null;
+  return aperto ? { colore: aperto.trim() } : { daAprire: true };
+};
+export const impostaColoreAzienda = async (colore, token, soloSeManca = false) => {
+  const { chiavi, azienda, chiave } = await perIlColore();
+  if (!chiave) throw new Error('chiave_azienda_mancante');
+  // sempre 8 caratteri: la lunghezza non dice quale colore e'
+  const chiuso = await chiavi.cifraConChiave(chiave, azienda, chiavi.TIPO_COLORE, String(colore).padEnd(8));
+  await fetchWithAuth('/auth/azienda/colore', token, { method: 'PUT', body: JSON.stringify({ colore_chiuso: chiuso, solo_se_manca: soloSeManca }) });
+};
+/** Amministratore con la chiave pronta: il colore ancora in chiaro sul server si chiude, e li' si cancella. */
+export const chiudiColoreInChiaro = async (token) => {
+  const r = await fetchWithAuth('/auth/azienda/colore', token, { method: 'GET' });
+  if (r && !r.colore_chiuso) await impostaColoreAzienda(r.colore || 'acqua', token, true);
+};
 
 // v-next: aggiunto roomIds come SESTO parametro, DOPO token (non prima),
 // proprio per restare retrocompatibile: qualunque chiamata esistente con

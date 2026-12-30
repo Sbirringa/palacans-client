@@ -4,7 +4,7 @@
 // scuro e le tinte del colore scelto dall'amministratore. Il modo si ricorda solo su questo dispositivo: "auto" segue il
 // sistema. Senza un'azienda aperta non resta niente: l'app personale non cambia.
 import { useLayoutEffect, useSyncExternalStore } from 'react';
-import { TINTE_AZIENDA, coloreAzienda } from './coloreAzienda';
+import { coloreAzienda, mettiTinte, tinteDi } from './coloreAzienda';
 
 const VOCE = 'palacan_aspetto_azienda';
 export const ASPETTI = ['auto', 'chiaro', 'scuro'];
@@ -39,10 +39,10 @@ export function usaTemaAzienda(attivo, colore) {
   useLayoutEffect(() => {
     if (!attivo) return undefined;
     const h = document.documentElement;
-    const tinte = TINTE_AZIENDA[colore] || TINTE_AZIENDA[coloreAzienda()];
+    const tinte = tinteDi(colore || coloreAzienda());
     h.classList.add('az-tema');
     h.dataset.azModo = modo;
-    Object.entries(tinte).forEach(([k, v]) => h.style.setProperty(`--az-${k}`, v));
+    mettiTinte(tinte);
     return () => {
       h.classList.remove('az-tema');
       delete h.dataset.azModo;
@@ -50,5 +50,8 @@ export function usaTemaAzienda(attivo, colore) {
     };
   }, [attivo, modo, colore]);
 }
+
+/** [palacan-notte1] il riquadro delle emoji (prima sempre bianco): chiaro solo in un'azienda in modo chiaro, l'app personale e' scura. */
+export const temaEmoji = () => (document.documentElement.dataset.azModo === 'chiaro' ? 'light' : 'dark');
 
 export function _azzeraAspetto() { scelto = null; }

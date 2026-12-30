@@ -10,7 +10,7 @@ vi.mock('../src/apiService', () => ({
   getColoreAzienda: (...a) => finto.get(...a),
   impostaColoreAzienda: (...a) => finto.put(...a),
 }));
-import SceltaColore, { ColoreAzienda, LINGUE_COLORE, testoColore } from '../src/components/SceltaColore';
+import { ColoreAzienda, LINGUE_COLORE, testoColore } from '../src/components/SceltaColore';
 import WorkspaceActivationWizard from '../src/components/WorkspaceActivationWizard';
 import { COLORI_AZIENDA, coloreAzienda, ricordaColore, stileColore, useColoreAzienda, _azzeraColore } from '../src/utils/coloreAzienda';
 
@@ -69,30 +69,23 @@ describe('[palacan-colore1] scelta', () => {
     expect(avviso).toHaveBeenCalledWith(testoColore('en').errore, 'error');
   });
 
-  it('attivazione: si sceglie prima di creare l\'azienda; all\'accesso no', () => {
-    const setColore = vi.fn();
-    const p = { companyName: '', setCompanyName() {}, enterpriseUsername: '', setEnterpriseUsername() {}, enterprisePassword: '', setEnterprisePassword() {}, licenseToken: '', setLicenseToken() {}, onSubmit() {}, onClose() {}, enterpriseError: '', isOlmReady: true, colore: 'pesca', setColore };
-    const { rerender } = render(<WorkspaceActivationWizard {...p} isActivationMode />);
-    expect(screen.getByRole('dialog').style.getPropertyValue('--az-campo')).toBe(COLORI_AZIENDA.pesca);
-    expect(screen.getByRole('button', { name: 'Peach' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Lime' }));
-    expect(setColore).toHaveBeenCalledWith('lime');
-    rerender(<WorkspaceActivationWizard {...p} isActivationMode={false} />);
+  it('[palacan-colore3] attivazione: il colore non si sceglie (lo decide la licenza) e la schermata ha quello iniziale', () => {
+    ricordaColore('lime');
+    const p = { companyName: '', setCompanyName() {}, enterpriseUsername: '', setEnterpriseUsername() {}, enterprisePassword: '', setEnterprisePassword() {}, licenseToken: '', setLicenseToken() {}, onSubmit() {}, onClose() {}, enterpriseError: '', isOlmReady: true };
+    render(<WorkspaceActivationWizard {...p} isActivationMode />);
+    expect(screen.getByRole('dialog').style.getPropertyValue('--az-campo')).toBe(COLORI_AZIENDA.acqua);
     expect(screen.queryByRole('button', { name: 'Lime' })).toBeNull();
   });
 
-  it('App e Dashboard collegate; al server va solo il nome del colore', () => {
+  it('App e Dashboard collegate', () => {
     const app = leggi('src/App.jsx');
-    expect(app).toContain('          codiceAdmin,\n          coloreScelto\n');
-    expect(app).toContain('ricordaColore(workspace?.colore);');
+    expect(app).toContain('if (!workspace?.colore_chiuso) ricordaColore(workspace?.colore);');  // [palacan-colore3]
     expect(leggi('src/pages/Dashboard.jsx')).toContain('useColoreAzienda(isEnterprise ? authToken : null, apiService.getColoreAzienda);');
-    expect(leggi('src/apiService.js')).toContain("fetchWithAuth('/auth/azienda/colore', token, { method: 'PUT', body: JSON.stringify({ colore }) });");
   });
 
   it('testi in 5 lingue', () => {
     expect([...LINGUE_COLORE].sort()).toEqual(['de', 'en', 'es', 'fr', 'it']);
     const chiavi = Object.keys(testoColore('en')).sort();
     for (const l of LINGUE_COLORE) expect(Object.keys(testoColore(l)).sort()).toEqual(chiavi);
-    expect(render(<SceltaColore valore="acqua" onScegli={() => {}} />).container.querySelectorAll('button')).toHaveLength(5);
   });
 });

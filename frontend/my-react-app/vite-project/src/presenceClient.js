@@ -45,6 +45,13 @@ const CHIUSURA_RIFIUTATO = 1008;
 const ATTESE_DOPO_RIFIUTO_MS = [60000, 300000];
 let rifiuti = 0;
 
+// [palacan-uscita2] il server ha chiuso l'accesso (blocco dal pannello, sospensione) o l'ha rifiutato: App controlla subito
+// se la sessione vale ancora. Prima l'ordine "force_reauth" non lo ascoltava nessuno e la persona bloccata usciva solo alla
+// prima richiesta fatta per altri motivi, anche mezzo minuto dopo.
+const segnalaAccessoRifiutato = () => {
+  try { window.dispatchEvent(new CustomEvent('palacan:accesso-rifiutato')); } catch (_) { /* mai bloccante */ }
+};
+
 // [palacan-notifiche2] identificativo casuale di questo dispositivo (lo stesso del registro dei dispositivi): il server
 // sa quali dispositivi sono collegati e manda la notifica push agli altri. Solo se esiste gia', mai creato qui.
 // [palacan-notifiche5] il server deve sapere se l'app e' davanti all'utente: con lo schermo spento o in un'altra app la
@@ -197,6 +204,11 @@ function openSocket(token, callbacks) {
       /* mai bloccante */
     }
 
+    if (data?.type === 'force_reauth') {  // [palacan-uscita2]
+      segnalaAccessoRifiutato();
+      return;
+    }
+
     // [palacan-m6c] conferma di consegna (ack): con la chat privata anonima arriva qui; va anche al gestore della chat
     if (data?.type === 'ack' && gestoreConferme) {
       try {
@@ -221,6 +233,7 @@ function openSocket(token, callbacks) {
 
     // [palacan-notifiche2] accesso rifiutato dal server: niente raffica di tentativi con lo stesso accesso
     if (!manuallyClosed && evento && evento.code === CHIUSURA_RIFIUTATO) {
+      segnalaAccessoRifiutato();  // [palacan-uscita2]
       const attesa = ATTESE_DOPO_RIFIUTO_MS[rifiuti];
       rifiuti += 1;
       if (attesa === undefined || !currentToken) {

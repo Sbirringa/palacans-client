@@ -7,7 +7,7 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import { readFileSync } from 'node:fs';
 import { genera, traduci } from '../scripts/genera-tema-azienda.mjs';
 import { TINTE_AZIENDA, COLORI_AZIENDA } from '../src/utils/coloreAzienda';
-import { usaTemaAzienda, impostaAspetto, _azzeraAspetto } from '../src/utils/temaAzienda';
+import { usaTemaAzienda, impostaAspetto, temaEmoji, _azzeraAspetto } from '../src/utils/temaAzienda';
 import { SceltaAspetto } from '../src/components/ImpiantoAzienda.jsx';
 
 const leggi = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
@@ -34,9 +34,20 @@ describe('[palacan-azienda58] colori', () => {
       expect(contrasto(c.p, c.n2), `${nome}: nome nella bolla, notte`).toBeGreaterThan(4.5);
       expect(contrasto(chiaro.mu, c.t), `${nome}: ora nella bolla`).toBeGreaterThan(4.5);
       expect(contrasto(scuro.ink, c.ts), `${nome}: testo nella bolla, notte`).toBeGreaterThan(6);
-      for (const t of ['ink', 'mu', 'allarme', 'ambra']) for (const f of ['n1', 'n2']) expect(contrasto(scuro[t], c[f]), `${nome}, notte: ${t} su ${f}`).toBeGreaterThan(4.5);  // [palacan-chat60]
+      for (const t of ['ink', 'mu', 'allarme', 'ambra']) for (const f of ['n0', 'n1', 'n2']) expect(contrasto(scuro[t], c[f]), `${nome}, notte: ${t} su ${f}`).toBeGreaterThan(4.5);  // [palacan-chat60]
     }
     for (const t of ['ink', 'mu', 'allarme', 'ambra']) for (const f of ['carta', 'velo']) expect(contrasto(chiaro[t], chiaro[f]), `${t} su ${f}`).toBeGreaterThan(4.5);
+  });
+
+  it('[palacan-notte1] di notte e\' scuro davvero: fondo e foglio quasi neri, barra, elenco e testate comprese', () => {
+    for (const [nome, c] of Object.entries(TINTE_AZIENDA)) {
+      expect(luce(c.n0), `${nome}: fondo`).toBeLessThan(0.005);
+      expect(luce(c.n1), `${nome}: foglio`).toBeLessThan(0.01);
+      expect(luce(c.n2), `${nome}: riquadri`).toBeLessThan(0.025);
+      expect(luce(c.n0) < luce(c.n1) && luce(c.n1) < luce(c.n2), `${nome}: tre livelli distinti`).toBe(true);
+    }
+    expect(css.slice(css.indexOf("html.az-tema[data-az-modo='scuro']"))).toContain('--fondo: var(--az-n0)');
+    expect(css).not.toMatch(/background(-color)?: var\(--az-d\)/);  // il colore pieno solo attraverso --fondo, che di notte cambia
   });
 
   it('il tema ricavato e\' quello del tema generale di adesso e vale solo in azienda', () => {
@@ -57,12 +68,17 @@ describe('[palacan-azienda58] aspetto', () => {
     expect(h.style.getPropertyValue('--az-d')).toBe(TINTE_AZIENDA.pesca.d);
     fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     expect(h.dataset.azModo).toBe('scuro');
+    expect(temaEmoji()).toBe('dark');
+    fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
+    expect(temaEmoji()).toBe('light');
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     expect(localStorage.getItem('palacan_aspetto_azienda')).toBe('scuro');
     act(() => impostaAspetto('boh'));
     expect(screen.getByRole('radio', { name: 'Automatic' }).getAttribute('aria-checked')).toBe('true');
     rerender(<Prova attivo={false} />);
     expect(h.classList.contains('az-tema')).toBe(false);
     expect(h.dataset.azModo).toBeUndefined();
+    expect(temaEmoji()).toBe('dark');  // l'app personale e' scura
     expect(h.style.getPropertyValue('--az-d')).toBe('');
   });
   it('automatico segue il sistema', () => {

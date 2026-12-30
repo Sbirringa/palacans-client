@@ -160,6 +160,10 @@ export async function avviaChiaveAzienda({ io, token, azienda, amministratore = 
   const stato = await assicuraChiaveAzienda({ io, token, azienda, amministratore });
   inAttesaDellaChiave = stato === 'in_attesa' ? { io, token, azienda, amministratore } : null;  // [palacan-nomiaz3]
   let ricifrati = 0;
+  if (stato === 'pronta') {  // [palacan-colore3] il colore ora si puo' aprire; l'amministratore chiude quello ancora in chiaro
+    window.dispatchEvent(new CustomEvent('palacan:colore-leggibile'));
+    if (amministratore) { try { await apiService.chiudiColoreInChiaro(token); } catch (_) { /* al prossimo giro */ } }
+  }
   if (stato === 'pronta') await aggiornaNomi({ io, azienda, token, amministratore });  // [palacan-nomiaz2]
   if (stato === 'pronta' && amministratore) {
     await controllaCodiceRecupero(token);  // [palacan-recupero1]

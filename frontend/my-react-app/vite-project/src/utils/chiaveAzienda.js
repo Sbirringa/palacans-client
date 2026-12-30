@@ -39,7 +39,8 @@ export const PAUSA_CONSEGNA_NUOVO_MS = 60 * 1000;
 export const NUOVO_PER_MS = 10 * 60 * 1000;
 
 // [palacan-nomiaz2] nome di una persona: il suo codice e' nel tipo, quindi nei dati autenticati (utils/nomiPersone.js)
-const tipoAmmesso = (tipo) => TIPI_NOME.includes(tipo) || /^persona:d-[0-9a-f]{32}$/.test(String(tipo));
+export const TIPO_COLORE = 'azienda.colore';  // [palacan-colore3] il colore scelto dall'azienda
+const tipoAmmesso = (tipo) => TIPI_NOME.includes(tipo) || tipo === TIPO_COLORE || /^persona:d-[0-9a-f]{32}$/.test(String(tipo));
 const ETICHETTA_IMPRONTA = 'palacans-chiave-azienda-v1';
 const ETICHETTA_NOME = 'palacans-nome-v1';
 const FORMATO = /^pn1:([0-9a-f]{16}):([A-Za-z0-9+/]{20,}={0,2})$/;

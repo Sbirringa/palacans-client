@@ -273,7 +273,7 @@ import { esportaDatiPersonali, importaDatiPersonali } from './utils/datiPersonal
 import { riceviChiaveAzienda } from './utils/chiaveAzienda';  // [palacan-chiaveaz3] chiave dell'azienda in busta
 import { avviaChiaveAzienda } from './utils/nomiAziendaliApp';  // [palacan-chiaveaz3]
 import { nuovoCodicePersona } from './utils/accessoAzienda';  // [palacan-nomiaz2]
-import { COLORE_INIZIALE, ricordaColore } from './utils/coloreAzienda';  // [palacan-colore1]
+import { ricordaColore } from './utils/coloreAzienda';  // [palacan-colore1]
 import { preparaGettoniAttivita, conservaGettoniAttivita, consegnaGettoneStato, riceviGettoneStato, impostaUtenteGettoni } from './utils/gettoniAttivita';  // [palacan-attivita1]
 import { riassuntoRipristino } from './utils/datiPersonali';  // [palacan-ripr1] diagnostica del ripristino: solo quanti
 import { diagnostica } from './utils/diagnostica';  // [palacan-diag1] arriva al pannello ?debug=1 anche nel sito pubblicato
@@ -573,7 +573,6 @@ function AppContent() {
      ForcedPasswordChangeScreen, finché l'utente non sceglie una password
      propria che soddisfi PasswordRequirementsChecklist. ────────────────── */
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
-  const [coloreScelto, setColoreScelto] = useState(COLORE_INIZIALE);  // [palacan-colore1] all'attivazione dell'azienda
   // [palacan-grafica1] nome e password provvisoria appena scritti: solo in memoria, per il primo cambio; via appena cambiata o usciti
   const primoAccessoRef = useRef(null);
   useEffect(() => { if (!authToken) primoAccessoRef.current = null; }, [authToken]);
@@ -4380,6 +4379,19 @@ const checkKeysHealth = useCallback(
     return () => apiService.onAuthExpired(null);
   }, [performLogout]);
 
+  // [palacan-uscita2] il server ha chiuso o rifiutato il collegamento (presenceClient): si chiede subito se la sessione vale
+  // ancora. Se e' finita il server risponde 401 e l'uscita la fa il gestore qui sopra; se vale, o manca la rete, niente.
+  useEffect(() => {
+    let inCorso = false;
+    const controlla = async () => {
+      if (inCorso || !authTokenRef.current) return;
+      inCorso = true;
+      try { await apiService.fetchWithAuth('/auth/me', authTokenRef.current, { method: 'GET' }); } catch (_) { /* gia' gestito */ } finally { inCorso = false; }
+    };
+    window.addEventListener('palacan:accesso-rifiutato', controlla);
+    return () => window.removeEventListener('palacan:accesso-rifiutato', controlla);
+  }, []);
+
   /* ── [palacan-dic13] blocco dello schermo dopo 30 minuti senza attivita'. Non e' un logout: la cronologia del
      dispositivo resta e i messaggi continuano ad arrivare; per riaprire serve la password (controllata con un
      accesso di prova chiuso subito, vedi utils/bloccoInattivita.js). Fuori dal layer crypto. */
@@ -6104,8 +6116,7 @@ const handleSendMessage = async (text, replyTo = null) => {
           enterprisePassword,
           keys.identityKey,
           keys.registrationId,
-          codiceAdmin,
-          coloreScelto
+          codiceAdmin
         );
 
         acc = keys.account;
@@ -6271,7 +6282,7 @@ const handleSendMessage = async (text, replyTo = null) => {
       setCurrentUserRole(user.role);
       setCurrentWorkspaceId(user.workspace_id || workspace?.id || null);
       setCurrentWorkspaceName(user.workspace_name || workspace?.name || null);
-      ricordaColore(workspace?.colore);  // [palacan-colore1]
+      if (!workspace?.colore_chiuso) ricordaColore(workspace?.colore);  // [palacan-colore1] [palacan-colore3] chiuso: lo apre la Dashboard con la chiave dell'azienda
       setCurrentUserId(user.id);
 
       /* ── v1.11-AC (vedi punto AC nel changelog in cima al file) ─────────
@@ -6433,8 +6444,6 @@ const handleSendMessage = async (text, replyTo = null) => {
               setEnterprisePassword={setEnterprisePassword}
               licenseToken={licenseToken}
               setLicenseToken={setLicenseToken}
-              colore={coloreScelto}
-              setColore={setColoreScelto}
               onSubmit={handleEnterpriseSubmit}
               onClose={() => {
                 setShowEnterpriseModal(false);

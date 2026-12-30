@@ -7,38 +7,39 @@ html.az-tema {
   --carta: #FFFFFF; --velo: #F2F5F4; --rialzo: #FFFFFF; --ink: #101C1B; --mu: #566563; --linea: #E3E9E8; --bordo: #8DA19E; --allarme: #B23A22; --ambra: #8A5300;
   --az: var(--az-d); --suaz: #FFFFFF; --bolla: var(--az-t); --az-pieno: var(--az-d);
   --az-font: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
-  --alone: 9%; color-scheme: light;
+  --alone: 9%; --fondo: var(--az-d); --luce-a: 80%; --luce-b: 85%; --tasto: rgba(255, 255, 255, 0.14); --scelto: rgba(255, 255, 255, 0.2); color-scheme: light;
 }
 html.az-tema[data-az-modo='scuro'] {
-  --carta: var(--az-n1); --velo: var(--az-n2); --rialzo: var(--az-n2); --ink: #F3F8F7; --mu: #B4C6C3; --linea: rgba(255, 255, 255, 0.12); --bordo: rgba(255, 255, 255, 0.42); --allarme: #FFB09C; --ambra: #FFC58A;
+  --carta: var(--az-n1); --velo: var(--az-n2); --rialzo: var(--az-n2); --ink: #F4F4F3; --mu: #B7B9B8; --linea: rgba(255, 255, 255, 0.1); --bordo: rgba(255, 255, 255, 0.36); --allarme: #FFB09C; --ambra: #FFC58A;
   --az: var(--az-p); --suaz: #101C1B; --bolla: var(--az-ts);
-  --alone: 26%; color-scheme: dark;
+  /* [palacan-notte1] anche barra, elenco e testate sono scuri: prima restavano nel colore pieno del giorno */
+  --alone: 7%; --fondo: var(--az-n0); --luce-a: 20%; --luce-b: 16%; --tasto: rgba(255, 255, 255, 0.09); --scelto: color-mix(in srgb, var(--az-p) 17%, transparent); color-scheme: dark;
 }
-html.palacan-app.az-tema, html.palacan-app.az-tema body, html.palacan-app.az-tema #root, html.palacan-app.az-tema .app-shell { background-color: var(--az-d); color: var(--ink); }
+html.palacan-app.az-tema, html.palacan-app.az-tema body, html.palacan-app.az-tema #root, html.palacan-app.az-tema .app-shell { background-color: var(--fondo); color: var(--ink); }
 html.palacan-app.az-tema body, html.palacan-app.az-tema [style*="BlinkMacSystemFont"], html.palacan-app.az-tema .font-sans, html.palacan-app.az-tema [class*="Space_Grotesk"],
 html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.gap-2 button { font-family: var(--az-font) !important; }
 html.az-tema button { -webkit-tap-highlight-color: transparent; }
 html.palacan-app.az-tema button:focus-visible, html.palacan-app.az-tema a:focus-visible, html.palacan-app.az-tema summary:focus-visible { outline: 2px solid var(--az-g1); outline-offset: 2px; box-shadow: none; }
 
 /* ---------- impianto ---------- */
-#root .az-guscio { position: relative; display: grid; grid-template: minmax(0, 1fr) / 88px 340px minmax(0, 1fr); background: var(--az-d) !important; isolation: isolate; font-size: 16px; line-height: 1.45; }
+#root .az-guscio { position: relative; display: grid; grid-template: minmax(0, 1fr) / 88px 340px minmax(0, 1fr); background: var(--fondo) !important; isolation: isolate; font-size: 16px; line-height: 1.45; }
 .az-luci { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .az-luce { position: absolute; width: 900px; height: 900px; border-radius: 50%; pointer-events: none; will-change: transform; }
-.az-luce-a { left: 120px; top: -620px; background: radial-gradient(closest-side, color-mix(in srgb, var(--az-g1) 80%, transparent), transparent); animation: az-luce-a 16s ease-in-out infinite alternate; }
-.az-luce-b { left: -520px; bottom: -560px; background: radial-gradient(closest-side, color-mix(in srgb, var(--az-g2) 85%, transparent), transparent); animation: az-luce-b 21s ease-in-out infinite alternate; }
+.az-luce-a { left: 120px; top: -620px; background: radial-gradient(closest-side, color-mix(in srgb, var(--az-g1) var(--luce-a), transparent), transparent); animation: az-luce-a 16s ease-in-out infinite alternate; }
+.az-luce-b { left: -520px; bottom: -560px; background: radial-gradient(closest-side, color-mix(in srgb, var(--az-g2) var(--luce-b), transparent), transparent); animation: az-luce-b 21s ease-in-out infinite alternate; }
 @keyframes az-luce-a { to { transform: translate(-200px, 150px) scale(1.12); } }
 @keyframes az-luce-b { to { transform: translate(260px, -120px); } }
 
 .az-barra { grid-column: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; overflow-y: auto; padding: 16px 8px; color: #FFFFFF; }
 .az-barra button { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; gap: 4px; width: 72px; min-height: 58px; border-radius: 18px; font-size: 13px; font-weight: 500; line-height: 1.2; color: rgba(255, 255, 255, 0.84); transition: background-color 200ms, color 200ms; }
-.az-barra [aria-current] { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; font-weight: 650; }
+.az-barra [aria-current] { background: var(--scelto); color: #FFFFFF; font-weight: 650; }
 .az-barra .az-io { margin-top: auto; min-height: 60px; }
 .az-barra-icona { position: relative; display: inline-flex; }
 .az-barra-icona i { position: absolute; left: 13px; top: -8px; min-width: 19px; padding: 0 5px; border-radius: 10px; background: var(--az-p); color: #101C1B; font-size: 12px; font-style: normal; font-weight: 700; line-height: 19px; text-align: center; animation: az-spunta 400ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes az-spunta { from { transform: scale(0); } }
 
 /* la colonna colorata: qui dentro i colori sono quelli chiari su fondo profondo */
-.az-elenco { --ink: #FFFFFF; --mu: rgba(255, 255, 255, 0.8); --linea: rgba(255, 255, 255, 0.14); --velo: rgba(255, 255, 255, 0.14); --rialzo: rgba(255, 255, 255, 0.14); --allarme: #FFD0C0; --ambra: #FFE0B8; --az: var(--az-p); --suaz: #101C1B; --bordo: rgba(255, 255, 255, 0.4);
+.az-elenco { --ink: #FFFFFF; --mu: rgba(255, 255, 255, 0.8); --linea: rgba(255, 255, 255, 0.14); --velo: var(--tasto); --rialzo: var(--tasto); --allarme: #FFD0C0; --ambra: #FFE0B8; --az: var(--az-p); --suaz: #101C1B; --bordo: rgba(255, 255, 255, 0.4);
   grid-column: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0 12px 0 6px; color: var(--ink); }
 .az-capoelenco { flex: none; padding: 18px 10px 12px; }
 .az-capoelenco-riga { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; }
@@ -67,7 +68,7 @@ html.palacan-app.az-tema button:focus-visible, html.palacan-app.az-tema a:focus-
 #root .pa-riga-chat, #root .pa-riga-chat:hover, #root .pa-riga-chat[data-attiva='si'] { color: var(--ink); }
 #root .az-guscio .pa-riga-chat { min-height: 68px; padding: 9px 10px; border-radius: 18px; transition: background-color 150ms, transform 150ms; }
 #root .az-guscio .pa-riga-chat:active { transform: scale(0.985); }
-#root .az-guscio .pa-riga-chat[data-attiva='si'] { background: color-mix(in srgb, var(--ink) 18%, transparent) !important; box-shadow: none; }
+#root .az-guscio .pa-riga-chat[data-attiva='si'] { background: var(--scelto) !important; box-shadow: none; }
 #root .az-guscio .pa-riga-chat p.text-base { color: var(--ink); font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
 #root .az-guscio .pa-riga-chat p.text-sm { margin-top: 1px; color: var(--mu); font-size: 15px; }
 #root .az-guscio .pa-riga-chat[data-non-letti='si'] p.text-sm { color: var(--ink); font-weight: 550; }
@@ -123,7 +124,7 @@ html.palacan-app.az-tema svg[role='img'] text { fill: #101C1B; font-family: var(
 .az-segno { flex: none; padding: 4px 11px; border-radius: 13px; background: color-mix(in srgb, var(--allarme) 13%, transparent); color: var(--allarme); font-size: 14px; font-weight: 600; }
 .az-pallino { flex: none; width: 18px; height: 18px; margin: 0 8px; border-radius: 50%; }
 .az-elenco .az-lista > .az-riga { flex: none; min-height: 66px; padding: 8px 10px; border-radius: 18px; }
-.az-elenco .az-lista > .az-riga[aria-current] { background: rgba(255, 255, 255, 0.18); }
+.az-elenco .az-lista > .az-riga[aria-current] { background: var(--scelto); }
 .az-icona { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--velo); }
 .az-solo-tel { display: none; }
 
@@ -199,8 +200,8 @@ html.palacan-app.az-tema .max-w-\[88\%\].group .flex-wrap.gap-1 > button.border-
 #root .az-chat form .rounded-full.border.px-3\.5:focus-within { border-color: var(--az) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--az) 18%, transparent) !important; }
 #root .az-chat form textarea { color: var(--ink); font-size: 16px; line-height: 22px; }
 #root .az-chat form textarea::placeholder { color: var(--mu); }
-#root .az-chat form .rounded-full.border.px-3\.5 button { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; color: var(--mu); }
-#root .az-chat form .rounded-full.border.px-3\.5 button svg { width: 21px; height: 21px; }
+#root .az-chat form .rounded-full.border.px-3\.5 button:not(.EmojiPickerReact *) { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; color: var(--mu); }
+#root .az-chat form .rounded-full.border.px-3\.5 button:not(.EmojiPickerReact *) svg { width: 21px; height: 21px; }
 #root .az-chat form button[type='submit'] { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; background: var(--az) !important; color: var(--suaz) !important; box-shadow: none !important; opacity: 1; transition: scale 250ms cubic-bezier(0.2, 1.8, 0.4, 1), opacity 200ms; }
 #root .az-chat form button[type='submit'] :is(svg, *) { color: inherit; }
 #root .az-chat form button[type='submit']:disabled { opacity: 0.45; scale: 0.86; }
@@ -226,10 +227,28 @@ html.palacan-app.az-tema .max-w-\[88\%\].group .flex-wrap.gap-1 > button.border-
 @keyframes az-cresce { from { width: 0; } }
 .az-tinte { padding: 12px 0; }
 .az-tinte p { margin: 0; color: var(--mu); }
-.az-tinte > div { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
-.az-tinte button { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 500; }
-.az-tinte button > span { width: 58px; height: 58px; border-radius: 32%; background: radial-gradient(circle at 80% 10%, var(--c1), transparent 70%), radial-gradient(circle at 0 0, var(--c2), transparent 60%), var(--c0); transition: transform 300ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+.az-tinte > div:not(.az-pannello-colore) { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 18px 8px; max-width: 760px; margin-top: 18px; }
+.az-tinte > div:not(.az-pannello-colore) > button { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 500; }
+.az-tinte > div > button > span { width: 58px; height: 58px; border-radius: 32%; background: radial-gradient(circle at 80% 10%, var(--c1), transparent 70%), radial-gradient(circle at 0 0, var(--c2), transparent 60%), var(--c0); transition: transform 300ms cubic-bezier(0.2, 1.6, 0.4, 1); }
 .az-tinte [aria-pressed='true'] > span { transform: scale(1.05); box-shadow: 0 0 0 3px var(--carta), 0 0 0 6px var(--az); }
+/* [palacan-colori2] il pannello con tutti i colori */
+.az-tinte > div > .az-tutti-colori > span { display: flex; align-items: center; justify-content: center; color: #FFFFFF; background: conic-gradient(from 210deg, #C81E1E, #A16207, #15803D, #0E7490, #1D4ED8, #7E22CE, #BE185D, #C81E1E); }
+.az-tinte > div > .az-tutti-colori svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.az-pannello-colore { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 460px; margin-top: 22px; padding: 20px; border-radius: 26px; background: var(--velo); animation: az-su 350ms cubic-bezier(0.2, 1.1, 0.4, 1) both; }
+.az-riquadro-colore { position: relative; height: 210px; border-radius: 18px; cursor: crosshair; touch-action: none; background: linear-gradient(to top, #000000, transparent), linear-gradient(to right, #FFFFFF, var(--tono)); }
+.az-riquadro-colore i { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 3px solid #FFFFFF; border-radius: 50%; background: var(--ora); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); pointer-events: none; }
+html.palacan-app.az-tema .az-riquadro-colore:focus-visible { outline: 3px solid var(--az); outline-offset: 3px; }
+#root .az-pannello .az-pannello-colore .az-striscia-colore { appearance: none; box-sizing: border-box; width: 100%; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0 !important; background: linear-gradient(to right, #FF0000, #FFFF00 17%, #00FF00 33%, #00FFFF 50%, #0000FF 67%, #FF00FF 83%, #FF0000) center / 100% 22px no-repeat !important; border-radius: 11px; box-shadow: none; cursor: pointer; touch-action: pan-y; }
+.az-striscia-colore::-webkit-slider-runnable-track { height: 44px; background: none; }
+.az-striscia-colore::-webkit-slider-thumb { appearance: none; width: 32px; height: 32px; margin-top: 6px; border: 3px solid #FFFFFF; border-radius: 50%; background: var(--tono); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+.az-striscia-colore::-moz-range-thumb { box-sizing: border-box; width: 32px; height: 32px; border: 3px solid #FFFFFF; border-radius: 50%; background: var(--tono); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+html.palacan-app.az-tema .az-striscia-colore:focus-visible { outline: 3px solid var(--az); outline-offset: 1px; }
+.az-pannello-colore .az-quieto { background: var(--carta); }
+.az-codice-colore { display: flex; align-items: center; gap: 12px; }
+.az-codice-colore > span { flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--ora); box-shadow: inset 0 0 0 1px var(--linea); }
+.az-codice-colore > input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.az-codice-colore > button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--carta); color: var(--ink); }
+/* [palacan-colori2] dentro un reparto o una persona il pulsante "Nuovo" resta, sulla riga di quello per tornare */
 .az-indietro { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 18px; padding: 0 18px 0 12px; border-radius: 15px; background: var(--velo); color: var(--ink); font-weight: 650; }
 .az-persona { margin-bottom: 12px; } .az-persona > span { animation: az-spunta 450ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 #root .az-pannello h2.az-chi, #root .az-pannello .az-dettaglio h2.text-lg, #root .az-pannello h4.text-sm { overflow-wrap: anywhere; color: var(--ink); font-size: 28px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.15; }
@@ -240,7 +259,9 @@ html.palacan-app.az-tema .max-w-\[88\%\].group .flex-wrap.gap-1 > button.border-
 #root .az-pannello .az-crea h3.text-sm { margin: 4px 44px 18px 0; font-size: 24px; font-weight: 700; letter-spacing: -0.035em; }
 #root .az-crea form > * + * { margin-top: 14px; }
 /* aperta una persona o un reparto, resta solo quello: il pulsante per tornare porta gia' il nome della sezione */
-.az-pannello:has(.az-indietro) > .az-titolo, .az-pannello:has(.az-indietro) .az-licenza { display: none; }
+.az-pannello:has(.az-indietro) > .az-titolo:not(:has(.az-bottone)), .az-pannello:has(.az-indietro) > .az-titolo > div, .az-pannello:has(.az-indietro) .az-licenza { display: none; }
+.az-pannello:has(.az-indietro) > .az-titolo { position: relative; z-index: 1; justify-content: flex-end; margin-bottom: -48px; pointer-events: none; }
+.az-pannello:has(.az-indietro) > .az-titolo > .az-bottone { min-height: 44px; pointer-events: auto; }
 #root .az-pannello [style*="color: rgb(107, 114, 128)"] { color: var(--mu) !important; }
 #root .az-pannello [style*="color: rgb(22, 163, 74)"] { color: var(--az) !important; }
 /* i pannelli gia' esistenti: scritte leggibili, pulsanti da dito, niente maiuscoletto */
@@ -300,6 +321,10 @@ html.palacan-app.az-tema .pa-menu-reazioni, html.palacan-app.az-tema .pa-menu-az
 html.palacan-app.az-tema .pa-menu-anteprima { background: var(--bolla); color: var(--ink); }
 html.palacan-app.az-tema .pa-menu-anteprima.self-start { background: var(--velo); color: var(--ink); }
 
+/* [palacan-notte1] note leggibili e riquadro delle emoji nei colori dell'azienda */
+html.palacan-app.az-tema .pa-suoni-nota { color: var(--mu); }
+html.palacan-app.az-tema .EmojiPickerReact { --epr-bg-color: var(--rialzo); --epr-category-label-bg-color: var(--rialzo); --epr-text-color: var(--mu); --epr-category-label-text-color: var(--mu); --epr-picker-border-color: var(--linea); --epr-highlight-color: var(--az); --epr-search-input-bg-color: var(--carta); --epr-search-input-bg-color-active: var(--carta); --epr-search-input-text-color: var(--ink); --epr-search-input-placeholder-color: var(--mu); --epr-search-border-color: var(--az); --epr-search-border-color-active: var(--az); --epr-hover-bg-color: color-mix(in srgb, var(--ink) 12%, transparent); --epr-focus-bg-color: color-mix(in srgb, var(--ink) 12%, transparent); --epr-emoji-hover-color: color-mix(in srgb, var(--ink) 12%, transparent); font-family: var(--az-font); }
+
 html.palacan-app.az-tema .pa-versione { background: var(--az); color: var(--suaz); }
 html.palacan-app.az-tema .pa-versione-ok { background: var(--suaz); color: var(--az); }
 /* il suggerimento sui gesti vale nella chat: altrove si toglie */
@@ -308,7 +333,7 @@ html.az-tema:has(.az-guscio:not([data-vista='chat'])) .pa-suggerimento, html.az-
 /* al passaggio, solo con il mouse: dal telefono il grigio restava dopo il tocco */
 @media (hover: hover) {
   .az-barra button:hover { background: rgba(255, 255, 255, 0.1); }
-  .az-barra [aria-current]:hover { background: rgba(255, 255, 255, 0.24); }
+  .az-barra [aria-current]:hover { background: var(--scelto); }
   #root .az-tasti button:not(.az-io-tel):hover { background: rgba(255, 255, 255, 0.14) !important; }
   .az-gruppo button.az-riga:hover { padding-left: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
   .az-elenco .az-lista > .az-riga:hover, #root .az-guscio .pa-riga-chat:hover { background: color-mix(in srgb, var(--ink) 9%, transparent) !important; }
@@ -318,7 +343,7 @@ html.az-tema:has(.az-guscio:not([data-vista='chat'])) .pa-suggerimento, html.az-
 @media (hover: none) { #root .az-guscio .pa-riga-chat:not([data-attiva='si']) { background: transparent !important; } }
 
 /* ---------- ingresso e cambio di colore ---------- */
-.az-ingresso { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; justify-content: center; padding: 6vw; overflow: hidden; color: #FFFFFF; background: radial-gradient(70vw 60vh at 85% 0%, color-mix(in srgb, var(--az-g1) 80%, transparent), transparent), radial-gradient(60vw 60vh at 0% 100%, color-mix(in srgb, var(--az-g2) 85%, transparent), transparent), var(--az-d); pointer-events: none; }
+.az-ingresso { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; justify-content: center; padding: 6vw; overflow: hidden; color: #FFFFFF; background: radial-gradient(70vw 60vh at 85% 0%, color-mix(in srgb, var(--az-g1) var(--luce-a), transparent), transparent), radial-gradient(60vw 60vh at 0% 100%, color-mix(in srgb, var(--az-g2) var(--luce-b), transparent), transparent), var(--fondo); pointer-events: none; }
 .az-ingresso[data-stato='fuori'] { clip-path: inset(0 0 100% 0 round 0 0 40px 40px); transition: clip-path 500ms cubic-bezier(0.7, 0, 0.2, 1); }
 .az-ingresso[data-stato='dentro'] { clip-path: inset(0); }
 .az-ingresso p { margin: 0; font-size: clamp(20px, 2.4vw, 30px); animation: az-su 600ms both; }
@@ -347,7 +372,7 @@ html.az-tinta-nuova::view-transition-new(root) { animation: az-cerchio 750ms cub
   .az-barra .az-io { display: none; }
   /* l'elenco sta su un foglio: qui tornano i colori del foglio */
   .az-elenco > .az-lista { --ink: #101C1B; --mu: #566563; --linea: #E3E9E8; --velo: #F2F5F4; --rialzo: #FFFFFF; --bordo: #8DA19E; --allarme: #B23A22; --ambra: #8A5300; --az: var(--az-d); --suaz: #FFFFFF; padding: 12px 10px 20px; border-radius: 28px 28px 0 0; background: var(--carta); color: var(--ink); }
-  html[data-az-modo='scuro'] .az-elenco > .az-lista { --ink: #F3F8F7; --mu: #B4C6C3; --linea: rgba(255, 255, 255, 0.12); --velo: var(--az-n2); --rialzo: var(--az-n2); --bordo: rgba(255, 255, 255, 0.42); --allarme: #FFB09C; --ambra: #FFC58A; --az: var(--az-p); --suaz: #101C1B; }
+  html[data-az-modo='scuro'] .az-elenco > .az-lista { --ink: #F4F4F3; --mu: #B7B9B8; --linea: rgba(255, 255, 255, 0.1); --velo: var(--az-n2); --rialzo: var(--az-n2); --bordo: rgba(255, 255, 255, 0.36); --allarme: #FFB09C; --ambra: #FFC58A; --az: var(--az-p); --suaz: #101C1B; }
   #root .az-guscio .pa-riga-chat { min-height: 74px; }
   #root .az-guscio .pa-riga-chat[data-attiva='si'] { background: transparent !important; }
   .az-elenco .az-lista > .az-riga { min-height: 72px; }
@@ -358,11 +383,13 @@ html.az-tinta-nuova::view-transition-new(root) { animation: az-cerchio 750ms cub
   .az-spazio { padding: 22px 20px 28px; }
   .az-guscio > .az-foglio > .az-spazio { padding-top: max(26px, env(safe-area-inset-top)); }
   .az-titolo .az-bottone, .az-intero { width: 100%; }
+  .az-pannello:has(.az-indietro) > .az-titolo > .az-bottone { width: 48px; padding: 0; font-size: 0; }  /* solo il +: il nome resta per chi usa un lettore di schermo */
   .az-avviso { bottom: calc(86px + env(safe-area-inset-bottom)); }
-  .az-tinte > div { gap: 0; justify-content: space-between; } .az-tinte button > span { width: 50px; height: 50px; }
+  .az-tinte > div:not(.az-pannello-colore) { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 16px 4px; }
+  .az-pannello-colore { padding: 16px; } .az-pannello-colore .az-bottone { padding: 0 12px; }
   .az-piede .az-bottone { flex: 1; }
   /* chat a tutto schermo, testata colorata */
-  #root .az-chat > header.h-14 { min-height: 68px; padding: max(8px, env(safe-area-inset-top)) 12px 8px 6px; border: 0 !important; background: var(--az-d) !important; color: #FFFFFF; }
+  #root .az-chat > header.h-14 { min-height: 68px; padding: max(8px, env(safe-area-inset-top)) 12px 8px 6px; border: 0 !important; background: var(--fondo) !important; color: #FFFFFF; }
   #root .az-chat > header h2, #root .az-chat > header > div > button { color: #FFFFFF; }
   #root .az-chat > header p { color: rgba(255, 255, 255, 0.82); }
   #root .az-chat > header .pa-tasto-chiamata { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }
@@ -373,7 +400,7 @@ html.az-tinta-nuova::view-transition-new(root) { animation: az-cerchio 750ms cub
   .az-gestione[data-dentro] { height: var(--app-height, 100dvh); }
   .az-gestione > .az-elenco, .az-gestione > .az-foglio { grid-area: 1 / 1; }
   .az-gestione:not([data-dentro]) > .az-foglio, .az-gestione[data-dentro] > .az-elenco { display: none; }
-  .az-capo-tel { flex: none; display: flex; align-items: center; gap: 8px; min-height: 68px; box-sizing: border-box; padding: max(8px, env(safe-area-inset-top)) 12px 8px 6px; background: var(--az-d); color: #FFFFFF; }
+  .az-capo-tel { flex: none; display: flex; align-items: center; gap: 8px; min-height: 68px; box-sizing: border-box; padding: max(8px, env(safe-area-inset-top)) 12px 8px 6px; background: var(--fondo); color: #FFFFFF; }
   .az-capo-tel button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; }
   .az-capo-tel p { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
   .az-pannello > .az-titolo h1 { display: none; } .az-pannello > .az-titolo p { margin: 0; }

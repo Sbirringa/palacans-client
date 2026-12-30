@@ -6,7 +6,7 @@ import GuidaPanel from './GuidaPanel';  // [palacan-guida1] scheda Guida
 import OspitiPanel from './OspitiPanel';  // [palacan-ospiti2b] scheda Ospiti
 import { T, EASE } from './theme';
 import DashboardStats from './DashboardStats';
-import RoomDetailPanel from './RoomDetailPanel';
+import RoomDetailPanel, { getSelectedRoomKey } from './RoomDetailPanel';
 import SessionsPanel from './SessionsPanel';
 import AuditLogPanel from './AuditLogPanel';
 import UsersTable from './UsersTable';
@@ -99,7 +99,7 @@ function Cifre({ authToken, versione }) {
 
 // [palacan-aziendaux2] nuovoReparto / nuovaPersona: i moduli di creazione (da Dashboard.jsx, dove vive la logica);
 // versioneReparti / versionePersone cambiano dopo una creazione e fanno ricaricare l'elenco.
-export default function AdminApp({ authToken, currentUsername, onClose, nuovoReparto = null, nuovaPersona = null, versioneReparti = 0, versionePersone = 0, nomeAzienda = '' }) {
+export default function AdminApp({ authToken, currentUsername, onClose, nuovoReparto = null, nuovaPersona = null, versioneReparti = 0, versionePersone = 0, nomeAzienda = '', creaReparto = false }) {
   const { t, i18n } = useTranslation();
   const x = testoCasa(i18n?.language);  // [palacan-azienda58]
   /* ── v1.12-B: lazy-init da localStorage invece del solito 'dashboard'
@@ -109,6 +109,10 @@ export default function AdminApp({ authToken, currentUsername, onClose, nuovoRep
      un tab), si ricade sul default 'dashboard' — nessun crash possibile. */
   const [activeTab, setActiveTab] = useState(() => {
     try {
+      if (creaReparto) {  // [palacan-colori2] da "Nuovo reparto" del pulsante + della chat: si parte dal modulo, non dall'ultimo reparto
+        localStorage.removeItem(getSelectedRoomKey(currentUsername));
+        return 'rooms';
+      }
       if (!currentUsername) return 'dashboard';
       const stored = localStorage.getItem(getAdminActiveTabKey(currentUsername));
       return stored && isValidTabKey(stored) ? stored : 'dashboard';
@@ -119,12 +123,14 @@ export default function AdminApp({ authToken, currentUsername, onClose, nuovoRep
   const [toast, setToast] = useState(null);
   // [palacan-azienda58] dal telefono: prima l'elenco delle sezioni, poi la sezione a tutto schermo. "giro" riporta una
   // sezione al suo elenco quando la si tocca di nuovo; "modulo" e' il riquadro per creare un reparto o una persona
-  const [dentro, setDentro] = useState(false);
+  const [dentro, setDentro] = useState(creaReparto);
   const [giro, setGiro] = useState(0);
-  const [modulo, setModulo] = useState(false);
+  const [modulo, setModulo] = useState(creaReparto);
   const vai = (chiave) => {
     setSessionsPreselectUserId(null);
     setModulo(false);
+    // [palacan-colori2] toccare "Reparti" porta all'elenco: prima si riapriva l'ultimo reparto e "Nuovo reparto" non si trovava
+    try { localStorage.removeItem(getSelectedRoomKey(currentUsername)); } catch (_) { /* niente da dimenticare */ }
     setGiro((g) => g + 1);
     setActiveTab(chiave);
     setDentro(true);
@@ -194,8 +200,8 @@ export default function AdminApp({ authToken, currentUsername, onClose, nuovoRep
         <main className="az-spazio az-pannello" key={`${activeTab}-${giro}`}>
           <header className="az-titolo">
             <div><h1>{t(`admin.app.tabs.${activeTab}`)}</h1><p>{x.sezioni[activeTab]}</p></div>
-            {activeTab === 'rooms' && nuovoReparto && !modulo && <button type="button" className="az-bottone" onClick={() => setModulo(true)}><Plus size={20} aria-hidden="true" />{t('dashboard.admin_panel.new_room_title')}</button>}
-            {activeTab === 'users' && nuovaPersona && !modulo && <button type="button" className="az-bottone" onClick={() => setModulo(true)}><Plus size={20} aria-hidden="true" />{t('dashboard.admin_panel.new_person_title')}</button>}
+            {activeTab === 'rooms' && nuovoReparto && !modulo && <button type="button" className="az-bottone" onClick={() => { vai('rooms'); setModulo(true); }}><Plus size={20} aria-hidden="true" />{t('dashboard.admin_panel.new_room_title')}</button>}
+            {activeTab === 'users' && nuovaPersona && !modulo && <button type="button" className="az-bottone" onClick={() => { vai('users'); setModulo(true); }}><Plus size={20} aria-hidden="true" />{t('dashboard.admin_panel.new_person_title')}</button>}
           </header>
           {modulo && (activeTab === 'rooms' || activeTab === 'users') && (
             <div className="az-crea">

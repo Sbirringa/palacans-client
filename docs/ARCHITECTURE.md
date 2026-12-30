@@ -98,7 +98,7 @@ Inside a company the organisation is **declared**, because the admin manages it:
   open. The code works once. An emergency code issued by the operator gives back access only, never the company key. If
   the admins lose all their devices and the code, the names cannot be recovered;
 - **names are encrypted.** The names of departments, company chats and roles (with the role's description and
-  colour) are encrypted with a **company key**: 32 random bytes created on the first admin's device, kept in the
+  colour) and the colour of the company's app are encrypted with a **company key**: 32 random bytes created on the first admin's device, kept in the
   admins' encrypted backup and delivered to every device of the company in a sealed box signed by the sender's
   principal key. The server stores only the key's fingerprint and, once it is set, refuses names in clear. Until the
   company state is signed by the admin, the server could swap the names of two departments or roles of the same company (not read them), and

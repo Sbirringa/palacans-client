@@ -810,6 +810,9 @@ html.palacan-app .pa-menu-voce:hover { background: rgba(243,241,236,0.05); }
   from { opacity: 0; transform: translate(-50%, 10px); }
   to   { opacity: 1; transform: translate(-50%, 0); }
 }
+/* [palacan-notte1] riquadro delle emoji scuro come l'app; il suggerimento sui gesti non lo copre */
+html.palacan-app .EmojiPickerReact { --epr-bg-color: #151722; --epr-category-label-bg-color: #151722; --epr-search-input-bg-color: #0E1018; --epr-search-input-bg-color-active: #0E1018; --epr-picker-border-color: rgba(255, 255, 255, 0.12); }
+html.palacan-app:has(.EmojiPickerReact) .pa-suggerimento { display: none; }
 html.palacan-app .pa-suggerimento {
   bottom: calc(92px + env(safe-area-inset-bottom));
   background: #151722;

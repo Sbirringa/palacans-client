@@ -51,7 +51,7 @@ const formatDateTime = (value) => {
    per utente — stesso stile di getCurrentRoomKey in App.jsx e
    getAdminActiveTabKey in AdminApp.jsx. Richiede currentUsername come
    prop (nuova, passata da AdminApp.jsx). ────────────────────────────── */
-const getSelectedRoomKey = (username) => `admin_selected_room_${username}`;
+export const getSelectedRoomKey = (username) => `admin_selected_room_${username}`;
 
 export default function RoomDetailPanel({ authToken, currentUsername, showToast }) {
   const { t } = useTranslation();

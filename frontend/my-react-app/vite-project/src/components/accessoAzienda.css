@@ -50,12 +50,6 @@
 .az-entra:focus-visible { outline-color: var(--az-testo) !important; }
 .az-prepara { display: inline-flex; align-items: center; gap: 8px; color: var(--az-tenue); font-size: 14px; }
 /* [palacan-colore1] i cinque colori: all'attivazione e nell'Amministrazione */
-.az-colori { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; color: var(--az-inchiostro, #06282A); font-size: 17px; }
-.az-colori > div { display: flex; gap: 10px; }
-.az-colori button.az-colore { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border: 2px solid rgba(6, 40, 42, 0.3) !important; border-radius: 50%; background: var(--az-tinta) !important; color: #06282A !important; transition: border-color 150ms; }
-.az-colori button.az-colore:hover:not(:disabled), .az-colori button.az-colore[aria-pressed='true'] { border-color: #06282A !important; }
-.az-colori button.az-colore:focus-visible { outline: 2px solid #06282A; outline-offset: 3px; }
-.az-colori button.az-colore:disabled { cursor: progress; }
 @media (max-width: 640px) {
   .az-pagina { gap: 10px; padding: 10px; }
   .az-insegna { min-height: 220px; gap: 24px; padding: 14px 14px 26px 22px; border-radius: 30px; }
@@ -71,8 +65,8 @@
 /* [palacan-azienda58] stesso aspetto dell'app dell'azienda: colore profondo con le luci, modulo su un foglio che sale dal basso.
    Le tinte (--az-d, --az-g1, --az-g2, --az-p) arrivano da stileColore; senza, valgono quelle iniziali. */
 .az-accesso {
-  --az-inchiostro: #FFFFFF; --az-bottone: var(--az-d, #0B4A4D); --az-su-bottone: #FFFFFF;
-  background: radial-gradient(70vw 70vh at 85% -10%, color-mix(in srgb, var(--az-g1, #23A79C) 78%, transparent), transparent 75%), radial-gradient(60vw 70vh at -8% 78%, color-mix(in srgb, var(--az-g2, #0D6F92) 85%, transparent), transparent 75%), var(--az-d, #0B4A4D);
+  --az-inchiostro: #FFFFFF; --az-bottone: var(--az-d, #0B4A4D); --az-su-bottone: #FFFFFF; --az-fondo: var(--az-d, #0B4A4D); --az-luce-a: 78%; --az-luce-b: 85%;
+  background: radial-gradient(70vw 70vh at 85% -10%, color-mix(in srgb, var(--az-g1, #23A79C) var(--az-luce-a), transparent), transparent 75%), radial-gradient(60vw 70vh at -8% 78%, color-mix(in srgb, var(--az-g2, #0D6F92) var(--az-luce-b), transparent), transparent 75%), var(--az-fondo);
   font-family: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
 }
 .az-accesso .az-pagina { gap: 0; padding: 0; }
@@ -86,11 +80,8 @@
 .az-accesso .az-chiudi:hover:not(:disabled) { background: rgba(255, 255, 255, 0.26); }
 .az-accesso .az-chiudi:focus-visible, .az-accesso input.az-campo-nome:focus-visible { outline-color: #FFFFFF; }
 .az-accesso input.az-campo-nome::placeholder { opacity: 0.55; }
-.az-accesso input.az-campo-nome:-webkit-autofill { -webkit-text-fill-color: #FFFFFF; box-shadow: 0 0 0 200px var(--az-d, #0B4A4D) inset; }
-.az-accesso .az-colori button.az-colore { border-color: rgba(255, 255, 255, 0.4) !important; }
-.az-accesso .az-colori button.az-colore:hover:not(:disabled), .az-accesso .az-colori button.az-colore[aria-pressed='true'] { border-color: #FFFFFF !important; }
-.az-accesso .az-colori button.az-colore:focus-visible { outline-color: #FFFFFF; }
-@media (prefers-color-scheme: dark) { .az-accesso { --az-bottone: var(--az-p, #8ED8D5); --az-su-bottone: #101C1B; --az-sfondo: var(--az-n1, #0A2A2C); --az-carta: var(--az-n1, #0A2A2C); --az-tenue: #B4C6C3; --az-bordo: rgba(255, 255, 255, 0.42); } }
+.az-accesso input.az-campo-nome:-webkit-autofill { -webkit-text-fill-color: #FFFFFF; box-shadow: 0 0 0 200px var(--az-fondo) inset; }
+@media (prefers-color-scheme: dark) { .az-accesso { --az-bottone: var(--az-p, #8ED8D5); --az-su-bottone: #101C1B; --az-fondo: var(--az-n0, #070D0E); --az-luce-a: 24%; --az-luce-b: 18%; --az-sfondo: var(--az-n1, #0F1617); --az-carta: var(--az-n1, #0F1617); --az-tenue: #B7B9B8; --az-bordo: rgba(255, 255, 255, 0.36); } }
 @media (max-width: 640px) { .az-accesso .az-insegna { min-height: 230px; padding-bottom: 30px; } }
 @media (prefers-reduced-motion: reduce) { .az-accesso :is(.az-nome, .az-modulo) { animation: none; } }
 /* finestre basse: il nome lascia posto al modulo e al pulsante */
