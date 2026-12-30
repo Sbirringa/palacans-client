@@ -60,6 +60,7 @@ export function ColoreAzienda({ authToken, showToast }) {
     conCerchio(evento, () => ricordaColore(nuovo));
     try {
       await impostaColoreAzienda(nuovo, authToken);
+      ricordaColore(nuovo);  // [palacan-aggiorna1] se nel frattempo era arrivata una lettura con quello di prima
     } catch (_) {
       ricordaColore(colore);
       showToast?.(x.errore, 'error');

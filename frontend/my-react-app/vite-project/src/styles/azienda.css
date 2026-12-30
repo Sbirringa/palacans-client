@@ -7,12 +7,12 @@ html.az-tema {
   --carta: #FFFFFF; --velo: #F2F5F4; --rialzo: #FFFFFF; --ink: #101C1B; --mu: #566563; --linea: #E3E9E8; --bordo: #8DA19E; --allarme: #B23A22; --ambra: #8A5300;
   --az: var(--az-d); --suaz: #FFFFFF; --bolla: var(--az-t); --az-pieno: var(--az-d);
   --az-font: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
-  color-scheme: light;
+  --alone: 9%; color-scheme: light;
 }
 html.az-tema[data-az-modo='scuro'] {
-  --carta: #111819; --velo: #1B2526; --rialzo: #1B2526; --ink: #EEF5F3; --mu: #A0B1AE; --linea: #263334; --bordo: #54696A; --allarme: #FF9C86; --ambra: #FFC58A;
-  --az: var(--az-p); --suaz: #0C1F20; --bolla: var(--az-ts);
-  color-scheme: dark;
+  --carta: var(--az-n1); --velo: var(--az-n2); --rialzo: var(--az-n2); --ink: #F3F8F7; --mu: #B4C6C3; --linea: rgba(255, 255, 255, 0.12); --bordo: rgba(255, 255, 255, 0.42); --allarme: #FFB09C; --ambra: #FFC58A;
+  --az: var(--az-p); --suaz: #101C1B; --bolla: var(--az-ts);
+  --alone: 26%; color-scheme: dark;
 }
 html.palacan-app.az-tema, html.palacan-app.az-tema body, html.palacan-app.az-tema #root, html.palacan-app.az-tema .app-shell { background-color: var(--az-d); color: var(--ink); }
 html.palacan-app.az-tema body, html.palacan-app.az-tema [style*="BlinkMacSystemFont"], html.palacan-app.az-tema .font-sans, html.palacan-app.az-tema [class*="Space_Grotesk"],
@@ -88,7 +88,7 @@ html.palacan-app.az-tema svg[role='img'] rect[fill='#E0B97D'] { fill: #FFC29A; }
 html.palacan-app.az-tema svg[role='img'] text { fill: #101C1B; font-family: var(--az-font); font-weight: 700; }
 
 /* il foglio */
-.az-foglio { grid-column: 3; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; color: var(--ink); background: var(--carta); border-radius: 30px 0 0 30px; animation: az-foglio 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.az-foglio { grid-column: 3; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; color: var(--ink); background: radial-gradient(1000px 560px at 100% -8%, color-mix(in srgb, var(--az-g1) var(--alone), transparent), transparent 75%), radial-gradient(820px 620px at 0 112%, color-mix(in srgb, var(--az-g2) var(--alone), transparent), transparent 75%), var(--carta); border-radius: 30px 0 0 30px; animation: az-foglio 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes az-foglio { from { opacity: 0; } }
 .az-spazio { flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 30px clamp(20px, 5vw, 64px) 40px; }
 .az-spazio > * { width: 100%; max-width: 860px; margin-inline: auto; }
@@ -162,15 +162,18 @@ html.palacan-app.az-tema svg[role='img'] text { fill: #101C1B; font-family: var(
 .az-avviso button { flex: none; min-height: 32px; color: var(--az-p); font-weight: 700; }
 
 /* ---------- chat ---------- */
-#root .az-chat > header.h-14 { flex: none; height: auto; min-height: 76px; padding: 10px 26px; border-bottom: 1px solid var(--linea) !important; background: var(--carta) !important; }
+#root .az-chat > header.h-14 { flex: none; height: auto; min-height: 76px; padding: 10px 26px; border-bottom: 1px solid var(--linea) !important; background: none !important; }
 #root .az-chat > header.h-14::after { display: none; }
+/* [palacan-freccia1] la freccia per uscire dalla chat, su telefono e computer */
+#root .az-chat > header [data-freccia] { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin-left: -10px; padding: 0; border-radius: 50%; color: inherit; transition: background-color 150ms; }
+#root .az-chat > header [data-freccia] svg { width: 26px; height: 26px; }
 #root .az-chat > header h2 { color: var(--ink); font-size: 21px; line-height: 1.3; font-weight: 700; letter-spacing: -0.025em; }
 #root .az-chat > header h2 + span { display: none; }
 #root .az-chat > header p { color: var(--mu); font-size: 15px; }
 #root .az-chat > header p > .h-1\.5 { display: none; }
 #root .az-chat > header .cursor-pointer { margin: 0; }
 #root .az-chat .pa-tasto-chiamata { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--velo); color: var(--ink); box-shadow: none; }
-#root .az-chat [style*="rgb(238, 241, 245)"], #root .az-chat main { background: var(--carta) !important; }
+#root .az-chat [style*="rgb(238, 241, 245)"], #root .az-chat main { background: none !important; }
 #root .az-chat main > .overflow-y-auto { padding: 22px clamp(16px, 3.5vw, 48px) 10px; }
 #root .az-chat main .max-w-3xl { max-width: 1080px; }
 #root .az-chat main .gap-1\.5.flex-col { gap: 9px; }
@@ -178,7 +181,7 @@ html.palacan-app.az-tema .max-w-\[88\%\].group { max-width: min(620px, 86%); pad
 html.palacan-app.az-tema .max-w-\[88\%\].group.bg-white { background: var(--velo); border: 0; border-radius: 6px 20px 20px 20px; color: var(--ink); }
 html.palacan-app.az-tema .max-w-\[88\%\].group.bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] { background: var(--bolla); border-radius: 20px 20px 6px 20px; color: var(--ink); }
 html.palacan-app.az-tema .max-w-\[88\%\].group.bg-\[linear-gradient\(160deg\,\#5AA3F0_0\%\,\#3878D4_100\%\)\] :is([class*="text-[#"], .text-white, a) { color: var(--ink); }
-html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.flex.justify-end p.text-\[11px\] { color: var(--mu); font-size: 13px; opacity: 1; font-variant-numeric: normal; letter-spacing: 0; }
+html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.flex.justify-end p.text-\[11px\] { color: color-mix(in srgb, var(--ink) 82%, transparent); font-size: 13px; opacity: 1; font-variant-numeric: normal; letter-spacing: 0; }
 html.palacan-app.az-tema .max-w-\[88\%\].group p.text-\[15px\] { font-size: 16px; line-height: 1.45; letter-spacing: 0; }
 html.palacan-app.az-tema .max-w-\[88\%\].group > p.mb-1.text-\[11px\], html.palacan-app.az-tema .max-w-\[88\%\].group > p.mb-0\.5.text-xs { color: var(--az); font-size: 14px; font-weight: 650; }
 html.palacan-app.az-tema .max-w-\[88\%\].group .mb-1.border-l-2.pl-2 { border-left-color: var(--az); background: color-mix(in srgb, var(--az) 9%, transparent); }
@@ -190,7 +193,7 @@ html.palacan-app.az-tema .max-w-\[88\%\].group .flex-wrap.gap-1 > button.border-
   html.palacan-app.az-tema .max-w-\[88\%\].group .mt-0\.5.gap-2 button { color: var(--ink) !important; font-size: 14px; }
 }
 #root .az-chat .pa-giorno span { padding: 4px 13px; border: 0; border-radius: 12px; background: var(--velo); color: var(--mu); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; box-shadow: none; }
-#root .az-chat form.border-t.p-4 { padding: 8px clamp(14px, 3vw, 42px) 18px; background: var(--carta) !important; }
+#root .az-chat form.border-t.p-4 { padding: 8px clamp(14px, 3vw, 42px) 18px; background: none !important; }
 #root .az-chat form.border-t.p-4 > .max-w-3xl { max-width: 1100px; }
 #root .az-chat form .rounded-full.border.px-3\.5 { min-height: 52px; padding: 5px 8px 5px 20px; border: 1px solid var(--bordo) !important; border-radius: 26px; background: var(--carta) !important; box-shadow: none !important; }
 #root .az-chat form .rounded-full.border.px-3\.5:focus-within { border-color: var(--az) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--az) 18%, transparent) !important; }
@@ -201,6 +204,12 @@ html.palacan-app.az-tema .max-w-\[88\%\].group .flex-wrap.gap-1 > button.border-
 #root .az-chat form button[type='submit'] { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; background: var(--az) !important; color: var(--suaz) !important; box-shadow: none !important; opacity: 1; transition: scale 250ms cubic-bezier(0.2, 1.8, 0.4, 1), opacity 200ms; }
 #root .az-chat form button[type='submit'] :is(svg, *) { color: inherit; }
 #root .az-chat form button[type='submit']:disabled { opacity: 0.45; scale: 0.86; }
+
+/* chat senza messaggi: chi c'e' dall'altra parte e un saluto pronto (prima un riquadro vuoto) */
+.az-inizio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: min(56vh, 460px); padding: 24px; text-align: center; }
+.az-inizio .az-volto-tinta { margin-bottom: 14px; box-shadow: 0 0 0 10px color-mix(in srgb, var(--az) 14%, transparent), 0 0 0 24px color-mix(in srgb, var(--az) 7%, transparent); animation: az-spunta 480ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.az-inizio b { margin-top: 14px; font-size: 28px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; overflow-wrap: anywhere; }
+.az-inizio p { margin: 0 0 16px; max-width: 38ch; color: var(--mu); }
 
 /* ---------- Amministrazione ---------- */
 .az-gestione { position: fixed; z-index: 60; inset: var(--app-top, 0) 0 auto 88px; height: var(--app-height, 100dvh); display: grid; grid-template: minmax(0, 1fr) / 340px minmax(0, 1fr); overflow: hidden; font-size: 16px; line-height: 1.45; }
@@ -291,6 +300,8 @@ html.palacan-app.az-tema .pa-menu-reazioni, html.palacan-app.az-tema .pa-menu-az
 html.palacan-app.az-tema .pa-menu-anteprima { background: var(--bolla); color: var(--ink); }
 html.palacan-app.az-tema .pa-menu-anteprima.self-start { background: var(--velo); color: var(--ink); }
 
+html.palacan-app.az-tema .pa-versione { background: var(--az); color: var(--suaz); }
+html.palacan-app.az-tema .pa-versione-ok { background: var(--suaz); color: var(--az); }
 /* il suggerimento sui gesti vale nella chat: altrove si toglie */
 html.az-tema:has(.az-guscio:not([data-vista='chat'])) .pa-suggerimento, html.az-tema:has(.az-gestione) .pa-suggerimento { display: none; }
 
@@ -302,6 +313,7 @@ html.az-tema:has(.az-guscio:not([data-vista='chat'])) .pa-suggerimento, html.az-
   .az-gruppo button.az-riga:hover { padding-left: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
   .az-elenco .az-lista > .az-riga:hover, #root .az-guscio .pa-riga-chat:hover { background: color-mix(in srgb, var(--ink) 9%, transparent) !important; }
   .az-bottone:hover { opacity: 0.9; }
+  #root .az-chat > header [data-freccia]:hover { background: color-mix(in srgb, currentColor 13%, transparent); }
 }
 @media (hover: none) { #root .az-guscio .pa-riga-chat:not([data-attiva='si']) { background: transparent !important; } }
 
@@ -319,9 +331,6 @@ html.az-tinta-nuova::view-transition-new(root) { animation: az-cerchio 750ms cub
 @keyframes az-cerchio { from { clip-path: circle(0 at var(--az-x) var(--az-y)); } to { clip-path: circle(150vmax at var(--az-x) var(--az-y)); } }
 
 /* ---------- telefono e finestre strette ---------- */
-@media (min-width: 860px) {
-  #root .az-chat > header > div > button:first-child:has(> svg.lucide-chevron-left) { display: none; }  /* l'elenco e' gia' a sinistra */
-}
 @media (max-width: 859px) {
   #root .az-guscio { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
   .az-elenco, .az-guscio > .az-foglio { grid-area: 1 / 1; }
@@ -338,7 +347,7 @@ html.az-tinta-nuova::view-transition-new(root) { animation: az-cerchio 750ms cub
   .az-barra .az-io { display: none; }
   /* l'elenco sta su un foglio: qui tornano i colori del foglio */
   .az-elenco > .az-lista { --ink: #101C1B; --mu: #566563; --linea: #E3E9E8; --velo: #F2F5F4; --rialzo: #FFFFFF; --bordo: #8DA19E; --allarme: #B23A22; --ambra: #8A5300; --az: var(--az-d); --suaz: #FFFFFF; padding: 12px 10px 20px; border-radius: 28px 28px 0 0; background: var(--carta); color: var(--ink); }
-  html[data-az-modo='scuro'] .az-elenco > .az-lista { --ink: #EEF5F3; --mu: #A0B1AE; --linea: #263334; --velo: #1B2526; --rialzo: #1B2526; --bordo: #54696A; --allarme: #FF9C86; --ambra: #FFC58A; --az: var(--az-p); --suaz: #0C1F20; }
+  html[data-az-modo='scuro'] .az-elenco > .az-lista { --ink: #F3F8F7; --mu: #B4C6C3; --linea: rgba(255, 255, 255, 0.12); --velo: var(--az-n2); --rialzo: var(--az-n2); --bordo: rgba(255, 255, 255, 0.42); --allarme: #FFB09C; --ambra: #FFC58A; --az: var(--az-p); --suaz: #101C1B; }
   #root .az-guscio .pa-riga-chat { min-height: 74px; }
   #root .az-guscio .pa-riga-chat[data-attiva='si'] { background: transparent !important; }
   .az-elenco .az-lista > .az-riga { min-height: 72px; }
@@ -357,7 +366,7 @@ html.az-tinta-nuova::view-transition-new(root) { animation: az-cerchio 750ms cub
   #root .az-chat > header h2, #root .az-chat > header > div > button { color: #FFFFFF; }
   #root .az-chat > header p { color: rgba(255, 255, 255, 0.82); }
   #root .az-chat > header .pa-tasto-chiamata { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }
-  #root .az-chat > header > div > button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; } #root .az-chat > header > div > button svg { width: 24px; height: 24px; }
+  #root .az-chat > header [data-freccia] { margin-left: 0; }
   #root .az-chat form.border-t.p-4 { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   /* Amministrazione: elenco delle sezioni con la barra sotto, poi la sezione a tutto schermo */
   .az-gestione { inset: var(--app-top, 0) 0 auto 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: calc(var(--app-height, 100dvh) - 69px - env(safe-area-inset-bottom)); }

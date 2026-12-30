@@ -85,7 +85,7 @@ describe('[palacan-colore1] scelta', () => {
     const app = leggi('src/App.jsx');
     expect(app).toContain('          codiceAdmin,\n          coloreScelto\n');
     expect(app).toContain('ricordaColore(workspace?.colore);');
-    expect(leggi('src/pages/Dashboard.jsx')).toContain('useColoreAzienda(casa ? authToken : null, apiService.getColoreAzienda);');
+    expect(leggi('src/pages/Dashboard.jsx')).toContain('useColoreAzienda(isEnterprise ? authToken : null, apiService.getColoreAzienda);');
     expect(leggi('src/apiService.js')).toContain("fetchWithAuth('/auth/azienda/colore', token, { method: 'PUT', body: JSON.stringify({ colore }) });");
   });
 

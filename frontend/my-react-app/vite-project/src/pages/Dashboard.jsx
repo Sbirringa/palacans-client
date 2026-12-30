@@ -61,6 +61,8 @@ import PasswordRequirementsChecklist, { isPasswordValid } from '../components/Pa
 import { BarraAzienda, TestataAzienda, CasaAzienda, PaginaFare, PaginaColleghi, IngressoAzienda, SceltaAspetto } from '../components/ImpiantoAzienda.jsx';  // [palacan-azienda58]
 import { usaTemaAzienda } from '../utils/temaAzienda';
 import Volto from '../components/Volto';
+import { testoCasa } from '../components/testiCasaAzienda';  // [palacan-chat60]
+import AvvisoVersione from '../components/AvvisoVersione';  // [palacan-aggiorna1]
 import '../styles/aziendaTema.css';
 import '../styles/azienda.css';
 import { useColoreAzienda } from '../utils/coloreAzienda';  // [palacan-colore1]
@@ -370,7 +372,7 @@ const StatusToast = ({ toast }) => (
   </AnimatePresence>
 );
 
-function AccountMenu({ username, userId, userRole, authToken, onLogout, onInvite, onOpenAdminApp, onGenerateRecoveryCode, onOpenBlockedUsers, onOpenDeviceManagement, onDeleteAccount, azienda = false, onClose }) {  // [palacan-push1] authToken [palacan-azienda58] azienda
+function AccountMenu({ username, userId, userRole, authToken, onLogout, onInvite, onOpenAdminApp, onGenerateRecoveryCode, onOpenBlockedUsers, onOpenDeviceManagement, onDeleteAccount, azienda = false, nomeAzienda = '', onClose }) {  // [palacan-push1] authToken [palacan-azienda58] azienda
   const { t } = useTranslation();
   const testiElimina = useTestiEliminaAccount();  // [palacan-dic21]
 
@@ -383,6 +385,8 @@ function AccountMenu({ username, userId, userRole, authToken, onLogout, onInvite
   const roleLabel = userRole === 'consumer' ? t('dashboard.account_menu.role_personal')  // [palacan-suoni1] tradotto
     : userRole === 'admin' ? t('dashboard.account_menu.role_admin')
     : t('dashboard.account_menu.role_workspace');
+  // [palacan-aggiorna1] sotto il nome c'e' la propria azienda, non una parola generica
+  const sottoIlNome = !nomeAzienda ? roleLabel : userRole === 'admin' ? `${roleLabel}, ${nomeAzienda}` : nomeAzienda;
 
   const normalActions = [
     { icon: Share2, label: t('dashboard.account_menu.invite_friend'), onClick: onInvite, show: Boolean(onInvite) },
@@ -425,7 +429,7 @@ function AccountMenu({ username, userId, userRole, authToken, onLogout, onInvite
           <UserAvatar username={username} size={38} />
           <div className="min-w-0">
             <h3 className={`truncate text-base font-semibold ${T.text}`}>{username ? <Nome di={username} /> : t('dashboard.account_menu.default_username')}</h3>
-            <p className={`text-xs ${T.textFaint}`}>{roleLabel}</p>
+            <p className={`text-xs ${T.textFaint}`}>{sottoIlNome}</p>
           </div>
         </div>
 
@@ -1563,6 +1567,19 @@ const EmptyConversationState = ({ currentUsername, isEnterprise, isAdmin, onCrea
     )}
   </div>
 );
+
+// [palacan-chat60] in azienda: chi c'e' dall'altra parte e un saluto pronto da mandare o cambiare
+const ChatNuovaAzienda = ({ nome, seme, reparto, onSaluta }) => {
+  const x = testoCasa(i18n.language);
+  return (
+    <div className="az-inizio">
+      <Volto username={seme} size={104} reparto={reparto} />
+      <b>{nome}</b>
+      <p>{x.primoMessaggio}</p>
+      <button type="button" className="az-bottone" onClick={() => onSaluta(x.ciao)}>{x.saluta}</button>
+    </div>
+  );
+};
 
 const EmptyMessagesState = () => (
   <div className={`flex min-h-[280px] items-center justify-center rounded-3xl border ${T.borderSoft} ${T.surface}/40 px-6 text-center`}>
@@ -3564,7 +3581,7 @@ const ChatLayout = ({
   // [palacan-grafica2] azienda, senza una chat aperta: la schermata dell'azienda (insegna, conversazioni, da fare), uguale per
   // dipendenti e amministratori. Con una chat aperta, dal computer l'elenco resta a sinistra; sul telefono c'e' solo la chat
   const casa = isEnterprise && !currentRoom?.id;
-  const coloreAzienda = useColoreAzienda(casa ? authToken : null, apiService.getColoreAzienda);  // [palacan-colore1]
+  const coloreAzienda = useColoreAzienda(isEnterprise ? authToken : null, apiService.getColoreAzienda);  // [palacan-colore1] [palacan-aggiorna1] anche con una chat aperta
   usaTemaAzienda(isEnterprise, coloreAzienda);  // [palacan-azienda58] colori, chiaro o scuro: solo in azienda
   const nomeAzienda = currentWorkspaceName || t('dashboard.chat_layout.default_workspace_name');
   // [palacan-azienda58] dalle sezioni si lascia la chat aperta: un messaggio non risulta letto se la chat non si vede
@@ -3572,8 +3589,22 @@ const ChatLayout = ({
     if (dove === 'gestione') { onOpenAdminApp?.(); return; }
     onCloseAdminApp?.();
     setSezione(dove);
-    if (currentRoom?.id && dove !== 'chat') handleBack();
+    if (currentRoom?.id && (dove !== 'chat' || !amministrazioneAperta)) handleBack();  // [palacan-chat60] "Chat" chiude quella aperta
   };
+
+  // [palacan-chat60] Esc chiude la chat, ma solo se non c'e' altro da chiudere prima (finestre, menu, faccine, risposta)
+  const escRef = useRef(null);
+  escRef.current = () => {
+    if (!isEnterprise || !currentRoom?.id || amministrazioneAperta || showActionsMenu || showComposerEmojiPicker || selectionMode) return;
+    if (document.querySelector('.fixed.inset-0, [role="dialog"], .EmojiPickerReact')) return;
+    if (replyingTo) { setReplyingTo(null); return; }
+    handleBack();
+  };
+  useEffect(() => {
+    const tasto = (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) escRef.current?.(); };
+    window.addEventListener('keydown', tasto, true);  // prima degli altri: chi e' aperto adesso e' ancora sulla pagina
+    return () => window.removeEventListener('keydown', tasto, true);
+  }, []);
 
   // [palacan-vel3] Apertura di una chat: i messaggi entrano una volta sola, con una dissolvenza breve; si anima solo un
   // messaggio che arriva DOPO (prima ogni bolla entrava da sola: con tanti messaggi tutta la chat "saltava"). Niente
@@ -3787,6 +3818,7 @@ const ChatLayout = ({
                 onOpenDeviceManagement={() => setShowDeviceManagementPanel(true)}
                 onDeleteAccount={currentUserRole === 'consumer' && onAccountEliminato ? () => setShowEliminaAccount(true) : undefined}  // [palacan-dic21]
                 azienda={isEnterprise}  // [palacan-azienda58]
+                nomeAzienda={isEnterprise ? currentWorkspaceName || '' : ''}  // [palacan-aggiorna1]
         onClose={() => setShowAccountMenu(false)}
               />
             )}
@@ -3967,6 +3999,8 @@ const ChatLayout = ({
                 type="button" onClick={handleBack}
                 className={`rounded-xl p-2 ${T.textMuted} transition-colors duration-150 hover:bg-white/5 hover:${T.text}`}
                 aria-label={t('dashboard.chat_layout.back_to_conversations_aria')}
+                title={t('dashboard.chat_layout.back_to_conversations_aria')}  /* [palacan-freccia1] anche dal computer si esce con la freccia */
+                data-freccia="si"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -4188,7 +4222,9 @@ const ChatLayout = ({
                     ))}
                     </motion.div>
                   ) : (
-                    <EmptyMessagesState />
+                    isEnterprise
+                      ? <ChatNuovaAzienda nome={headerTitle} seme={isCurrentRoomDirect ? otherParticipantNameFromRoomName || headerTitle : currentRoom?.name || headerTitle} reparto={!isCurrentRoomDirect} onSaluta={(testo) => { setMsgInput((p) => p || testo); composerInputRef.current?.focus(); }} />
+                      : <EmptyMessagesState />
                   )}
                   <div ref={messagesEndRef} />
                 </motion.div>
@@ -5050,6 +5086,7 @@ export default function Dashboard({
         reactionLiveEvent={reactionLiveEvent}
         wsReconnectCount={wsReconnectCount}
       />
+      <AvvisoVersione />  {/* [palacan-aggiorna1] */}
       {showAdminApp && (
         <AdminApp
           authToken={authToken}

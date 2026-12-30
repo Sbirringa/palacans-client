@@ -90,7 +90,7 @@
 .az-accesso .az-colori button.az-colore { border-color: rgba(255, 255, 255, 0.4) !important; }
 .az-accesso .az-colori button.az-colore:hover:not(:disabled), .az-accesso .az-colori button.az-colore[aria-pressed='true'] { border-color: #FFFFFF !important; }
 .az-accesso .az-colori button.az-colore:focus-visible { outline-color: #FFFFFF; }
-@media (prefers-color-scheme: dark) { .az-accesso { --az-bottone: var(--az-p, #8ED8D5); --az-su-bottone: #101C1B; --az-sfondo: #111819; --az-carta: #111819; } }
+@media (prefers-color-scheme: dark) { .az-accesso { --az-bottone: var(--az-p, #8ED8D5); --az-su-bottone: #101C1B; --az-sfondo: var(--az-n1, #0A2A2C); --az-carta: var(--az-n1, #0A2A2C); --az-tenue: #B4C6C3; --az-bordo: rgba(255, 255, 255, 0.42); } }
 @media (max-width: 640px) { .az-accesso .az-insegna { min-height: 230px; padding-bottom: 30px; } }
 @media (prefers-reduced-motion: reduce) { .az-accesso :is(.az-nome, .az-modulo) { animation: none; } }
 /* finestre basse: il nome lascia posto al modulo e al pulsante */

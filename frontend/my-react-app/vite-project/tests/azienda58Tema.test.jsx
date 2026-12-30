@@ -31,13 +31,12 @@ describe('[palacan-azienda58] colori', () => {
       expect(contrasto('#FFFFFF', c.d), `${nome}: bianco sul fondo`).toBeGreaterThan(7);
       expect(contrasto('#101C1B', c.p), `${nome}: scuro sul chiaro`).toBeGreaterThan(7);
       expect(contrasto(c.d, chiaro.velo), `${nome}: nome nella bolla`).toBeGreaterThan(4.5);
-      expect(contrasto(c.p, scuro.velo), `${nome}: nome nella bolla, notte`).toBeGreaterThan(4.5);
+      expect(contrasto(c.p, c.n2), `${nome}: nome nella bolla, notte`).toBeGreaterThan(4.5);
       expect(contrasto(chiaro.mu, c.t), `${nome}: ora nella bolla`).toBeGreaterThan(4.5);
-      expect(contrasto(scuro.ink, c.ts), `${nome}: testo nella bolla, notte`).toBeGreaterThan(4.5);
+      expect(contrasto(scuro.ink, c.ts), `${nome}: testo nella bolla, notte`).toBeGreaterThan(6);
+      for (const t of ['ink', 'mu', 'allarme', 'ambra']) for (const f of ['n1', 'n2']) expect(contrasto(scuro[t], c[f]), `${nome}, notte: ${t} su ${f}`).toBeGreaterThan(4.5);  // [palacan-chat60]
     }
-    for (const v of [chiaro, scuro]) {
-      for (const t of ['ink', 'mu', 'allarme', 'ambra']) for (const f of ['carta', 'velo']) expect(contrasto(v[t], v[f]), `${t} su ${f}`).toBeGreaterThan(4.5);
-    }
+    for (const t of ['ink', 'mu', 'allarme', 'ambra']) for (const f of ['carta', 'velo']) expect(contrasto(chiaro[t], chiaro[f]), `${t} su ${f}`).toBeGreaterThan(4.5);
   });
 
   it('il tema ricavato e\' quello del tema generale di adesso e vale solo in azienda', () => {

@@ -152,7 +152,17 @@ describe('[palacan-azienda58] Dashboard', () => {
   });
 
   it('cambiando sezione si lascia la chat: un messaggio non risulta letto se non si vede', () => {
-    expect(dash).toContain("if (currentRoom?.id && dove !== 'chat') handleBack();");
+    expect(dash).toContain("if (currentRoom?.id && (dove !== 'chat' || !amministrazioneAperta)) handleBack();");
+  });
+
+  it('[palacan-chat60] la chat si chiude: freccia (anche dal computer), Chat nella barra, Esc (prima le finestre aperte e la risposta)', () => {
+    const freccia = dash.slice(dash.lastIndexOf('<button', dash.indexOf('data-freccia="si"')), dash.indexOf('data-freccia="si"'));
+    expect(freccia).toContain('onClick={handleBack}');
+    expect(readFileSync('src/styles/azienda.css', 'utf8')).not.toMatch(/chevron-left\)? ?\{ display: none/);
+    const esc = dash.slice(dash.indexOf('escRef.current = () => {'), dash.indexOf("window.addEventListener('keydown', tasto, true)"));
+    expect(esc.indexOf('.fixed.inset-0')).toBeLessThan(esc.indexOf('handleBack()'));
+    expect(esc.indexOf('setReplyingTo(null); return;')).toBeLessThan(esc.indexOf('handleBack()'));
+    expect(esc).toContain('!isEnterprise');
   });
 
   it('le chat aziendali mostrano l\'anteprima vera e "N nuovi messaggi", non un testo fisso', () => {
