@@ -223,6 +223,8 @@ import { assicuraChiaviPq } from './utils/chiaviPq';  // [palacan-pq3]
 import { assicuraFirmaPq, chiavePqFirma } from './utils/firmaPq';  // [palacan-pq5b]
 import { assicuraChiavePrincipale, ripristinaChiavePrincipaleDaBackup, improntaPrincipale } from './utils/chiavePrincipale';  // [palacan-l4c2]
 import { ammessoDaChiavePrincipale } from './utils/fiduciaContatti';  // [palacan-l4c3]
+import { dispositiviPerInvio } from './utils/dispositiviPerInvio';  // [palacan-consumo2]
+import { conChiaveSeServe } from './utils/mioDispositivoRichiedente';  // [palacan-consumo2]
 import { mieiAltriDispositiviFirmati, eMioAltroDispositivo } from './utils/mieiDispositivi';  // [palacan-propri1] chiavi dei miei messaggi ai miei altri dispositivi
 import { impostaScaricatorePqFirma } from './utils/firmaAutore';  // [palacan-pq5b]
 import { oraMessaggio } from './utils/oraMessaggio';  // [palacan-metadati-3.4a]
@@ -2811,7 +2813,7 @@ const checkKeysHealth = useCallback(
         // lato backend sul "vedere i bundle di se stessi").
         let deviceBundles = [];
         try {
-          deviceBundles = await apiService.getDeviceBundles(username, token);
+          deviceBundles = await dispositiviPerInvio(username, token);  // [palacan-consumo2] (ECCEZIONE MIRATA) l'elenco firmato, senza consumare chiavi usa e getta
         } catch (e) {
           console.warn('⚠️ getDeviceBundles fallito per verifica richiesta chiave:', e);
           return;
@@ -2833,12 +2835,14 @@ const checkKeysHealth = useCallback(
           return;
         }
 
+        // [palacan-consumo2] (ECCEZIONE MIRATA) la chiave usa e getta solo dopo il controllo della firma e solo senza sessione
+        const { one_time_key: chiaveUsaEGetta } = await conChiaveSeServe({ username, token, dispositivo: requestingBundle, sessions: peerSessionsRef.current });
         const encrypted = await olmService.encryptForwardedRoomKeyForDevice({
           account,
           username,
           targetDeviceId: requestingDeviceId,
           targetIdentityKey: requestingBundle.identity_key,
-          targetOneTimeKey: requestingBundle.one_time_key,
+          targetOneTimeKey: chiaveUsaEGetta,
           sessions: peerSessionsRef.current,
           roomId,
           sessionId,

@@ -977,7 +977,7 @@ export function saveOlmAccount(username, account) {
 const olmAccountCache = new Map(); // username normalizzato -> { account, pickledSnapshot }
 
 function freeAccountSafely(account) {
-  if (!account) return;
+  if (!account || account.__wbg_ptr === 0) return;  // [palacan-consumo2] (68, ECCEZIONE MIRATA) gia' liberato (uscita: olmAccountRef e' lo stesso oggetto della cache)
   try {
     account.free();
   } catch (e) {
