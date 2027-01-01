@@ -1,25 +1,31 @@
 /* src/components/fotocamera.css  [palacan-camera1]  Fotocamera dell'app: nera come quella del telefono, uguale in ogni tema. */
 .fc { position: fixed; inset: 0; z-index: 330; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #000000; color: #FFFFFF; outline: none; user-select: none; -webkit-user-select: none; }
-.fc header { display: flex; align-items: center; justify-content: space-between; min-height: 68px; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left)); position: relative; }
-.fc header button { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }
-.fc header button:hover { background: rgba(255, 255, 255, 0.24); }
-.fc header p { position: absolute; left: 50%; bottom: 20px; display: flex; align-items: center; gap: 7px; margin: 0; transform: translateX(-50%); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fc header, .fc footer { z-index: 1; }  /* [palacan-camera2] comandi sopra l'inquadratura, che occupa tutto lo schermo */
+.fc header { display: flex; align-items: flex-start; justify-content: space-between; min-height: 68px; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left)); position: relative; }
+.fc header button { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; background: rgba(62, 64, 72, 0.66); color: #FFFFFF; }
+.fc header button:hover { background: rgba(62, 64, 72, 0.9); }
+.fc header p { position: absolute; left: 50%; bottom: 16px; display: flex; align-items: center; gap: 7px; margin: 0; padding: 6px 14px; border-radius: 19px; background: rgba(0, 0, 0, 0.55); white-space: nowrap; transform: translateX(-50%); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .fc header p i { width: 10px; height: 10px; border-radius: 50%; background: #FF453A; animation: fc-batte 1.2s ease-in-out infinite; }
 .fc header p small { font-size: 14px; font-weight: 400; color: #C9CBD2; }
 .fc header p[data-fine] { color: #FF8F85; }
 @keyframes fc-batte { 50% { opacity: 0.25; } }
 .fc button:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
-.fc-scena { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; }
-.fc-scena > video, .fc-scena > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.fc .fc-filmato:focus-visible { outline-offset: -6px; }
+.fc-scena { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; }
+.fc-scena video, .fc-scena > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.fc-scena[data-vista='pieno'] > video { object-fit: cover; }
+.fc-scena[data-vista='alto'] video, .fc-scena[data-vista='alto'] > img { object-position: top; }
+.fc-filmato { position: relative; width: 100%; height: 100%; }
+.fc-filmato i { position: absolute; top: 50%; left: 50%; display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; padding-left: 5px; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(0, 0, 0, 0.55); color: #FFFFFF; }
 .fc-scena > video[hidden] { display: none; }
 .fc-scena > video[data-specchio] { transform: scaleX(-1); }
-.fc-avviso { position: absolute; left: 50%; bottom: 14px; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 16px; transform: translateX(-50%); background: #F3F1EC; color: #0B0C11; font-size: 15px; text-align: center; }
+.fc-avviso { position: absolute; left: 50%; bottom: calc(210px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 16px; transform: translateX(-50%); background: #F3F1EC; color: #0B0C11; font-size: 15px; text-align: center; }
 .fc-errore { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 320px; padding: 24px; text-align: center; }
 .fc-errore p { margin: 0 0 6px; font-size: 16px; line-height: 1.45; }
 .fc-errore button { min-height: 46px; padding: 0 20px; border-radius: 23px; background: rgba(255, 255, 255, 0.14); color: #FFFFFF; font-size: 15px; font-weight: 600; }
-.fc footer { display: grid; justify-items: center; gap: 14px; padding: 16px 20px max(20px, env(safe-area-inset-bottom)); }
-.fc footer small { min-height: 18px; font-size: 13px; color: #C9CBD2; }
-.fc-modo { display: flex; gap: 4px; padding: 4px; border-radius: 22px; background: rgba(255, 255, 255, 0.12); transition: opacity 160ms; }
+.fc footer { display: grid; grid-row: 3; justify-items: center; gap: 12px; padding: 40px 20px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0, 0, 0, 0.62)); }
+.fc footer small { min-height: 18px; font-size: 13px; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+.fc-modo { display: flex; gap: 4px; padding: 4px; border-radius: 22px; background: rgba(62, 64, 72, 0.66); transition: opacity 160ms; }
 .fc-modo[data-ferma] { opacity: 0; }
 .fc-modo button { min-width: 78px; min-height: 36px; padding: 0 16px; border-radius: 18px; color: #FFFFFF; font-size: 15px; font-weight: 600; }
 .fc-modo button[aria-checked='true'] { background: #FFFFFF; color: #000000; }
@@ -30,13 +36,15 @@
 .fc-scatto[data-gira] i { width: 30px; height: 30px; border-radius: 8px; }
 .fc-scatto:disabled { opacity: 0.45; }
 .fc .fc-scegli { display: flex; justify-content: center; gap: 12px; }
-.fc-scegli button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; max-width: 220px; min-height: 52px; padding: 0 18px; border-radius: 26px; background: rgba(255, 255, 255, 0.14); color: #FFFFFF; font-size: 16px; font-weight: 600; }
+.fc-scegli button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; max-width: 220px; min-height: 52px; padding: 0 18px; border-radius: 26px; background: rgba(62, 64, 72, 0.78); color: #FFFFFF; font-size: 16px; font-weight: 600; }
+.fc-scegli .fc-ruota { flex: none; width: 52px; padding: 0; }  /* [palacan-video1] */
 .fc-scegli .fc-usa { background: #FFFFFF; color: #000000; }
 @media (max-height: 480px) and (orientation: landscape) {  /* telefono di traverso: i comandi vanno di lato */
   .fc { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); }
   .fc header { flex-direction: column; min-height: 0; }
   .fc header p { position: fixed; top: 14px; bottom: auto; }
-  .fc footer { align-content: center; padding: 14px max(20px, env(safe-area-inset-right)) 14px 16px; }
+  .fc-avviso { bottom: 14px; }
+  .fc footer { grid-row: 1; grid-column: 3; align-content: center; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.62)); padding: 14px max(20px, env(safe-area-inset-right)) 14px 16px; }
   .fc .fc-scegli { flex-direction: column; }
   .fc-scegli button { flex: none; }
 }

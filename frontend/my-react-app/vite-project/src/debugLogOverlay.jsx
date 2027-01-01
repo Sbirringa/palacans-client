@@ -81,6 +81,12 @@ export default function DebugLogOverlay() {
   }, [lines]);
 
   if (!enabled) return null;
+  // [palacan-video1] chiuso e' un bollino a lato: la striscia in fondo copriva meta' dei pulsanti (microfono, invio, "Usa video")
+  if (collapsed) {
+    return (
+      <button type="button" onClick={() => setCollapsed(false)} aria-label="Debug log" style={{ position: 'fixed', left: 0, top: '34%', zIndex: 99999, padding: '8px 7px', borderRadius: '0 12px 12px 0', background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: '11px' }}>🐛 {lines.length}</button>
+    );
+  }
 
   return (
     <div

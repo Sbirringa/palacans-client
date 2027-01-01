@@ -283,6 +283,7 @@ import { aggiornaLimiti } from './utils/limitiFile';  // [palacan-limiti2]
 import { copiaMedia, fermaCopia } from './utils/copiaMedia';  // [palacan-limiti1]
 import { avviaInvio, fermaInvii } from './utils/inviiInCorso';  // [palacan-allegati2] [palacan-app69]
 import { dimenticaAperti } from './utils/fileAperti';  // [palacan-allegati2]
+import { senzaCopertine } from './utils/copertina';  // [palacan-video1]
 import { togliPezzi } from './utils/archivioFile';  // [palacan-allegati2]
 import { nuovoCodicePersona } from './utils/accessoAzienda';  // [palacan-nomiaz2]
 import { ricordaColore } from './utils/coloreAzienda';  // [palacan-colore1]
@@ -507,7 +508,7 @@ export const saveSentMessagesCache = (username, cache) => {
       entries.length > SENT_CACHE_MAX_ENTRIES
         ? entries.slice(entries.length - SENT_CACHE_MAX_ENTRIES)
         : entries;
-    salvaLocale(getSentCacheKey(username), Object.fromEntries(trimmed));
+    salvaLocale(getSentCacheKey(username), senzaCopertine(Object.fromEntries(trimmed)));  // [palacan-video1]
   } catch (_) {}
 };
 

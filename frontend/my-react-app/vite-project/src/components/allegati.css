@@ -10,6 +10,10 @@ html.az-tema { --al-carta: var(--carta); --al-velo: var(--velo); --al-ink: var(-
 .al-n2 .al-media, .al-n4 .al-media, .al-n3 .al-media:not(:first-child) { aspect-ratio: 1 !important; }
 .al-media { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border-radius: 6px; background: rgba(0, 0, 0, 0.25); color: #FFFFFF; }
 .al-media > img, .al-media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.al-media > video.al-pronto { opacity: 0; pointer-events: none; }  /* [palacan-video1] */
+.al-media > video { background: #000000; }
+.al-sopra { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; color: #FFFFFF; }
+.al-sopra > small { position: absolute; left: 8px; bottom: 7px; padding: 1px 7px; border-radius: 9px; background: rgba(0, 0, 0, 0.6); font-size: 12px; }
 .al-media > .al-mini { filter: blur(14px); transform: scale(1.15); }
 .al-media > small { position: absolute; left: 8px; bottom: 7px; padding: 1px 7px; border-radius: 9px; background: rgba(0, 0, 0, 0.6); font-size: 12px; }
 .al-centro { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -69,6 +73,12 @@ html.az-tema :is(.al-dati, .al-audio) small, html.az-tema .al-secondi, html.az-t
 .al-invio { display: flex; align-items: center; gap: 6px; align-self: flex-end; width: min(300px, 78vw); padding: 10px 6px 10px 14px; border-radius: 20px 20px 6px 20px; background: var(--al-carta); border: 1px solid var(--al-linea); color: var(--al-ink); }
 .al-invio > button { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; color: var(--al-mu); }
 .al-invio small { color: var(--al-mu); }
+.al-invio-media { position: relative; display: block; width: min(240px, 64vw); padding: 4px; }  /* [palacan-video1] */
+.al-invio-media > img, .al-invio-media > .al-vuoto { display: block; width: 100%; min-height: 130px; max-height: 320px; border-radius: 16px 16px 4px 16px; object-fit: cover; filter: brightness(0.72); }
+.al-invio-media > button { position: absolute; top: 50%; left: 50%; width: 56px; height: 56px; transform: translate(-50%, -50%); color: #FFFFFF; }
+.al-invio-media > small, .al-invio-media > b { position: absolute; bottom: 12px; padding: 2px 9px; border-radius: 10px; background: rgba(0, 0, 0, 0.62); color: #FFFFFF; font-size: 12.5px; }
+.al-invio-media > small { left: 12px; font-variant-numeric: tabular-nums; }
+.al-invio-media > b { right: 12px; }
 .al-errore small { color: var(--al-allarme) !important; }
 
 .al-velo { position: fixed; inset: 0; z-index: 310; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(4, 5, 8, 0.6); }

@@ -7,6 +7,7 @@ import { VERSIONE } from './allegatiCifrati';
 import { allegatiDelMessaggio, testoAllegati } from './allegatiMessaggio';
 import { aggiornaLimiti, limiteMese } from './limitiFile';  // [palacan-limiti2]
 import { aggiungiConsumo, consumoDelMese } from './consumoFile';  // [palacan-limiti1]
+import { ricordaAperto } from './fileAperti';  // [palacan-video1]
 import { eliminaFile, inviaFile } from './invioFile';
 import { limiteByte, prepara, totaleMassimo, MB } from './preparaAllegati';
 
@@ -42,8 +43,9 @@ async function lavora(chiave) {
       const inizio = prima;
       const mandato = await inviaFile({ blob: p.blob, roomId: stanza.id, token, io, aTempo, segnale: fermo.signal, avanza: (q) => aggiorna(chiave, { parte: (inizio + q * p.blob.size) / totale }) });
       prima += p.blob.size;
-      const { nome, tipo, larga, alta, mini, secondi, voce } = p;
-      voci.push({ ...mandato, nome, tipo, larga, alta, mini, secondi, voce });
+      const { nome, tipo, larga, alta, mini, copertina, secondi, voce } = p;
+      voci.push({ ...mandato, nome, tipo, larga, alta, mini, copertina, secondi, voce });
+      if (larga) ricordaAperto(mandato.id, p.blob);  // [palacan-video1] chi manda rivede subito la sua foto o il suo video
     }
     const allegati = allegatiDelMessaggio({ allegati: { v: VERSIONE, dida, voci } });  // le stesse regole di chi lo ricevera'
     if (fermo.signal.aborted) throw Object.assign(new Error('annullato'), { codice: 'annullato' });

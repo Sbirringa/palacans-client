@@ -4,6 +4,7 @@
 // anteprima sfocata che viaggia nel messaggio. Tutto sul dispositivo.
 import { limitiFile } from './limitiFile';  // [palacan-limiti2] i numeri li decide il proprietario dal pannello
 import { MAX_VOCI, genereDi, nomePulito, tipoPulito } from './allegatiMessaggio';
+import { conVideo, copertinaPer } from './copertina';  // [palacan-video1]
 import { togliDati } from './togliDati';  // [palacan-posizione1]
 
 export const MB = 1024 * 1024;
@@ -70,19 +71,10 @@ async function foto(file, originale) {
 }
 
 async function filmato(file, secondiGirati) {
-  const url = URL.createObjectURL(file);
-  const v = document.createElement('video');
-  try {
-    v.muted = true;
-    v.playsInline = true;
-    v.preload = 'auto';
-    await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; setTimeout(ko, 8000); v.src = url; });
+  return conVideo(file, (v) => {
     const { videoWidth: larga, videoHeight: alta, duration } = v;
-    return { blob: file, larga, alta, mini: miniDi(v, larga, alta), secondi: Number.isFinite(duration) ? duration : secondiGirati };
-  } finally {
-    v.removeAttribute('src');
-    URL.revokeObjectURL(url);
-  }
+    return { blob: file, larga, alta, mini: miniDi(v, larga, alta), copertina: copertinaPer(v, larga, alta), secondi: Number.isFinite(duration) ? duration : secondiGirati };
+  });
 }
 
 const eHeic = (f) => /^image\/hei[cf]/.test(tipoPulito(f.type)) || /\.hei[cf]$/i.test(f.name || '');

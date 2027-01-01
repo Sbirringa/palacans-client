@@ -12,6 +12,9 @@ const TETTO_BYTE = 200 * 1024 * 1024;  // rete di sicurezza: i limiti veri li de
 const MAX_DIDA = 4000;
 const MAX_NOME = 120;
 const MAX_MINI = 2400;
+const MAX_COPERTINA = 24000;  // [palacan-video1]
+const MAX_COPERTINE = 3;
+const JPEG64 = /^\/9j\/[A-Za-z0-9+/]+={0,2}$/;
 const GENERI = {
   immagine: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
   video: ['video/mp4', 'video/webm', 'video/quicktime'],
@@ -64,7 +67,8 @@ function voceValida(v) {
     const larga = numero(v.larga, 20000);
     const alta = numero(v.alta, 20000);
     if (larga && alta) Object.assign(voce, { larga, alta });
-    if (typeof v.mini === 'string' && v.mini.length <= MAX_MINI && /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(v.mini)) voce.mini = v.mini;  // solo JPEG
+    if (typeof v.mini === 'string' && v.mini.length <= MAX_MINI && JPEG64.test(v.mini)) voce.mini = v.mini;  // solo JPEG
+    if (genere === 'video' && typeof v.copertina === 'string' && v.copertina.length <= MAX_COPERTINA && JPEG64.test(v.copertina)) voce.copertina = v.copertina;  // [palacan-video1]
   }
   if (genere === 'audio' || genere === 'video') {
     const secondi = numero(v.secondi, 6 * 3600);
@@ -81,6 +85,7 @@ export function allegatiDelMessaggio(contenuto) {
     if (!a || typeof a !== 'object' || a.v !== VERSIONE || !Array.isArray(a.voci)) return undefined;
     const voci = a.voci.slice(0, MAX_VOCI).map(voceValida).filter(Boolean);
     if (!voci.length) return undefined;
+    voci.filter((v) => v.copertina).slice(MAX_COPERTINE).forEach((v) => { delete v.copertina; });
     return { v: VERSIONE, dida: typeof a.dida === 'string' ? a.dida.slice(0, MAX_DIDA) : '', voci };
   } catch (_) {
     return undefined;

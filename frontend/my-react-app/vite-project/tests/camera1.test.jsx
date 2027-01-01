@@ -1,7 +1,7 @@
 // tests/camera1.test.jsx  [palacan-camera1]  Il menu "+", la fotocamera dell'app e i limiti dei video.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { MAX_VIDEO_S, bitVideo, durataVera, formatoVideo, misureVideo, registraVideo } from '../src/utils/registraVideo';
+import { MAX_VIDEO_S, bitVideo, comeSiVede, durataVera, parteVisibile, formatoVideo, misureVideo, registraVideo } from '../src/utils/registraVideo';
 import { limiteByte, MB } from '../src/utils/preparaAllegati';
 import { BottoneAllega } from '../src/components/Allegati.jsx';
 
@@ -48,6 +48,17 @@ describe('[palacan-camera1] video girati dall\'app', () => {
     expect(misureVideo(1080, 1920)).toEqual({ larga: 720, alta: 1280 });
     expect(misureVideo(641, 479)).toEqual({ larga: 642, alta: 480 });
     expect(formatoVideo()).toContain('avc1');
+  });
+  it('[palacan-camera2] riempie lo schermo se taglia poco, altrimenti resta intera; si prende solo quello che si vede', () => {
+    const v = { videoWidth: 1080, videoHeight: 1920 };
+    expect(comeSiVede(v, 390, 760)).toBe('pieno');   // iPhone in Safari
+    expect(comeSiVede(v, 390, 844)).toBe('alto');    // app sulla Home, schermo lungo: niente tagli, nero sotto i comandi
+    expect(comeSiVede({ videoWidth: 640, videoHeight: 480 }, 1900, 950)).toBe('intero');
+    expect(comeSiVede({ videoWidth: 0, videoHeight: 0 }, 390, 760)).toBe('intero');
+    const p = parteVisibile({ ...v, clientWidth: 390, clientHeight: 760 });
+    expect(p).toEqual({ x: 48, y: 0, l: 985, a: 1920 });
+    expect(Math.abs(p.l / p.a - 390 / 760)).toBeLessThan(0.002);
+    expect(parteVisibile({ ...v, clientWidth: 390, clientHeight: 844 })).toEqual({ x: 0, y: 0, l: 1080, a: 1920 });
   });
   const gira = async (piu = {}) => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });

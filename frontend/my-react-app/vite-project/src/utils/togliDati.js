@@ -7,9 +7,9 @@
 
 const ROVINATO = () => new Error('foto_non_leggibile');
 const MASSIMO_INDICE = 64 * 1024 * 1024;  // l'indice di un video di ore sta in pochi MB: oltre, il file e' finto
-const testo = (b, i, n) => String.fromCharCode(...b.subarray(i, i + n));
-const vista = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
-const leggi = async (blob, da = 0, a = blob.size) => new Uint8Array(await blob.slice(da, a).arrayBuffer());
+export const testo = (b, i, n) => String.fromCharCode(...b.subarray(i, i + n));
+export const vista = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
+export const leggi = async (blob, da = 0, a = blob.size) => new Uint8Array(await blob.slice(da, a).arrayBuffer());
 
 // ── JPEG ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Come va girata la foto: l'unico dato da tenere, altrimenti si vedrebbe storta. */
@@ -168,7 +168,7 @@ function tiff(b) {
 }
 
 // ── MP4, MOV, HEIC, AVIF: scatole dentro scatole ──────────────────────────────────────────────────────────────────────
-function scatole(b, da, a) {
+export function scatole(b, da, a) {
   const v = vista(b);
   const r = [];
   for (let i = da; i + 8 <= a;) {

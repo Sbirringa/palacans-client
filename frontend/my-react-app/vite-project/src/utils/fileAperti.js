@@ -1,6 +1,8 @@
 // src/utils/fileAperti.js  [palacan-allegati2]
 // File aperti in questa pagina: id -> indirizzo locale. Se ne tengono 40; quelli sullo schermo ("in uso") non si tolgono mai,
 // altrimenti con tante foto una gia' mostrata diventerebbe un riquadro rotto.
+import { dimenticaCopertine } from './copertina';
+
 const MASSIMO = 40;
 const aperti = new Map();
 const dati = new Map();  // [palacan-foto1] id -> il file gia' aperto, per salvarlo subito (su iPhone dopo un'attesa non si puo' piu')
@@ -33,5 +35,6 @@ export function trattieni(id) {
 }
 /** Messaggio eliminato o scaduto, uscita dall'account: via anche dalla memoria. */
 export function dimenticaAperti(ids = [...aperti.keys()]) {
+  dimenticaCopertine(arguments.length ? ids : undefined);  // [palacan-video1]
   for (const id of ids) if (aperti.has(id)) togli(id);
 }

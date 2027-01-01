@@ -33,7 +33,7 @@ import { usaIndietroDallaChat } from '../utils/indietroChat';  // [palacan-mobil
 import { usaGestiBolla } from '../utils/gestiBolla';  // [palacan-ui2] tieni premuto, scorri per rispondere, doppio tocco
 import MenuMessaggio from '../components/MenuMessaggio';  // [palacan-ui2]
 import { AllegatiBolla, AnteprimaInvio, BarraVoce, BottoneAllega, InvioInCorso, salvaVoci } from '../components/Allegati';  // [palacan-allegati2]
-import { testoAllegato } from '../components/testiAllegati';  // [palacan-allegati2]
+import { riassuntoAllegati, testoAllegato } from '../components/testiAllegati';  // [palacan-allegati2]
 import { REGOLE_CAMBIATE } from '../components/RegoleMessaggi';  // [palacan-app74]
 import { testoReparti } from '../components/testiReparti';  // [palacan-reparti1]
 import MediaChat from '../components/MediaChat';  // [palacan-media1]
@@ -3278,7 +3278,7 @@ const ChatLayout = ({
   const handleSetReplyingTo = useCallback((msg) => {
     setReplyingTo({
       id: msg?.id,
-      text: msg?.text || t('dashboard.chat_layout.default_message_text'),
+      text: (msg?.allegati ? riassuntoAllegati(msg.allegati, i18n.language) : msg?.text) || t('dashboard.chat_layout.default_message_text'),  // [palacan-video1]
       sender: msg?.type === 'self' ? (currentUsername || t('dashboard.chat_layout.you')) : (msg?.sender || msg?.sender_username || t('dashboard.chat_layout.default_sender')),
     });
     requestAnimationFrame(() => composerInputRef.current?.focus()); // [palacan-messaggi] dopo "Rispondi" si scrive subito
@@ -4491,7 +4491,7 @@ const ChatLayout = ({
                       onBlur={() => window.scrollTo(0, 0)}
                       placeholder={t('dashboard.chat_layout.message_placeholder')}
                       className={`block w-full resize-none border-none bg-transparent py-1.5 text-sm leading-5 ${T.text} outline-none placeholder:${T.textFaint}`}
-                      autoFocus
+                      autoFocus={!schermoTouch()}  /* [palacan-video1] sul telefono aprire una chat apriva anche la tastiera */
                     />
                     <div className="relative shrink-0" ref={composerEmojiPickerRef}>
                       <button
@@ -4866,7 +4866,8 @@ export default function Dashboard({
   useEffect(() => {
     if (!currentRoom?.id || messagesLoading) return;
     const lista = Array.isArray(messages) ? messages : [];
-    const ultimo = [...lista].reverse().find((m) => m && (m.text || m.body)) || null;
+    const trovato = [...lista].reverse().find((m) => m && (m.text || m.body)) || null;
+    const ultimo = trovato?.allegati ? { ...trovato, text: riassuntoAllegati(trovato.allegati, i18n.language) } : trovato;  // [palacan-video1] "Video", non il nome del file
     const suaChat = ultimo && (ultimo.room_id || ultimo.roomId);
     if (suaChat && normalizeRoomId(suaChat) !== normalizeRoomId(currentRoom.id)) return;  // messaggi della chat di prima
     const mio = Boolean(ultimo && (ultimo.type === 'self' || String(ultimo.sender || '').toLowerCase() === String(currentUsername || '').toLowerCase()));

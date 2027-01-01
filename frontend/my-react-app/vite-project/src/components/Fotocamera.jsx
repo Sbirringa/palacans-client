@@ -4,8 +4,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Camera, RotateCcw, SwitchCamera, X } from 'lucide-react';
-import { durataVera, MAX_VIDEO_S, registraVideo, scattaFoto, videoPossibile } from '../utils/registraVideo';
+import { Camera, Play, RotateCcw, RotateCw, SwitchCamera, X } from 'lucide-react';
+import { comeSiVede, MAX_VIDEO_S, registraVideo, scattaFoto, videoPossibile } from '../utils/registraVideo';
+import { ruota, siRuota } from '../utils/ruotaMedia';  // [palacan-video1]
 import { minutiSecondi, testoAllegato } from './testiAllegati';
 import './fotocamera.css';
 
@@ -13,20 +14,30 @@ export const fotocameraPossibile = () => Boolean(navigator.mediaDevices?.getUser
 
 const ferma = (e) => e.stopPropagation();  // un tocco qui non deve muovere la chat che sta sotto
 
-function Anteprima({ file }) {
+function Anteprima({ file, nomi }) {
   const [url, setUrl] = useState(null);
+  const [fermo, setFermo] = useState(false);
   useEffect(() => {
     const u = URL.createObjectURL(file);
     setUrl(u);
     return () => URL.revokeObjectURL(u);
   }, [file]);
   if (!url) return null;
-  return file.type.startsWith('video/') ? <video src={url} controls playsInline autoPlay loop onLoadedMetadata={durataVera(file.type)} /> : <img src={url} alt="" />;
+  if (!file.type.startsWith('video/')) return <img src={url} alt="" />;
+  // [palacan-camera2] a tutto schermo la barra del lettore finirebbe sotto i comandi: un tocco ferma e fa ripartire
+  const tocca = (e) => { const v = e.currentTarget.querySelector('video'); if (v.paused) v.play().catch(() => {}); else v.pause(); };
+  return (
+    <button type="button" className="fc-filmato" onClick={tocca} aria-label={fermo ? nomi.ascolta : nomi.pausa}>
+      <video src={url} poster={file.primo} playsInline autoPlay loop onPause={() => setFermo(true)} onPlay={() => setFermo(false)} />
+      {fermo && <i aria-hidden="true"><Play size={34} fill="currentColor" /></i>}
+    </button>
+  );
 }
 
 export default function Fotocamera({ azienda, onScelti, onChiudi, onTelefono }) {
   const { i18n } = useTranslation();
-  const x = testoAllegato(i18n?.language).camera;
+  const testi = testoAllegato(i18n?.language);
+  const x = testi.camera;
   const [verso, setVerso] = useState('environment');
   const [modo, setModo] = useState('foto');
   const [stato, setStato] = useState('apro');  // apro | pronta | avvio | registro | errore
@@ -73,6 +84,25 @@ export default function Fotocamera({ azienda, onScelti, onChiudi, onTelefono }) 
     document.addEventListener('visibilitychange', vista);
     return () => { document.removeEventListener('visibilitychange', vista); spegni(); };
   }, [apri, spegni, fatto]);
+  // [palacan-camera2] l'inquadratura riempie lo schermo; dove taglierebbe troppo resta intera
+  const [vista, setVista] = useState('intero');
+  useEffect(() => {
+    const v = video.current;
+    if (fatto || !v) return undefined;
+    const misura = () => setVista(comeSiVede(v, v.clientWidth, v.clientHeight));
+    const eventi = ['loadedmetadata', 'resize'];
+    eventi.forEach((e) => v.addEventListener(e, misura));
+    window.addEventListener('resize', misura);
+    misura();
+    return () => { eventi.forEach((e) => v.removeEventListener(e, misura)); window.removeEventListener('resize', misura); };
+  }, [fatto]);
+  const [traverso, setTraverso] = useState(false);
+  const [giro90, setGiro90] = useState(false);
+  const gira90 = async () => {
+    setGiro90(true);
+    try { const f = await ruota(fatto); if (viva.current) { setFatto(f); setTraverso((v) => !v); } } catch (_) { if (viva.current) setAvviso(x.errore); }
+    if (viva.current) setGiro90(false);
+  };
   const viva = useRef(true);
   useEffect(() => {
     viva.current = true;
@@ -127,8 +157,8 @@ export default function Fotocamera({ azienda, onScelti, onChiudi, onTelefono }) 
         {gira && <p role="timer" data-fine={n >= massimo - 10 ? 'si' : undefined}><i aria-hidden="true" />{minutiSecondi(n)} <small>/ {minutiSecondi(massimo)}</small></p>}
         {!fatto && !gira && piuDiUna && <button type="button" onClick={() => setVerso((v) => (v === 'user' ? 'environment' : 'user'))} aria-label={x.gira} title={x.gira}><SwitchCamera size={22} aria-hidden="true" /></button>}
       </header>
-      <div className="fc-scena">
-        {fatto ? <Anteprima file={fatto} /> : <video ref={video} muted playsInline autoPlay data-specchio={verso === 'user' ? 'si' : undefined} hidden={stato === 'errore'} />}
+      <div className="fc-scena" data-vista={fatto && traverso ? 'intero' : vista}>
+        {fatto ? <Anteprima file={fatto} nomi={testi} /> : <video ref={video} muted playsInline autoPlay data-specchio={verso === 'user' ? 'si' : undefined} hidden={stato === 'errore'} />}
         {!fatto && stato === 'errore' && (
           <div className="fc-errore">
             <Camera size={30} aria-hidden="true" />
@@ -141,7 +171,8 @@ export default function Fotocamera({ azienda, onScelti, onChiudi, onTelefono }) 
       </div>
       {fatto ? (
         <footer className="fc-scegli">
-          <button type="button" onClick={() => { setFatto(null); setN(0); }}><RotateCcw size={18} aria-hidden="true" />{x.riprova}</button>
+          <button type="button" onClick={() => { setFatto(null); setN(0); setTraverso(false); setAvviso(''); }}><RotateCcw size={18} aria-hidden="true" />{x.riprova}</button>
+          {siRuota(fatto) && <button type="button" className="fc-ruota" disabled={giro90} onClick={gira90} aria-label={x.ruota} title={x.ruota}><RotateCw size={20} aria-hidden="true" /></button>}
           <button type="button" className="fc-usa" onClick={() => onScelti([fatto])}>{filmato ? x.usaVideo : x.usaFoto}</button>
         </footer>
       ) : stato !== 'errore' && (

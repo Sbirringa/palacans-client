@@ -18,6 +18,7 @@ import { useZoom } from '../utils/zoomFoto';
 import { prossimaVelocita, useVelocita, velocita } from '../utils/velocitaVoce';
 import Fotocamera, { fotocameraPossibile } from './Fotocamera';  // [palacan-camera1]
 import { durataVera } from '../utils/registraVideo';
+import { copertinaDaQui, fotogrammaDi } from '../utils/copertina';  // [palacan-video1]
 import Nome from './Nome';
 import { registraVoce } from '../utils/registraVoce';
 import { megabyte, minutiSecondi, testoAllegato } from './testiAllegati';
@@ -75,19 +76,75 @@ export function Anello({ parte, children }) {
 }
 const Barra = ({ parte, rossa = false }) => <span className={`al-barra ${rossa ? 'al-rossa' : ''}`} style={{ '--p': Math.max(0, Math.min(1, parte)) }}><i /></span>;
 
+// [palacan-video1] la prima immagine di un video: quella arrivata col messaggio, oppure ricavata dal file se e' gia' qui
+function useCopertina(voce, url, io, vicino) {
+  const [qui, setQui] = useState(null);
+  const serve = voce.genere === 'video' && !voce.copertina && vicino;
+  useEffect(() => {
+    if (!serve) return undefined;
+    let via = false;
+    const dati = datiAperti(voce.id);
+    (dati ? fotogrammaDi(dati) : copertinaDaQui(voce, io)).then((u) => { if (!via && u) setQui(u); });
+    return () => { via = true; };
+  }, [serve, voce, url, io]);
+  return voce.copertina ? `data:image/jpeg;base64,${voce.copertina}` : qui;
+}
+function useFotogramma(file, video) {
+  const [u, setU] = useState(video ? file.primo || null : null);
+  useEffect(() => {
+    if (!video) return undefined;
+    let via = false;
+    fotogrammaDi(file).then((x) => { if (!via) setU(x); });
+    return () => { via = true; };
+  }, [file, video]);
+  return u;
+}
+
+/** Un video nella bolla: copertina nitida e un tocco solo. Il lettore e' gia' nella pagina e si "accende" dentro il tocco: altrimenti
+ *  l'iPhone, finito lo scaricamento, chiederebbe di toccare una seconda volta. */
+function VideoBolla({ voce, forma, ...dove }) {
+  const [x] = useTesti();
+  const [ref, vicino] = useVicino();
+  const [s, apri] = useFile(voce, dove.roomId, dove.token, dove.io, false);
+  const [toccato, setToccato] = useState(false);
+  const copertina = useCopertina(voce, s.url, dove.io, vicino);
+  const lettore = useRef(null);
+  const gira = toccato && Boolean(s.url);
+  useEffect(() => { if (gira) lettore.current?.play()?.catch?.(() => {}); }, [gira]);
+  const tocca = (e) => { e.stopPropagation(); setToccato(true); try { if (!s.url) lettore.current?.load(); } catch (_) { /* facoltativo */ } apri(); };
+  return (
+    <div ref={ref} className="al-media" style={forma}>
+      {copertina ? <img src={copertina} alt="" /> : voce.mini ? <img className="al-mini" src={`data:image/jpeg;base64,${voce.mini}`} alt="" /> : <span className="al-mini" />}
+      <video ref={lettore} className={gira ? undefined : 'al-pronto'} src={gira ? s.url : undefined} poster={copertina || undefined} controls={gira} autoPlay={gira} playsInline preload={gira ? 'auto' : 'none'} tabIndex={gira ? undefined : -1} aria-hidden={gira ? undefined : 'true'} onLoadedMetadata={durataVera(voce.tipo)} />
+      {!gira && (
+        <button type="button" className="al-sopra" onClick={tocca} aria-label={`${x.ascolta}: ${voce.nome}`}>
+          <span className="al-centro">{s.errore ? <em>{x[s.errore] || x.errori.rete}<RotateCw size={15} aria-hidden="true" /></em> : s.parte != null ? <Anello parte={s.parte} /> : <b><Play size={22} fill="currentColor" aria-hidden="true" /></b>}</span>
+          {voce.secondi ? <small>{minutiSecondi(voce.secondi)}</small> : null}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Una foto o un video in piccolo. Nella chat il video parte li' dentro; nella sezione Media (quadrato) si apre a tutto schermo. */
-export function Riquadro({ voce, onApri, quadrato = false, ...dove }) {
+export function Riquadro(tutto) {
+  const { voce, quadrato = false, onApri: _, ...dove } = tutto;
+  if (voce.genere === 'video' && !quadrato) return <VideoBolla voce={voce} forma={formaDi(voce)} {...dove} />;
+  return <Tessera {...tutto} />;
+}
+const formaDi = (v, quadrato) => ({ aspectRatio: quadrato ? '1' : v.larga && v.alta ? `${Math.max(0.6, Math.min(1.9, v.larga / v.alta))}` : '4 / 3' });
+function Tessera({ voce, onApri, quadrato = false, ...dove }) {
   const [x] = useTesti();
   const [ref, vicino] = useVicino();
   const foto = voce.genere === 'immagine';
   const [s, apri] = useFile(voce, dove.roomId, dove.token, dove.io, foto && voce.byte <= DA_SOLE_MB * MB, vicino || !foto);
-  const forma = { aspectRatio: quadrato ? '1' : voce.larga && voce.alta ? `${Math.max(0.6, Math.min(1.9, voce.larga / voce.alta))}` : '4 / 3' };
-  if (s.url && !foto && !quadrato) return <div className="al-media" style={forma}><video src={s.url} controls playsInline preload="metadata" onLoadedMetadata={durataVera(voce.tipo)} /></div>;
+  const forma = formaDi(voce, quadrato);
+  const copertina = useCopertina(voce, s.url, dove.io, vicino);
   const mostra = foto && vicino && s.url;
   const tocca = (e) => { e.stopPropagation(); if (foto || quadrato) onApri(voce); else apri(); };
   return (
     <button ref={ref} type="button" className="al-media" style={forma} onClick={tocca} aria-label={`${foto ? x.apri : x.ascolta}: ${voce.nome}`}>
-      {voce.mini ? <img className="al-mini" src={`data:image/jpeg;base64,${voce.mini}`} alt="" /> : <span className="al-mini" />}
+      {copertina ? <img src={copertina} alt="" /> : voce.mini ? <img className="al-mini" src={`data:image/jpeg;base64,${voce.mini}`} alt="" /> : <span className="al-mini" />}
       {mostra && <img src={s.url} alt={voce.nome} />}
       {!mostra && <span className="al-centro">{s.errore ? <em>{x[s.errore] || x.errori.rete}<RotateCw size={15} aria-hidden="true" /></em> : s.parte != null ? <Anello parte={s.parte} /> : (!foto || voce.byte > DA_SOLE_MB * MB) && <b>{foto ? <Download size={20} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />}</b>}</span>}
       {!foto && voce.secondi ? <small>{minutiSecondi(voce.secondi)}</small> : null}
@@ -172,11 +229,12 @@ function FotoVisore({ url, nome, onZoom }) {
 function ContenutoVisore({ voce, onZoom, onPronto, ...dove }) {
   const [x] = useTesti();
   const [s, apri] = useFile(voce, dove.roomId, dove.token, dove.io, true);
+  const copertina = useCopertina(voce, s.url, dove.io, true);
   useEffect(() => { onPronto(Boolean(s.url)); }, [s.url, onPronto]);
-  if (s.url) return voce.genere === 'immagine' ? <FotoVisore url={s.url} nome={voce.nome} onZoom={onZoom} /> : <div className="al-scena"><video src={s.url} controls autoPlay playsInline onLoadedMetadata={durataVera(voce.tipo)} /></div>;
+  if (s.url) return voce.genere === 'immagine' ? <FotoVisore url={s.url} nome={voce.nome} onZoom={onZoom} /> : <div className="al-scena"><video src={s.url} poster={copertina || undefined} controls autoPlay playsInline onLoadedMetadata={durataVera(voce.tipo)} /></div>;
   return (
     <div className="al-scena">
-      {voce.mini && <img className="al-mini-grande" src={`data:image/jpeg;base64,${voce.mini}`} alt="" />}
+      {copertina ? <img src={copertina} alt="" /> : voce.mini && <img className="al-mini-grande" src={`data:image/jpeg;base64,${voce.mini}`} alt="" />}
       <span className="al-centro">{s.errore ? <button type="button" className="al-riprova" onClick={apri}>{x[s.errore] || x.errori.rete}<RotateCw size={16} aria-hidden="true" /></button> : <Anello parte={s.parte} />}</span>
     </div>
   );
@@ -255,12 +313,38 @@ export function AllegatiBolla({ allegati, messaggio, onElimina, ...dove }) {
   );
 }
 
+// [palacan-video1] foto e video che partono si vedono gia' come nella chat, con l'anello sopra: prima compariva una scheda col nome del file
+function CopertinaInvio({ file }) {
+  const video = genereDi(file.type) === 'video';
+  const fotogramma = useFotogramma(file, video);
+  const [foto, setFoto] = useState(null);
+  useEffect(() => {
+    if (video) return undefined;
+    const u = URL.createObjectURL(file);
+    setFoto(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file, video]);
+  const u = video ? fotogramma : foto;
+  return u ? <img src={u} alt="" /> : <span className="al-vuoto" />;
+}
+
 /** Un invio in corso, in fondo alla chat: percentuale, MB, annulla o riprova. */
 export function InvioInCorso({ invio }) {
   const [x, lingua] = useTesti();
   const { chiave, nomi, stato, parte, totaleMb, motivo, vocale } = invio;
   const errore = stato === 'errore';
   const nome = vocale ? x.vocale : nomi.length > 1 ? `${nomi[0]} +${nomi.length - 1}` : nomi[0];
+  const media = (invio.dati?.files || []).filter((f) => !f.vocale && ['immagine', 'video'].includes(genereDi(f.type)));
+  if (media.length && media.length === nomi.length && !errore) {
+    return (
+      <div className="al-invio al-invio-media" role="group" aria-label={nome}>
+        <CopertinaInvio file={media[0]} />
+        <button type="button" onClick={() => annullaInvio(chiave)} aria-label={x.annulla} title={x.annulla}><Anello parte={parte}><X size={20} aria-hidden="true" /></Anello></button>
+        <small>{stato === 'preparo' ? x.preparo : `${megabyte(parte * totaleMb * MB, lingua)} ${x.di} ${megabyte(totaleMb * MB, lingua)}`}</small>
+        {media.length > 1 && <b>+{media.length - 1}</b>}
+      </div>
+    );
+  }
   return (
     <div className={`al-invio ${errore ? 'al-errore' : ''}`} aria-live="polite">
       <span className="al-dati">
@@ -278,6 +362,7 @@ function Scelto({ file, grande, onTogli, x, lingua }) {
   const genere = genereDi(file.type);
   const visibile = genere === 'immagine' || genere === 'video';
   const [url, setUrl] = useState(null);
+  const fotogramma = useFotogramma(file, genere === 'video');  // [palacan-video1] su iPhone l'anteprima restava vuota
   useEffect(() => {
     if (!visibile) return undefined;
     const u = URL.createObjectURL(file);
@@ -289,7 +374,7 @@ function Scelto({ file, grande, onTogli, x, lingua }) {
   if (!visibile) return <li className="al-riga"><span className="al-icona"><IconaFile size={20} aria-hidden="true" /></span><span className="al-dati"><strong>{nome}</strong><small>{megabyte(file.size, lingua)}</small></span>{togli}</li>;
   return (
     <li className={grande ? 'al-grande' : 'al-tessera'}>
-      {url && (genere === 'video' ? <video src={url} muted={!grande} controls={grande} playsInline preload="metadata" aria-label={nome} onLoadedMetadata={durataVera(file.type)} /> : <img src={url} alt={nome} />)}
+      {url && (genere === 'video' ? <video src={url} poster={fotogramma || undefined} muted={!grande} controls={grande} playsInline preload="metadata" aria-label={nome} onLoadedMetadata={durataVera(file.type)} /> : <img src={url} alt={nome} />)}
       {!grande && genere === 'video' && <Play className="al-segno" size={20} aria-hidden="true" />}
       {togli}
     </li>
