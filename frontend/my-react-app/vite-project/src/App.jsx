@@ -215,6 +215,7 @@ import * as olmService from './olmService';
 import { registraCreatore, mittenteVerificato, valutaChiave, trovaChiaveDellaStanza } from './utils/creatoriChiavi';  // [palacan-metadati-3.1] [palacan-metadati-3.4b]
 import { programmaRichiestaMembri, segnaRichiesta, destinatariRichiesta, gestisciEventoChiaveMembro } from './utils/richiesteChiavi';  // [palacan-n5]
 import { cambiaChiavePerPrudenza } from './utils/elencoIgnoto';  // [palacan-consumo1]
+import { azzeraLavoro, impostaPonteLavoro } from './utils/lavoro';  // [palacan-lavoro1]
 import { confermaAutoreFirmato, mettiInAttesaDiFirma, impostaFirmatario, impostaRitentativo } from './utils/firmaAutore';  // [palacan-n5e]
 import { adottaPrincipaleRicevuta } from './utils/consegnaPrincipale';  // [palacan-f5principale] F5a
 import { mittenteGarantito } from './utils/garanziaMittente';  // [palacan-kric2] revisione crypto layer K2 K3
@@ -855,6 +856,10 @@ function AppContent() {
                  una chiamata vera. */
               if (data?.type === 'rooms_changed') {  // [palacan-metadati-a1] avviso senza contenuto: le stanze sono cambiate
                 window.dispatchEvent(new CustomEvent('palacan:stanze-cambiate'));
+                return;
+              }
+              if (data?.type === 'lavoro_cambiato') {  // [palacan-lavoro1] qualcosa e' cambiato nel lavoro dei reparti
+                window.dispatchEvent(new CustomEvent('palacan:lavoro-cambiato'));
                 return;
               }
               if (data?.type === 'call_signal') {
@@ -4005,6 +4010,25 @@ const checkKeysHealth = useCallback(
      CRYPTO LAYER END
   ══════════════════════════════════════════════════════════════════════ */
 
+  // [palacan-lavoro1] la chiave di lavoro dei reparti (utils/lavoro.js) viaggia chiusa con la chiave della chat, come un
+  // messaggio. Fuori dal CRYPTO LAYER: usa sessioneCondivisaPerInviare (mai una chiave che non hanno tutti i membri di adesso)
+  // nella stessa coda dei segnali di chiamata; cifrare e salvare la sessione restano nello stesso istante.
+  useEffect(() => {
+    impostaPonteLavoro(!currentUsername || !olmAccount ? null : {
+      chiudi: (stanza, contenuto) => inCodaSegnaliChiamata(async () => {
+        const utente = currentUsernameRef.current;
+        await sessioneCondivisaPerInviare(stanza);
+        const sessione = olmService.getOrCreateOutboundGroupSession(utente, stanza);
+        const cifrato = olmService.encryptGroupMessage(sessione, contenuto);
+        olmService.saveOutboundGroupSession(utente, stanza, sessione);
+        return cifrato;
+      }),
+      sessioni: () => inboundGroupSessionsRef.current || {},
+    });
+    window.dispatchEvent(new CustomEvent('palacan:lavoro-cambiato'));
+    return () => { impostaPonteLavoro(null); azzeraLavoro(); };  // uscita o cambio di account: in memoria non resta niente
+  }, [olmAccount, currentUsername, sessioneCondivisaPerInviare]);
+
   // [palacan-n5e] autore firmato: chi firma da questo dispositivo (l'account attuale) e il nuovo tentativo dei messaggi
   // rimasti in attesa della chiave di firma del loro autore. Fuori dal CRYPTO LAYER: usa olmAccountRef e
   // decryptMegolmRoomMessage senza cambiarli.
@@ -4446,6 +4470,10 @@ const checkKeysHealth = useCallback(
            caso normale di una chiamata vera. */
         if (data?.type === 'rooms_changed') {  // [palacan-metadati-a1] avviso senza contenuto: le stanze sono cambiate
           window.dispatchEvent(new CustomEvent('palacan:stanze-cambiate'));
+          return;
+        }
+        if (data?.type === 'lavoro_cambiato') {  // [palacan-lavoro1] qualcosa e' cambiato nel lavoro dei reparti
+          window.dispatchEvent(new CustomEvent('palacan:lavoro-cambiato'));
           return;
         }
         if (data?.type === 'call_signal') {

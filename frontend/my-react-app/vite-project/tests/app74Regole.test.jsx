@@ -20,7 +20,7 @@ describe('interruttore "eliminare i messaggi"', () => {
     const avviso = vi.fn();
     window.addEventListener(REGOLE_CAMBIATE, avviso);
     render(<RegoleMessaggi authToken="t" />);
-    fireEvent.click(await screen.findByRole('switch'));
+    fireEvent.click((await screen.findAllByRole('switch'))[0]);
     expect(api.cambiaRegoleAzienda).toHaveBeenCalledWith(false, 't');
     expect(avviso).not.toHaveBeenCalled();
     risposto({});
@@ -34,11 +34,20 @@ describe('interruttore "eliminare i messaggi"', () => {
     const showToast = vi.fn();
     window.addEventListener(REGOLE_CAMBIATE, avviso);
     render(<RegoleMessaggi authToken="t" showToast={showToast} />);
-    const interruttore = await screen.findByRole('switch');
+    const interruttore = (await screen.findAllByRole('switch'))[0];
     fireEvent.click(interruttore);
     await waitFor(() => expect(showToast).toHaveBeenCalled());
     expect(interruttore.checked).toBe(true);
     expect(avviso).not.toHaveBeenCalled();
     window.removeEventListener(REGOLE_CAMBIATE, avviso);
+  });
+
+  it('[palacan-lavoro1] le regole del lavoro si cambiano una per volta', async () => {
+    api.cambiaRegoleAzienda.mockResolvedValue({});
+    render(<RegoleMessaggi authToken="t" />);
+    const [, assegna, registro] = await screen.findAllByRole('switch');
+    expect([assegna.checked, registro.checked]).toEqual([true, false]);
+    fireEvent.click(registro);
+    expect(api.cambiaRegoleAzienda).toHaveBeenCalledWith({ lavoro_registro_tutti: true }, 't');
   });
 });

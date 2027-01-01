@@ -839,7 +839,7 @@ export const impostaColoreAzienda = async (colore, token, soloSeManca = false) =
 /** [palacan-messaggi1] regole dei messaggi dell'azienda: { messaggi_eliminabili } */
 export const getMetaChiavi = (token) => fetchWithAuth('/auth/azienda/meta-chiavi', token, { method: 'GET' });  // [palacan-reparti1]
 export const getRegoleAzienda = (token) => fetchWithAuth('/auth/azienda/regole', token, { method: 'GET' });
-export const cambiaRegoleAzienda = (eliminabili, token) => fetchWithAuth('/auth/azienda/regole', token, { method: 'PUT', body: JSON.stringify({ messaggi_eliminabili: Boolean(eliminabili) }) });
+export const cambiaRegoleAzienda = (regole, token) => fetchWithAuth('/auth/azienda/regole', token, { method: 'PUT', body: JSON.stringify(typeof regole === 'object' && regole ? regole : { messaggi_eliminabili: Boolean(regole) }) });  // [palacan-lavoro1] una regola per volta
 /** Amministratore con la chiave pronta: il colore ancora in chiaro sul server si chiude, e li' si cancella. */
 export const chiudiColoreInChiaro = async (token) => {
   const r = await fetchWithAuth('/auth/azienda/colore', token, { method: 'GET' });
@@ -1864,6 +1864,15 @@ export const deleteTask = async (taskId, token, gettone = null) => {  // [palaca
     ...conGettoneAttivita(gettone),
   });
 };
+
+// [palacan-lavoro1] Lavoro dei reparti: righe e chiavi gia' cifrate da utils/lavoro.js. Il server non sa cosa contengono.
+const viaLavoro = (stanza, resto = '') => `/lavoro/${encodeURIComponent(normalizeRoomId(stanza))}${resto}`;
+export const leggiLavoro = (stanza, { dopo = 0, chiaviDopo = 0 } = {}, token) => fetchWithAuth(viaLavoro(stanza), token, { method: 'GET' }, { dopo, chiavi_dopo: chiaviDopo });
+export const scriviLavoro = (stanza, riga, token) => fetchWithAuth(viaLavoro(stanza), token, { method: 'POST', body: JSON.stringify(riga) });
+export const scriviChiaviLavoro = (stanza, chiave, token) => fetchWithAuth(viaLavoro(stanza, '/chiavi'), token, { method: 'POST', body: JSON.stringify(chiave) });
+export const eliminaLavoro = (stanza, gruppo, token, gettone = null) => fetchWithAuth(viaLavoro(stanza, `/${encodeURIComponent(gruppo)}`), token, {
+  method: 'DELETE', ...(gettone ? { headers: { 'X-Palacan-Delete-Token': gettone } } : {}),
+});
 
 /* ==========================================================================
    ROOM INVITES

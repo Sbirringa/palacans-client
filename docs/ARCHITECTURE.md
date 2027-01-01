@@ -111,7 +111,13 @@ Inside a company the organisation is **declared**, because the admin manages it:
   employees of other companies;
 - **senders.** The server needs to know who is sending while it relays a message (to apply mutes and permissions),
   but it does not store the sender at all: only the members of a chat see who wrote a message;
-- tasks: the due date is encrypted together with the title and the description;
+- department work (tasks and the record of completed tasks): the server stores a list of opaque encrypted entries per
+  department, in order. It does not know who wrote an entry, when, what it says or what kind of entry it is; it sees how many
+  entries there are and which ones belong to the same task. Entries are encrypted with a random AES-256-GCM department key that
+  travels inside the department chat's own encryption, so members who join later can read past work, and a new key is created
+  whenever membership changes. Every entry is signed (Ed25519) by the device that wrote it. Limits: times are those of the
+  author's device, and the server could withhold an entry, but not alter it;
+- older tasks: the due date is encrypted together with the title and the description;
 - tasks: the creator and the assignee are inside the encrypted content too. The server keeps only the SHA-256
   fingerprints of two tokens created on the creator's device: the edit token (edit, delete, change status) and the
   status token (change status only), which reaches the assignee in a signed sealed envelope. The token travels in

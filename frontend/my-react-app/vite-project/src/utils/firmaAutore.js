@@ -433,6 +433,14 @@ export function mettiInAttesaDiFirma(utente, voce) {
   inAttesa.set(lui, elenco);
 }
 
+// [palacan-lavoro1] Firma e verifica di un testo fuori dai messaggi (registro delle attivita', utils/lavoro.js). Chi chiama
+// mette un prefisso suo nel testo: una firma fatta li' non vale come attestato e viceversa.
+export function firmaTesto(messaggio) {
+  const f = firmatario ? firmatario.firma(String(messaggio)) : null;
+  return f ? { u: firmatario.io, k: firmatario.chiave, f } : null;
+}
+export const firmaValida = (chiave, messaggio, firma) => Boolean(testo(chiave) && testo(firma)) && verificaFirma(testo(chiave), String(messaggio), testo(firma));
+
 // Solo per i test.
 export function _azzeraFirmaAutore() {
   firmatario = null;

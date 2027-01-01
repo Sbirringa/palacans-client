@@ -35,6 +35,8 @@ import MenuMessaggio from '../components/MenuMessaggio';  // [palacan-ui2]
 import { AllegatiBolla, AnteprimaInvio, BarraVoce, BottoneAllega, InvioInCorso, salvaVoci } from '../components/Allegati';  // [palacan-allegati2]
 import { riassuntoAllegati, testoAllegato } from '../components/testiAllegati';  // [palacan-allegati2]
 import { REGOLE_CAMBIATE } from '../components/RegoleMessaggi';  // [palacan-app74]
+import PaginaLavoro from '../components/PaginaLavoro';  // [palacan-lavoro1]
+import { usaLavoro } from '../components/usaLavoro';
 import { testoReparti } from '../components/testiReparti';  // [palacan-reparti1]
 import MediaChat from '../components/MediaChat';  // [palacan-media1]
 import { useInvii } from '../utils/inviiInCorso';  // [palacan-allegati2]
@@ -68,7 +70,7 @@ import CampoSegreto, { NON_E_LA_PASSWORD } from '../components/CampoSegreto';  /
 import AvvisoCodiceRecupero from '../components/AvvisoCodiceRecupero';  // [palacan-recupero1]
 import { testoRecupero } from '../components/testiRecupero';
 import PasswordRequirementsChecklist, { isPasswordValid } from '../components/PasswordRequirementsChecklist';  // [palacan-password1]
-import { BarraAzienda, TestataAzienda, CasaAzienda, PaginaFare, PaginaColleghi, IngressoAzienda, SceltaAspetto } from '../components/ImpiantoAzienda.jsx';  // [palacan-azienda58]
+import { BarraAzienda, TestataAzienda, CasaAzienda, PaginaColleghi, IngressoAzienda, SceltaAspetto } from '../components/ImpiantoAzienda.jsx';  // [palacan-azienda58]
 import { usaTemaAzienda, temaEmoji } from '../utils/temaAzienda';
 import Volto from '../components/Volto';
 import { testoCasa } from '../components/testiCasaAzienda';  // [palacan-chat60]
@@ -2985,7 +2987,8 @@ const ChatLayout = ({
   const [showContactsListPanel, setShowContactsListPanel] = useState(false);
   // [palacan-aziendaux1] rubrica dell'azienda: tocchi un collega, il server crea (o ritrova) la chat diretta nella stessa
   // azienda e la si apre. Niente richieste di amicizia tra colleghi.
-  const [sezione, setSezione] = useState('chat');  // [palacan-azienda58] chat, fare, colleghi (Gestione e' l'Amministrazione)
+  const [sezione, setSezione] = useState('chat');  // [palacan-azienda58] chat, fare (Lavoro), colleghi (Gestione e' l'Amministrazione)
+  const [lavoroInizio, setLavoroInizio] = useState(null);  // [palacan-lavoro1] da dove si apre: un reparto, o niente
   // [palacan-ospiti2b] Ospiti per chi non e' amministratore ma ha il permesso "Invitare utenti" (es. una recruiter)
   const [showOspitiPanel, setShowOspitiPanel] = useState(false);
   const [puoInvitareOspiti, setPuoInvitareOspiti] = useState(false);
@@ -3733,10 +3736,12 @@ const ChatLayout = ({
   const coloreAzienda = useColoreAzienda(isEnterprise ? authToken : null, apiService.getColoreAzienda);  // [palacan-colore1] [palacan-aggiorna1] anche con una chat aperta
   usaTemaAzienda(isEnterprise, coloreAzienda);  // [palacan-azienda58] colori, chiaro o scuro: solo in azienda
   const nomeAzienda = currentWorkspaceName || t('dashboard.chat_layout.default_workspace_name');
+  const lavoro = usaLavoro({ attivo: isEnterprise, stanze: safeRooms, authToken, io: currentUsername, decifra: decryptTaskList });  // [palacan-lavoro1]
   // [palacan-azienda58] dalle sezioni si lascia la chat aperta: un messaggio non risulta letto se la chat non si vede
   const vaiASezione = (dove) => {
     if (dove === 'gestione') { onOpenAdminApp?.(); return; }
     onCloseAdminApp?.();
+    setLavoroInizio(null);  // [palacan-lavoro1]
     setSezione(dove);
     if (currentRoom?.id && (dove !== 'chat' || !amministrazioneAperta)) handleBack();  // [palacan-chat60] "Chat" chiude quella aperta
   };
@@ -3814,6 +3819,7 @@ const ChatLayout = ({
     <div
       className={`app-shell flex overflow-hidden ${T.bg} ${T.text} ${isEnterprise ? 'az-guscio' : ''}`}
       data-gestione={isEnterprise && amministrazioneAperta ? 'si' : undefined}
+      data-lavoro={isEnterprise && !currentRoom?.id && sezione === 'fare' ? 'si' : undefined}  /* [palacan-lavoro1] */
       data-vista={isEnterprise ? (currentRoom?.id ? 'chat' : sezione === 'chat' ? 'elenco' : 'pagina') : undefined}  /* [palacan-azienda58] dal telefono si vede una cosa alla volta */
       style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}
     >
@@ -3828,6 +3834,7 @@ const ChatLayout = ({
             amministra={isAdmin && Boolean(onOpenAdminApp)}
             etichettaAmministra={t('dashboard.chat_layout.admin_aria', 'Administration')}
             stanze={safeRooms}
+            urgenti={lavoro.urgenti}  /* [palacan-lavoro1] */
             io={<Volto username={currentUsername} size={44} />}
             onProfilo={() => setShowAccountMenu(true)}
           />
@@ -4130,13 +4137,16 @@ const ChatLayout = ({
 
       </aside>
 
-      {isEnterprise && !currentRoom?.id && (  /* [palacan-azienda58] il foglio quando non c'e' una chat aperta */
+      {isEnterprise && !currentRoom?.id && sezione === 'fare' && (  /* [palacan-lavoro1] */
+        <div className="contents" inert={amministrazioneAperta ? '' : undefined}>
+          <PaginaLavoro key={lavoroInizio?.reparto || 'tutto'} lavoro={lavoro} inizio={lavoroInizio} nomeStanza={nomeMostratoStanza} nomeAzienda={nomeAzienda} amministra={isAdmin} showToast={showToast} />
+        </div>
+      )}
+      {isEnterprise && !currentRoom?.id && sezione !== 'fare' && (  /* [palacan-azienda58] il foglio quando non c'e' una chat aperta */
         <div className="az-foglio" key={sezione} inert={amministrazioneAperta ? '' : undefined}>
           {(() => {
-            const lavoro = { stanze: safeRooms, authToken, io: currentUsername, mioId: currentUserId, decifra: decryptTaskList, nomeStanza: nomeMostratoStanza, onApri: handleRoomClick, showToast };
-            if (sezione === 'fare') return <PaginaFare {...lavoro} onCrea={onCreateTask} />;
             if (sezione === 'colleghi') return <PaginaColleghi authToken={authToken} onOpen={apriChatCollega} Volto={Volto} />;
-            return <CasaAzienda {...lavoro} nomeAzienda={nomeAzienda} nome={nomi(currentUsername)} onScrivi={() => setSezione('colleghi')} onVediTutte={() => setSezione('fare')} />;
+            return <CasaAzienda lavoro={lavoro} stanze={safeRooms} nomeStanza={nomeMostratoStanza} showToast={showToast} nomeAzienda={nomeAzienda} nome={nomi(currentUsername)} onScrivi={() => setSezione('colleghi')} onVediTutte={() => vaiASezione('fare')} />;
           })()}
         </div>
       )}
@@ -4233,7 +4243,7 @@ const ChatLayout = ({
                 onMedia={() => setMediaAperti(true)}  /* [palacan-media1] */
                 onInfo={() => setShowInfoPanel(true)}
                 onRename={puoRinominare(currentRoom, currentUsername) ? () => setShowRenamePanel(true) : undefined}  /* [palacan-rinomina_gruppo] */
-                onOpenTasks={isEnterprise ? () => setShowTaskPanel(true) : undefined}
+                onOpenTasks={!isEnterprise ? undefined : currentRoom?.room_kind === 'department' ? () => { const r = String(currentRoom.id); vaiASezione('fare'); setLavoroInizio({ reparto: r }); } : () => setShowTaskPanel(true)}  /* [palacan-lavoro1] nei reparti si va in Lavoro */
                 onOpenAutoDelete={!isEnterprise ? () => setShowAutoDeletePanel(true) : undefined}
                 onToggleMute={handleToggleMuteNotifications}
                 isMuted={resolveRoomMuted(currentRoom, mutedOverrides)}

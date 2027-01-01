@@ -4,21 +4,21 @@
 //   BarraAzienda    le quattro sezioni: a sinistra dal computer, in basso dal telefono;
 //   TestataAzienda  saluto e nome dell'azienda, sopra l'elenco delle chat;
 //   CasaAzienda     dal computer, quando nessuna chat e' aperta;
-//   PaginaFare      le attivita' aperte dei propri reparti: si spuntano e se ne aggiungono. Il testo e' cifrato e si apre
-//                   qui, con le chiavi del dispositivo: quelle che non si aprono non si mostrano;
+//   (Lavoro         attivita' e registro dei reparti: PaginaLavoro.jsx)
 //   PaginaColleghi  le persone dell'azienda: un tocco apre la chat privata;
 //   IngressoAzienda il nome dell'azienda all'apertura, una volta per sessione; non ferma i tocchi.
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ListChecks, Loader2, MessageSquare, Plus, Search, SlidersHorizontal, Users } from 'lucide-react';
-import { getRoomTasks, getWorkspaceColleagues, updateTaskStatus } from '../apiService';
+import { BriefcaseBusiness, Check, Loader2, MessageSquare, Plus, Search, SlidersHorizontal, Users } from 'lucide-react';
+import { getWorkspaceColleagues } from '../apiService';
 import { useNomi } from './Nome';
 import { ASPETTI, impostaAspetto, useAspetto } from '../utils/temaAzienda';
 import { misureNome } from './testiAccessoAzienda';
-import { testoCasa, saluto, scadenza } from './testiCasaAzienda';
+import { testoCasa, saluto } from './testiCasaAzienda';
+import { dettoQuando } from './PaginaLavoro';  // [palacan-lavoro1]
+import { testoLavoro } from './testiLavoro';
+import { inOrdine, inRitardo } from '../utils/lavoroStato';
 
-const MAX_REPARTI = 20;
-const RIPROVE = [2500, 6000, 15000];
 const nonLetti = (r) => (r?.nascosta ? 0 : Math.max(0, Number(r?.unread_count ?? r?.unreadCount ?? 0) || 0));
 export const daLeggere = (stanze) => (Array.isArray(stanze) ? stanze : []).reduce((n, r) => n + nonLetti(r), 0);
 const grande = (nome) => nome.charAt(0).toUpperCase() + nome.slice(1);  // i nomi si scrivono minuscoli per accedere: nel saluto no
@@ -27,12 +27,12 @@ const usaTesti = () => {
   return [testoCasa(i18n?.language), i18n?.language];
 };
 
-export function BarraAzienda({ sezione, onVai, amministra, etichettaAmministra, stanze, io, onProfilo }) {
-  const [x] = usaTesti();
+export function BarraAzienda({ sezione, onVai, amministra, etichettaAmministra, stanze, urgenti = 0, io, onProfilo }) {
+  const [x, lingua] = usaTesti();
   const nuovi = daLeggere(stanze);
   const voci = [
     ['chat', MessageSquare, x.chat],
-    ['fare', ListChecks, x.daFare],
+    ['fare', BriefcaseBusiness, testoLavoro(lingua).lavoro],
     ['colleghi', Users, x.colleghi],
     ...(amministra ? [['gestione', SlidersHorizontal, x.gestione]] : []),
   ];
@@ -43,6 +43,7 @@ export function BarraAzienda({ sezione, onVai, amministra, etichettaAmministra, 
           <span className="az-barra-icona">
             <Icona size={22} strokeWidth={1.8} aria-hidden="true" />
             {chiave === 'chat' && nuovi > 0 && <i key={nuovi} aria-hidden="true">{nuovi > 99 ? '99+' : nuovi}</i>}
+            {chiave === 'fare' && urgenti > 0 && <i key={urgenti} aria-hidden="true">{urgenti > 99 ? '99+' : urgenti}</i>}
           </span>
           {nome}
         </button>
@@ -68,63 +69,7 @@ export function TestataAzienda({ nomeAzienda, nome, io, onProfilo, children }) {
   );
 }
 
-/** Le attivita' da mostrare: aperte, leggibili, mie o di nessuno; prima quelle che scadono prima, poi quelle senza data. */
-export function coseDaFare(perReparto, { io, mioId, massimo = Infinity }) {
-  const quando = (a) => (a.due_date ? new Date(a.due_date).getTime() : Infinity);
-  return perReparto
-    .flatMap(({ stanza, attivita }) => attivita.map((a) => ({ ...a, stanza })))
-    .filter((a) => a.status === 'open' && !a.undecryptable && a.title)
-    .filter((a) => !a.assegnato || String(a.assegnato.id) === String(mioId) || a.assegnato.username === io)
-    .sort((a, b) => (quando(a) === quando(b) ? 0 : quando(a) - quando(b)))
-    .slice(0, massimo);
-}
-export const repartiAperti = (stanze) => (Array.isArray(stanze) ? stanze : [])
-  .filter((r) => r?.id && r.is_corporate === true && r.room_kind === 'department' && !r.nascosta).slice(0, MAX_REPARTI);
-
-/** Legge le attivita' dei reparti. Appena aperta l'app le chiavi possono non essere ancora pronte: si riprova poche volte. */
-export function usaCose({ stanze, authToken, io, mioId, decifra }) {
-  const [perReparto, setPerReparto] = useState(null);
-  const reparti = repartiAperti(stanze);
-  const quali = reparti.map((r) => r.id).sort().join('|');
-  const attuali = useRef(reparti);
-  attuali.current = reparti;
-  useEffect(() => {
-    if (!authToken || !quali || typeof decifra !== 'function') { setPerReparto([]); return undefined; }
-    let fermo = false;
-    let attesa = null;
-    const leggi = async (giro) => {
-      const tutte = await Promise.all(attuali.current.map((stanza) => getRoomTasks(stanza.id, authToken)
-        .then((lista) => ({ stanza, attivita: decifra(lista.filter((a) => a?.status === 'open')) }))
-        .catch(() => ({ stanza, attivita: [] }))));
-      if (fermo) return;
-      setPerReparto(tutte);
-      if (giro < RIPROVE.length && tutte.some(({ attivita }) => attivita.some((a) => a.undecryptable))) attesa = setTimeout(() => leggi(giro + 1), RIPROVE[giro]);
-    };
-    leggi(0);
-    return () => { fermo = true; clearTimeout(attesa); };
-  }, [quali, authToken, decifra]);  // "quali" riassume i reparti: niente richieste a ogni messaggio
-
-  const cambia = useCallback((id, status) => setPerReparto((p) => (p || []).map((g) => ({ ...g, attivita: g.attivita.map((a) => (String(a.id) === String(id) ? { ...a, status } : a)) }))), []);
-  const segna = useCallback(async (cosa, status) => {
-    cambia(cosa.id, status);
-    try {
-      const { gettoneAttivita } = await import('../utils/gettoniAttivita');
-      await updateTaskStatus(cosa.id, status, authToken, await gettoneAttivita(cosa, 'stato'));
-    } catch (e) {
-      cambia(cosa.id, status === 'done' ? 'open' : 'done');
-      throw e;
-    }
-  }, [authToken, cambia]);
-  const unisci = useCallback((stanza, nuova) => setPerReparto((p) => {
-    const resto = (p || []).filter((g) => g.stanza.id !== stanza.id);
-    const prima = (p || []).find((g) => g.stanza.id === stanza.id)?.attivita || [];
-    return [...resto, { stanza, attivita: [...prima, nuova] }];
-  }), []);
-  const cose = useMemo(() => coseDaFare(perReparto || [], { io, mioId }), [perReparto, io, mioId]);
-  return { cose, pronte: perReparto !== null, reparti, segna, unisci };
-}
-
-function ListaCose({ cose, segna, nomeStanza, onApri, showToast, onFatta }) {
+function ListaCose({ cose, segna, nomeStanza, onApri, showToast }) {
   const [x, lingua] = usaTesti();
   const [via, setVia] = useState(null);
   const spunta = (cosa) => {
@@ -132,20 +77,20 @@ function ListaCose({ cose, segna, nomeStanza, onApri, showToast, onFatta }) {
     setVia(cosa.id);
     setTimeout(async () => {
       setVia(null);
-      try { await segna(cosa, 'done'); onFatta?.(cosa); } catch (e) { showToast?.(e?.message || x.errore, 'error'); }
+      try { await segna(cosa, true); } catch (e) { showToast?.(e?.message || x.errore, 'error'); }
     }, 620);  // il segno di spunta si disegna, poi la riga si chiude
   };
   return (
     <ul className="az-gruppo">
       {cose.map((c) => {
-        const entro = scadenza(c.due_date, x, lingua);
+        const entro = c.scade ? dettoQuando(c.scade, testoLavoro(lingua), lingua) : null;
         return (
           <li key={c.id} className={`az-cosa${via === c.id ? ' az-via' : ''}`}>
             <div>
               <div className="az-riga">
-                <button type="button" className="az-casella" onClick={() => spunta(c)} aria-label={`${x.segna} ${c.title}`}><span><Check size={18} strokeWidth={3.2} aria-hidden="true" /></span></button>
-                <button type="button" className="az-riga-testo" onClick={() => onApri(c.stanza)}><b>{c.title}</b><span>{nomeStanza(c.stanza)}</span></button>
-                {entro && <time dateTime={c.due_date} data-scaduta={entro.scaduta ? 'si' : undefined}>{entro.testo}</time>}
+                <button type="button" className="az-casella" onClick={() => spunta(c)} aria-label={`${x.segna} ${c.titolo}`}><span><Check size={18} strokeWidth={3.2} aria-hidden="true" /></span></button>
+                <button type="button" className="az-riga-testo" onClick={() => onApri(c)}><b>{c.titolo}</b><span>{nomeStanza(c.stanza)}</span></button>
+                {entro && <time dateTime={c.scade} data-scaduta={inRitardo(c) ? 'si' : undefined}>{entro}</time>}
               </div>
             </div>
           </li>
@@ -155,83 +100,22 @@ function ListaCose({ cose, segna, nomeStanza, onApri, showToast, onFatta }) {
   );
 }
 
-export function CasaAzienda({ nomeAzienda, nome, stanze, onScrivi, onVediTutte, ...resto }) {
+export function CasaAzienda({ nomeAzienda, nome, stanze, onScrivi, onVediTutte, lavoro, nomeStanza, showToast }) {
   const [x] = usaTesti();
   const nuovi = daLeggere(stanze);
-  const lavoro = usaCose({ stanze, ...resto });
+  const cose = [...lavoro.mieAperte].sort(inOrdine);
+  const nomi = new Map(lavoro.reparti.map((r) => [String(r.id), nomeStanza(r)]));
   return (
     <div className="az-spazio az-casa">
       <p className="az-saluto">{saluto(x, new Date().getHours())}{nome ? ` ${grande(nome)}` : ''}. {nuovi > 0 ? x.nuovi(nuovi) : x.lettoTutto}</p>
       <p className="az-grande" style={misureNome(nomeAzienda, 6)} aria-hidden="true">{nomeAzienda}</p>
-      {lavoro.cose.length > 0 && (
+      {cose.length > 0 && (
         <section aria-labelledby="az-casa-fare">
-          <div className="az-capo"><h2 id="az-casa-fare">{x.daFare}</h2>{lavoro.cose.length > 3 && <button type="button" className="az-testo" onClick={onVediTutte}>{x.vediTutte}</button>}</div>
-          <ListaCose cose={lavoro.cose.slice(0, 3)} segna={lavoro.segna} nomeStanza={resto.nomeStanza} onApri={resto.onApri} showToast={resto.showToast} />
+          <div className="az-capo"><h2 id="az-casa-fare">{x.daFare}</h2>{cose.length > 3 && <button type="button" className="az-testo" onClick={onVediTutte}>{x.vediTutte}</button>}</div>
+          <ListaCose cose={cose.slice(0, 3)} segna={lavoro.segna} nomeStanza={(id) => nomi.get(id)} onApri={onVediTutte} showToast={showToast} />
         </section>
       )}
       <button type="button" className="az-bottone" onClick={onScrivi}><Plus size={20} aria-hidden="true" />{x.scrivi}</button>
-    </div>
-  );
-}
-
-export function PaginaFare({ onCrea, ...resto }) {
-  const [x] = usaTesti();
-  const { cose, pronte, reparti, segna, unisci } = usaCose(resto);
-  const [apri, setApri] = useState(false);
-  const [titolo, setTitolo] = useState('');
-  const [reparto, setReparto] = useState('');
-  const [entro, setEntro] = useState('');
-  const [salva, setSalva] = useState(false);
-  const [fatta, setFatta] = useState(null);
-  useEffect(() => {
-    if (!fatta) return undefined;
-    const fine = setTimeout(() => setFatta(null), 7000);
-    return () => clearTimeout(fine);
-  }, [fatta]);
-  const dove = reparti.find((r) => String(r.id) === reparto) || reparti[0];
-  const crea = async (e) => {
-    e.preventDefault();
-    if (!titolo.trim() || !dove || salva) return;
-    setSalva(true);
-    try {
-      const dati = { title: titolo.trim(), description: '', dueDate: entro ? new Date(`${entro}T18:00`).toISOString() : null };
-      const nuova = await onCrea(dove.id, dati);
-      if (nuova?.id) unisci(dove, { ...nuova, title: dati.title, due_date: dati.dueDate, status: 'open', undecryptable: false });
-      setTitolo(''); setEntro(''); setApri(false);
-    } catch (err) {
-      resto.showToast?.(err?.message || x.errore, 'error');
-    } finally {
-      setSalva(false);
-    }
-  };
-  return (
-    <div className="az-spazio">
-      <header className="az-titolo">
-        <h1>{x.daFare}</h1>
-        {reparti.length > 0 && !apri && <button type="button" className="az-bottone" onClick={() => setApri(true)}><Plus size={20} aria-hidden="true" />{x.nuovaCosa}</button>}
-      </header>
-      {apri && (
-        <form className="az-nuova" onSubmit={crea}>
-          <label>{x.cosa}<input value={titolo} onChange={(e) => setTitolo(e.target.value)} maxLength={200} required autoFocus autoComplete="off" /></label>
-          <div>
-            <label>{x.reparto}<select value={dove ? String(dove.id) : ''} onChange={(e) => setReparto(e.target.value)}>{reparti.map((r) => <option key={r.id} value={String(r.id)}>{resto.nomeStanza(r)}</option>)}</select></label>
-            <label>{x.entro}<input type="date" value={entro} onChange={(e) => setEntro(e.target.value)} /></label>
-          </div>
-          <div className="az-piede">
-            <button type="button" className="az-bottone az-quieto" onClick={() => setApri(false)}>{x.chiudi}</button>
-            <button type="submit" className="az-bottone" disabled={salva || !titolo.trim()}>{salva ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : null}{x.aggiungi}</button>
-          </div>
-        </form>
-      )}
-      {!pronte ? <Attesa /> : cose.length > 0
-        ? <ListaCose cose={cose} segna={segna} nomeStanza={resto.nomeStanza} onApri={resto.onApri} showToast={resto.showToast} onFatta={setFatta} />
-        : <div className="az-vuoto"><span aria-hidden="true"><Check size={30} strokeWidth={2.4} /></span><b>{x.fattoTutto}</b><p>{x.niente}</p></div>}
-      {fatta && (
-        <div className="az-avviso" role="status">
-          <span>{x.fatta} {fatta.title}</span>
-          <button type="button" onClick={() => { const f = fatta; setFatta(null); segna(f, 'open').catch((e) => resto.showToast?.(e?.message || x.errore, 'error')); }}>{x.annulla}</button>
-        </div>
-      )}
     </div>
   );
 }
