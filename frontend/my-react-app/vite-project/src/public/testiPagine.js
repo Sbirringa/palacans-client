@@ -20,7 +20,7 @@ export const DATA_DOCUMENTI = '2027-01-01';  // [palacan-pdf2] rifatti con strum
 export const DOCUMENTI = [
   { key: 'whitepaper', file: '/whitepapers/palacans-security-whitepaper.pdf', pagine: 31, kb: 793, fonti: ['docs/PROTOCOL.md', 'docs/ARCHITECTURE.md', 'docs/THREAT_MODEL.md', 'docs/VERIFICATION.md'] },
   { key: 'protocol', file: '/whitepapers/palacans-protocol.pdf', pagine: 13, kb: 476, fonti: ['docs/PROTOCOL.md'] },
-  { key: 'architecture', file: '/whitepapers/palacans-architecture.pdf', pagine: 16, kb: 485, fonti: ['docs/ARCHITECTURE.md', 'docs/THREAT_MODEL.md'] },
+  { key: 'architecture', file: '/whitepapers/palacans-architecture.pdf', pagine: 16, kb: 486, fonti: ['docs/ARCHITECTURE.md', 'docs/THREAT_MODEL.md'] },
   { key: 'verification', file: '/whitepapers/palacans-verification.pdf', pagine: 4, kb: 256, fonti: ['docs/VERIFICATION.md'] },
   { key: 'policy', file: '/whitepapers/palacans-security-policy.pdf', pagine: 3, kb: 253, fonti: ['SECURITY.md'] },
 ];

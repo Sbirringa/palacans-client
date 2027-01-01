@@ -244,8 +244,10 @@ number, and when each block was written and read by our server.
 first. Files sent in a chat with a timer are deleted after 30 days in any case. Companies: until deleted, and 60 days
 after the licence ends. Unfinished uploads: one day. Deletions happen in cleanup rounds, so they can take a little longer.
 
-**Metadata inside files.** Before sending a photo the app re-encodes it, which removes its location, date and phone
-details. Videos, GIFs and anything sent as a document are sent unchanged.
+**Metadata inside files.** Before encrypting a photo or a video the app removes its location, date and phone details, also
+when the original quality is kept; photos keep only their orientation. Camera RAW and TIFF files lose the location but keep
+the camera details needed to open them. If a file cannot be cleaned, it is not sent. Other documents (PDF, office files,
+archives) are sent unchanged.
 
 ## 4. Threat model in short
 

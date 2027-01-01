@@ -32,7 +32,7 @@ import { usaAltezzaSchermo } from '../utils/altezzaSchermo';  // [palacan-mobile
 import { usaIndietroDallaChat } from '../utils/indietroChat';  // [palacan-mobile1] "indietro" dalla chat torna all'elenco
 import { usaGestiBolla } from '../utils/gestiBolla';  // [palacan-ui2] tieni premuto, scorri per rispondere, doppio tocco
 import MenuMessaggio from '../components/MenuMessaggio';  // [palacan-ui2]
-import { AllegatiBolla, AnteprimaInvio, BarraVoce, BottoneAllega, InvioInCorso } from '../components/Allegati';  // [palacan-allegati2]
+import { AllegatiBolla, AnteprimaInvio, BarraVoce, BottoneAllega, InvioInCorso, salvaVoci } from '../components/Allegati';  // [palacan-allegati2]
 import { testoAllegato } from '../components/testiAllegati';  // [palacan-allegati2]
 import { REGOLE_CAMBIATE } from '../components/RegoleMessaggi';  // [palacan-app74]
 import { testoReparti } from '../components/testiReparti';  // [palacan-reparti1]
@@ -50,7 +50,8 @@ import ImpostazioniLingua from '../components/ImpostazioniLingua';  // [palacan-
 import ImpostazioniNotifiche from '../components/ImpostazioniNotifiche';  // [palacan-push1] notifiche push
 import { usaSuoniMessaggi } from '../utils/suoniMessaggi';  // [palacan-suoni1]
 import { serveSeparatore, etichettaGiorno } from '../utils/giorniMessaggi';  // [palacan-errori1] separatori di giorno
-import { testoVoceChiamata } from '../utils/registroChiamate';  // [palacan-rifiniture1]
+import VoceChiamata from '../components/VoceChiamata';  // [palacan-chiamate5]
+import { leggiVoceChiamata, testoVoceChiamata } from '../utils/registroChiamate';  // [palacan-rifiniture1]
 import { usaAnteprime, ricordaAnteprima } from '../utils/anteprimeChat';  // [palacan-antep1] anteprima dell'ultimo messaggio
 import { timerAttivo } from '../utils/timerStanza';  // [palacan-antep1]
 import { eGruppoPrivato, imparaNomeStanza } from '../utils/nomiStanze';  // [palacan-metadati-a3.2a]
@@ -1651,7 +1652,7 @@ const ScheletroElenco = () => (
   </div>
 );
 
-const ChatBubble = ({ msg, isDirect, onDelete, onEdit, onHideForMe, onReply, selectionMode, selected, onLongPressStart, onToggleSelect, roomId, authToken, currentUsername, encryptReaction, decryptReaction, reactionLiveEvent, wsReconnectCount }) => {
+const ChatBubble = ({ onRichiama, msg, isDirect, onDelete, onEdit, onHideForMe, onReply, selectionMode, selected, onLongPressStart, onToggleSelect, roomId, authToken, currentUsername, encryptReaction, decryptReaction, reactionLiveEvent, wsReconnectCount }) => {
   const { t } = useTranslation();
   const isSystem = msg?.type === 'system';
   const xa = testoAllegato(i18n?.language);  // [palacan-allegati2]
@@ -1673,6 +1674,8 @@ const ChatBubble = ({ msg, isDirect, onDelete, onEdit, onHideForMe, onReply, sel
 
   const isSelf = msg?.type === 'self';
   const isFailed = Boolean(msg?.failed);
+  const chiamata = msg?.allegati || msg?.undecryptable ? null : leggiVoceChiamata(msg?.text);  // [palacan-chiamate5]
+  const daSalvare = (msg?.allegati?.voci || []).filter((v) => !v.voce);  // [palacan-foto1]
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [azioniAperte, setAzioniAperte] = useState(false);  // [palacan-ui1] azioni della bolla aperte con un tocco (telefono)
   const bollaRef = useRef(null);  // [palacan-ui1]
@@ -1764,6 +1767,14 @@ const ChatBubble = ({ msg, isDirect, onDelete, onEdit, onHideForMe, onReply, sel
   // rispondi, doppio tocco -> cuore. Prima: tenere premuto entrava subito nella selezione (ora e' la voce "Seleziona").
   const [menuAperto, setMenuAperto] = useState(null);  // rettangolo della bolla mentre il menu e' aperto
   const puoEliminare = isSelf && isRealMessageId(msg?.id) && typeof onDelete === 'function';
+  // [palacan-elimina1] i propri messaggi: per me o per tutti. Quelli ricevuti: solo per me (prima non si poteva affatto)
+  const quantiFile = msg?.allegati?.voci?.length || 0;
+  const elimina = typeof onDelete === 'function' && isRealMessageId(msg?.id) && !selectionMode ? {
+    titolo: xa.elimina.titolo,
+    nota: quantiFile > 1 ? xa.elimina.tanti.replace('{n}', quantiFile) : '',
+    perMe: typeof onHideForMe === 'function' ? onHideForMe : undefined,
+    perTutti: puoEliminare ? onDelete : undefined,
+  } : undefined;
   const puoSelezionare = isSelf && isRealMessageId(msg?.id) && typeof onLongPressStart === 'function';
   const reazioneMia = (reactions.find((r) => r.username === currentUsername) || {}).emoji || null;
   const gesti = usaGestiBolla({
@@ -1778,9 +1789,10 @@ const ChatBubble = ({ msg, isDirect, onDelete, onEdit, onHideForMe, onReply, sel
     setShowFullReactionPicker(true);
     setShowReactionPicker(true);
   };
+  const testoDaCopiare = String((msg?.allegati ? msg.allegati.dida : msg?.text) || '');  // [palacan-elimina1] di una foto si copia la didascalia, non il nome del file
   const copiaTesto = () => {
     try {
-      if (navigator.clipboard && msg?.text) navigator.clipboard.writeText(String(msg.text));
+      if (navigator.clipboard && testoDaCopiare) navigator.clipboard.writeText(testoDaCopiare);
     } catch (_) {
       /* appunti non disponibili */
     }
@@ -1805,6 +1817,7 @@ const ChatBubble = ({ msg, isDirect, onDelete, onEdit, onHideForMe, onReply, sel
         data-menu={menuAperto ? 'aperto' : undefined}
         style={gesti.stile}
         onClick={selectionMode && isSelf ? onToggleSelect : gesti.onClick}
+        onClickCapture={selectionMode ? (e) => { if (!e.target.closest?.('.al-bolla')) return; e.preventDefault(); e.stopPropagation(); if (isSelf) onToggleSelect(); } : gesti.onClickCapture}  /* [palacan-elimina1] scegliendo i messaggi, una foto si seleziona invece di aprirsi */
         onPointerDown={gesti.onPointerDown}
         onPointerMove={gesti.onPointerMove}
         onPointerUp={gesti.onPointerUp}
@@ -1820,7 +1833,7 @@ const ChatBubble = ({ msg, isDirect, onDelete, onEdit, onHideForMe, onReply, sel
           aperto={Boolean(menuAperto)}
           rettangolo={menuAperto}
           isSelf={isSelf}
-          testo={msg?.text ? String(msg.text).slice(0, 240) : ''}
+          testo={testoDaCopiare.slice(0, 240)}
           reazioneMia={reazioneMia}
           t={t}
           onReagisci={typeof encryptReaction === 'function' ? (emoji) => toggleLocalReaction(emoji) : undefined}
@@ -1830,7 +1843,9 @@ const ChatBubble = ({ msg, isDirect, onDelete, onEdit, onHideForMe, onReply, sel
           onSeleziona={puoSelezionare ? onLongPressStart : undefined}
           onModifica={typeof onEdit === 'function' && isRealMessageId(msg?.id) && modificabile(msg) ? onEdit : undefined}  /* [palacan-messaggi1] */
           testoModifica={xa.modifica}
-          onElimina={puoEliminare ? () => setConfirmingDelete(true) : undefined}
+          onSalva={daSalvare.length ? () => salvaVoci(daSalvare, { roomId, token: authToken, io: currentUsername }).catch(() => {}) : undefined}  /* [palacan-foto1] */
+          testoSalva={xa.salvaFoto}
+          elimina={elimina}  /* [palacan-elimina1] */
           onChiudi={() => setMenuAperto(null)}
         />
                 {!isSelf && !isDirect && (
@@ -1863,8 +1878,9 @@ const ChatBubble = ({ msg, isDirect, onDelete, onEdit, onHideForMe, onReply, sel
                 {(msg?.sender || msg?.sender_username) ? <Nome di={msg.sender || msg.sender_username} /> : t('dashboard.chat_bubble.default_sender')}
               </p>
             )}
-            {msg?.allegati && <AllegatiBolla allegati={msg.allegati} roomId={roomId} token={authToken} io={currentUsername} />}  {/* [palacan-allegati2] */}
-            {(!msg?.allegati || msg.allegati.dida) && <p className={`break-words [overflow-wrap:anywhere] text-[15px] leading-[1.85] tracking-[-0.15px] ${isSelf ? 'font-medium' : 'font-normal'}`}>
+            {chiamata && <VoceChiamata voce={chiamata} mia={isSelf} onRichiama={selectionMode ? undefined : onRichiama} />}  {/* [palacan-chiamate5] */}
+            {msg?.allegati && <AllegatiBolla onElimina={elimina ? () => setMenuAperto({ ...(bollaRef.current?.getBoundingClientRect().toJSON?.() || {}), elimina: true }) : undefined} messaggio={msg} allegati={msg.allegati} roomId={roomId} token={authToken} io={currentUsername} />}  {/* [palacan-allegati2] */}
+            {!chiamata && (!msg?.allegati || msg.allegati.dida) && <p className={`break-words [overflow-wrap:anywhere] text-[15px] leading-[1.85] tracking-[-0.15px] ${isSelf ? 'font-medium' : 'font-normal'}`}>
               {msg?.allegati?.dida || testoVoceChiamata(msg?.text, t) || msg?.text || msg?.body || t('dashboard.chat_bubble.unreadable')}  {/* [palacan-rifiniture1] registro chiamate nella lingua di chi legge */}
             </p>}
           </>
@@ -3438,6 +3454,21 @@ const ChatLayout = ({
     return () => osservatore.disconnect();
   }, [currentRoom?.id]);
 
+  // [palacan-chiamate5] dai tasti in alto e da "Richiama" nella chat: stessi controlli
+  const chiama = (video) => {
+    if (!callTargetUser?.id) {
+      showToast(t('dashboard.call_screen.not_ready'), 'error');
+      return;
+    }
+    // [palacan-l4d] contatto verificato con una chiave mai vista: niente chiamata finche' non si conferma
+    if (callTargetUser?.username && olmService.invioBloccatoPerIdentita(currentUsername, callTargetUser.username)) {
+      showToast(t('dashboard.chat_layout.identity_changed_blocked_call', 'Chiamata bloccata: controlla il numero di sicurezza e conferma nel banner rosso.'), 'error');
+      return;
+    }
+    callManager?.impostaContatto?.(callTargetUser.username);
+    callManager?.startCall(currentRoom.id, callTargetUser.id, Boolean(video));
+  };
+
   useEffect(() => {
     if (!contactLiveEvent) return;
 
@@ -3582,7 +3613,7 @@ const ChatLayout = ({
     showToast(t('dashboard.chat_layout.identity_changed_blocked', 'Invio bloccato: controlla il numero di sicurezza e conferma nel banner rosso.'), 'error');
     return true;
   };
-  const scelti = (files) => { if (typeof onSendFiles === 'function' && currentRoom?.id && !currentRoom.chiusa && !isCallTargetBlocked && files?.length && !identitaBloccata()) setDaMandare([...files]); };
+  const scelti = (files, originale = false) => { if (typeof onSendFiles === 'function' && currentRoom?.id && !currentRoom.chiusa && !isCallTargetBlocked && files?.length && !identitaBloccata()) setDaMandare({ files: [...files], originale }); };  // [palacan-posizione1] "File": qualita' originale
   const mandaFile = (cosa) => {
     const altro = isCurrentRoomDirect ? otherParticipantNameFromRoomName : null;
     onSendFiles({ ...cosa, bloccato: () => Boolean(altro) && olmService.invioBloccatoPerIdentita(currentUsername, altro) }, replyingTo); setReplyingTo(null); setDaMandare(null); };
@@ -4168,19 +4199,7 @@ const ChatLayout = ({
               <>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!callTargetUser?.id) {
-                      showToast(t('dashboard.call_screen.not_ready'), 'error');
-                      return;
-                    }
-                    // [palacan-l4d] contatto verificato con una chiave mai vista: niente chiamata finche' non si conferma
-                    if (callTargetUser?.username && olmService.invioBloccatoPerIdentita(currentUsername, callTargetUser.username)) {
-                      showToast(t('dashboard.chat_layout.identity_changed_blocked_call', 'Chiamata bloccata: controlla il numero di sicurezza e conferma nel banner rosso.'), 'error');
-                      return;
-                    }
-                    callManager?.impostaContatto?.(callTargetUser.username);
-                    callManager?.startCall(currentRoom.id, callTargetUser.id);
-                  }}
+                  onClick={() => chiama(false)}
                   className="pa-tasto-chiamata"
                   aria-label={t('dashboard.call_screen.voice_call_aria')}
                 >
@@ -4188,19 +4207,7 @@ const ChatLayout = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!callTargetUser?.id) {
-                      showToast(t('dashboard.call_screen.not_ready'), 'error');
-                      return;
-                    }
-                    // [palacan-l4d] contatto verificato con una chiave mai vista: niente chiamata finche' non si conferma
-                    if (callTargetUser?.username && olmService.invioBloccatoPerIdentita(currentUsername, callTargetUser.username)) {
-                      showToast(t('dashboard.chat_layout.identity_changed_blocked_call', 'Chiamata bloccata: controlla il numero di sicurezza e conferma nel banner rosso.'), 'error');
-                      return;
-                    }
-                    callManager?.impostaContatto?.(callTargetUser.username);
-                    callManager?.startCall(currentRoom.id, callTargetUser.id, true);
-                  }}
+                  onClick={() => chiama(true)}
                   className="pa-tasto-chiamata"
                   aria-label={t('dashboard.call_screen.video_call_aria')}
                 >
@@ -4333,6 +4340,7 @@ const ChatLayout = ({
                         ) : (
                         <ChatBubble
                           msg={msg}
+                          onRichiama={currentRoom?.room_kind === 'direct' && !currentRoom?.chiusa && !isCallTargetBlocked ? chiama : undefined}  /* [palacan-chiamate5] */
                           isDirect={currentRoom?.room_kind === 'direct'}
                           roomId={currentRoom?.id}
                           authToken={authToken}
@@ -4438,7 +4446,7 @@ const ChatLayout = ({
                   {t('dashboard.chat_layout.blocked_composer_notice')}
                 </div>
               )}
-              {daMandare && <AnteprimaInvio inizio={daMandare} azienda={isEnterprise} io={currentUsername} titolo={isCurrentRoomDirect ? xa.invia : (currentRoom?.name || xa.invia)} onInvia={mandaFile} onChiudi={() => setDaMandare(null)} />}
+              {daMandare && <AnteprimaInvio inizio={daMandare.files} originale={daMandare.originale} azienda={isEnterprise} io={currentUsername} titolo={isCurrentRoomDirect ? xa.invia : (currentRoom?.name || xa.invia)} onInvia={mandaFile} onChiudi={() => setDaMandare(null)} />}
               {currentRoom?.chiusa ? <p className="al-sola-lettura" role="note">{currentRoom.storico ? testoReparti(i18n?.language).solaLettura : testoReparti(i18n?.language).finita}</p> : (  /* [palacan-reparti1] */
               <form onSubmit={handleSend} className={`border-t ${T.borderSoft} ${T.bg} p-4`}>
                 {inModifica && <div className="al-modifica"><span>{xa.modificando}</span><button type="button" onClick={lasciaModifica} aria-label={xa.annulla}><X size={17} aria-hidden="true" /></button></div>}
@@ -4447,7 +4455,7 @@ const ChatLayout = ({
                     className={`flex flex-1 items-center gap-2 rounded-full border ${T.borderSoft} ${T.surface} px-3.5 py-2 transition-all duration-200 focus-within:border-[#7F77DD]/40 focus-within:shadow-[0_0_0_3px_rgba(127,119,221,0.12)]`}
                   >
                     {registra ? <BarraVoce onVoce={(v) => mandaFile({ files: [{ vocale: true, nome: `${xa.vocale}.${v.blob.type.includes('mp4') ? 'm4a' : v.blob.type.includes('ogg') ? 'ogg' : 'webm'}`, ...v }] })} onFine={() => setRegistra(false)} onErrore={(testo) => showToast(testo, 'error')} /> : (<>  {/* [palacan-allegati2] */}
-                    {typeof onSendFiles === 'function' && !inModifica && <BottoneAllega onScelti={scelti} spento={isCallTargetBlocked} classe={`shrink-0 rounded-full p-1.5 ${T.textFaint} transition-colors duration-150 hover:${T.text}`} />}
+                    {typeof onSendFiles === 'function' && !inModifica && <BottoneAllega azienda={isEnterprise} inChiamata={inChiamata} onScelti={scelti} spento={isCallTargetBlocked} classe={`shrink-0 rounded-full p-1.5 ${T.textFaint} transition-colors duration-150 hover:${T.text}`} />}
                     {!isEnterprise && (
                     <div className="flex shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] p-1.5" aria-hidden="true">
                       <Lock size={11} className="text-white" />

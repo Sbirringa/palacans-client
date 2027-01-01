@@ -83,8 +83,8 @@ These limits are known and declared. Some are common to every messenger; others 
 - **The server's half can be lost.** If the database had to be restored to an earlier point, halves created after that point would be
   missing and the messages sealed with them could no longer be opened on those devices.
 - **Files.** The server and the storage provider see how many encrypted blocks there are and their padded size; the storage
-  provider also records when they are written and read. Videos, GIFs and files sent as documents keep the metadata they contain, which the
-  recipients can read. The app does not scan files for malware: open only files from people you trust. Palacans is not
+  provider also records when they are written and read. Location and phone details are removed from photos and videos, but documents (PDF,
+  office files, archives) keep the metadata they contain, which the recipients can read. The app does not scan files for malware: open only files from people you trust. Palacans is not
   an archive: files are deleted after the times in [`ARCHITECTURE.md`](ARCHITECTURE.md), section 3.6.
 - **Edited and deleted messages.** Whoever had already read, copied or saved a message may still have it. An edit does not
   erase the earlier encrypted version.

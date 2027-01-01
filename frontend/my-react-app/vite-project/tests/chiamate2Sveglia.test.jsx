@@ -14,7 +14,7 @@ vi.mock('../src/apiService.js', () => ({
 vi.mock('../src/utils/recapito.js', () => ({ chiaveRecapitoDi: vi.fn((nome) => (nome === 'bea' ? 'f'.repeat(64) : null)) }));
 
 import * as apiService from '../src/apiService.js';
-import { useCallManager, TEMPO_SQUILLO_MS, RIPETI_INVITO_MS } from '../src/callManager.js';
+import { useCallManager, TEMPO_SQUILLO_MS, RIPETI_INVITO_MS, RIPETIZIONI_SICURE } from '../src/callManager.js';
 
 const cifraFinta = async (stanza, tipo, dati) => ({ ciphertext: btoa(JSON.stringify({ stanza, tipo, dati })) });
 
@@ -64,7 +64,7 @@ describe('chiamate2 - chi chiama quando l\'altro ha l\'app chiusa', () => {
     const prima = inviti().length;
     expect(prima).toBe(3);
     await act(async () => { await vi.advanceTimersByTimeAsync(RIPETI_INVITO_MS * 3); });
-    expect(inviti().length).toBe(prima);  // arrivato: niente altri inviti
+    expect(inviti().length).toBeLessThanOrEqual(prima + RIPETIZIONI_SICURE);  // [palacan-chiamate5] arrivato: solo poche ripetizioni di sicurezza
     expect(result.current.callState).toBe('calling');
   });
 

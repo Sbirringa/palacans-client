@@ -74,6 +74,6 @@ export default function MediaChat({ messaggi, titolo, onChiudi, onVai, ...dove }
           ))}
         </div>
       </div>
-      {aperta && <Visore voci={elenco.map((q) => q.voce)} inizio={aperta} onChiudi={() => setAperta(null)} onVai={vai} {...dove} />}
+      {aperta && <Visore voci={elenco.map((q) => q.voce)} inizio={aperta} onChiudi={() => setAperta(null)} onVai={vai} chi={(v) => tutto.find((q) => q.voce.id === v.id)?.messaggio} {...dove} />}
     </div>, document.body);
 }

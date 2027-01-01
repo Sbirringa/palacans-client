@@ -275,6 +275,7 @@ import { esportaDatiPersonali, importaDatiPersonali } from './utils/datiPersonal
 import { riceviChiaveAzienda } from './utils/chiaveAzienda';  // [palacan-chiaveaz3] chiave dell'azienda in busta
 import { avviaChiaveAzienda } from './utils/nomiAziendaliApp';  // [palacan-chiaveaz3]
 import { allegatiDelMessaggio, contenutoMessaggio } from './utils/allegatiMessaggio';  // [palacan-allegati1]
+import { useCodaEventi } from './utils/codaEventi';  // [palacan-chiamate5]
 import { applicaModifica, conModifiche, dimenticaModifiche, esportaModifiche, importaModifiche, modificabile, togliModificheDi, MAX_TESTO } from './utils/modifiche';  // [palacan-messaggi1]
 import { improntaSegreto, segretiPossibili, segretoPer } from './utils/segretoElimina';  // [palacan-messaggi1]
 import { eliminaFile } from './utils/invioFile';  // [palacan-messaggi1]
@@ -700,10 +701,10 @@ function AppContent() {
      osserva questa prop. presenceConnectedRef: solo per diagnostica/
      evitare doppie connect in StrictMode; nessuna logica di business
      dipende da questo ref. ─────────────────────────────────────────── */
-  const [contactLiveEvent, setContactLiveEvent] = useState(null);
+  const [contactLiveEvent, setContactLiveEvent] = useCodaEventi();  // [palacan-chiamate5] uno alla volta, nessuno perso
   const [reactionLiveEvent, setReactionLiveEvent] = useState(null);
   const [wsReconnectCount, setWsReconnectCount] = useState(0);
-  const [callSignalEvent, setCallSignalEvent] = useState(null);
+  const [callSignalEvent, setCallSignalEvent] = useCodaEventi();  // [palacan-chiamate5] uno alla volta, nessuno perso
   // [palacan-l4e] dati per avviare le chiamate cifrati end-to-end: le funzioni vere si collegano piu' sotto, dove ci
   // sono la sessione di invio della chat e le chiavi in entrata
   const cifraSegnaleChiamataRef = useRef(null);
@@ -5346,6 +5347,15 @@ const checkKeysHealth = useCallback(
     return room;
   };
 
+  // [palacan-elimina1] dopo un'eliminazione la copia su questo dispositivo si riscrive subito, anche se la chat resta vuota:
+  // eliminando l'ultimo messaggio restava salvato, e ricompariva riaprendo la chat o senza rete
+  const aggiornaCopiaLocale = (stanza, elenco) => {
+    const id = String(stanza || '');
+    if (!id || elenco.some((m) => m?.room_id && String(m.room_id) !== id)) return;
+    cacheStanzeRef.current[id] = elenco;
+    salvaStanza(currentUsernameRef.current, id, elenco, { ancheVuota: true }).catch(() => false);
+  };
+
 // [palacan-messaggi1] un messaggio eliminato (da me o da un altro): via dallo schermo o, nelle aziende, resta il posto vuoto.
   // Con lui se ne vanno reazioni, modifiche e il testo salvato su questo dispositivo.
   segnaEliminatoRef.current = (messageId, traccia) => {
@@ -5361,8 +5371,9 @@ const checkKeysHealth = useCallback(
         saveSentMessagesCache(currentUsernameRef.current, sentMessagesCacheRef.current);
       }
       if (m.allegati) { const ids = m.allegati.voci.map((v) => v.id); togliPezzi(currentUsernameRef.current, ids); queueMicrotask(() => dimenticaAperti(ids)); }  // [palacan-allegati2]
-      if (!traccia) return prev.filter((x) => x !== m);
-      return prev.map((x) => (x === m ? { id: m.id, eliminato: true, text: '', sender: m.sender, type: m.type, created_at: m.created_at, room_id: m.room_id } : x));
+      const dopo = !traccia ? prev.filter((x) => x !== m) : prev.map((x) => (x === m ? { id: m.id, eliminato: true, text: '', sender: m.sender, type: m.type, created_at: m.created_at, room_id: m.room_id } : x));
+      queueMicrotask(() => aggiornaCopiaLocale(stanza, dopo));  // [palacan-elimina1]
+      return dopo;
     });
   };
 
@@ -5422,9 +5433,17 @@ const handleHideMessageForMe = async (msg) => {
     if (!roomId || !messageId || !token) return;
     try {
       await apiService.hideMessageForMe(roomId, messageId, token);
-      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      const stanza = normalizeRoomId(roomId);
+      setMessages((prev) => {
+        const dopo = prev.filter((m) => m.id !== messageId);
+        if (dopo.length !== prev.length) queueMicrotask(() => aggiornaCopiaLocale(stanza, dopo));
+        return dopo;
+      });
+      const ids = (msg.allegati?.voci || []).map((v) => v.id);  // [palacan-elimina1] via anche le copie dei file da questo dispositivo
+      if (ids.length) { togliPezzi(currentUsernameRef.current, ids); dimenticaAperti(ids); }
     } catch (err) {
       console.error('Errore nascondi messaggio:', err);
+      setSendRejectedEvent({ reason: 'elimina_errore', clientMsgId: null, _receivedAt: Date.now() });  // prima falliva in silenzio
     }
   };
 
@@ -6053,10 +6072,10 @@ const handleSendMessage = async (text, replyTo = null, allegati = null, stanza =
   // [palacan-allegati2] file e vocali: si caricano in sottofondo (utils/inviiInCorso.js), poi parte il messaggio con le chiavi
   const handleSendMessageRef = useRef(null);
   handleSendMessageRef.current = handleSendMessage;
-  const handleSendFiles = ({ files, dida = '', comeFile = false, bloccato = null }, replyTo = null) => {
+  const handleSendFiles = ({ files, dida = '', originale = false, bloccato = null }, replyTo = null) => {
     const stanza = currentRoomRef.current;
     if (!stanza?.id || stanza.chiusa || !files?.length) return;
-    avviaInvio({ stanza, files, dida, comeFile, bloccato, replyTo, azienda: !stanzaPrivata(stanza), personale: !currentWorkspaceId, aTempo: Boolean(timerAttivo(stanza)), token: authTokenRef.current, io: currentUsernameRef.current, manda: (...p) => handleSendMessageRef.current(...p) });
+    avviaInvio({ stanza, files, dida, originale, bloccato, replyTo, azienda: !stanzaPrivata(stanza), personale: !currentWorkspaceId, aTempo: Boolean(timerAttivo(stanza)), token: authTokenRef.current, io: currentUsernameRef.current, manda: (...p) => handleSendMessageRef.current(...p) });
   };
   useEffect(() => { if (!authToken) { fermaInvii(); dimenticaAperti(); fermaCopia(); } else aggiornaLimiti(); }, [authToken]);  // [palacan-limiti2]
   // [palacan-limiti1] chat personali: i file ricevuti si copiano da soli sul dispositivo, poco dopo aver aperto la chat

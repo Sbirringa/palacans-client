@@ -5,14 +5,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Camera, ChevronLeft, ChevronRight, Download, File as IconaFile, FileText, Image as IconaFoto, MapPinOff, MessageSquareText, Mic, Pause, Play, Plus, RotateCw, Send, Trash2, X } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, Download, File as IconaFile, FileText, Image as IconaFoto, MessageSquareText, Mic, Pause, Play, Plus, RotateCw, Send, Trash2, X } from 'lucide-react';
 import { scaricaFile } from '../utils/invioFile';
 import { annullaInvio, riprovaInvio } from '../utils/inviiInCorso';
-import { limiteByte, pesoStimato, scegli, totaleMassimo, MB } from '../utils/preparaAllegati';
+import { pesoStimato, scegli, totaleMassimo, MB } from '../utils/preparaAllegati';
 import { aggiornaLimiti, limiteMese, useLimitiFile } from '../utils/limitiFile';  // [palacan-limiti2]
 import { inizioProssimoMese, useConsumo } from '../utils/consumoFile';  // [palacan-limiti1]
 import { genereDi, MAX_AUDIO_S, nomePulito } from '../utils/allegatiMessaggio';
-import { giaAperto, ricordaAperto, trattieni } from '../utils/fileAperti';
+import { datiAperti, giaAperto, ricordaAperto, trattieni } from '../utils/fileAperti';
+import { salvaSulDispositivo } from '../utils/salvaFile';  // [palacan-foto1]
+import { useZoom } from '../utils/zoomFoto';
+import { prossimaVelocita, useVelocita, velocita } from '../utils/velocitaVoce';
+import Fotocamera, { fotocameraPossibile } from './Fotocamera';  // [palacan-camera1]
+import { durataVera } from '../utils/registraVideo';
+import Nome from './Nome';
 import { registraVoce } from '../utils/registraVoce';
 import { megabyte, minutiSecondi, testoAllegato } from './testiAllegati';
 import './allegati.css';
@@ -76,7 +82,7 @@ export function Riquadro({ voce, onApri, quadrato = false, ...dove }) {
   const foto = voce.genere === 'immagine';
   const [s, apri] = useFile(voce, dove.roomId, dove.token, dove.io, foto && voce.byte <= DA_SOLE_MB * MB, vicino || !foto);
   const forma = { aspectRatio: quadrato ? '1' : voce.larga && voce.alta ? `${Math.max(0.6, Math.min(1.9, voce.larga / voce.alta))}` : '4 / 3' };
-  if (s.url && !foto && !quadrato) return <div className="al-media" style={forma}><video src={s.url} controls playsInline preload="metadata" /></div>;
+  if (s.url && !foto && !quadrato) return <div className="al-media" style={forma}><video src={s.url} controls playsInline preload="metadata" onLoadedMetadata={durataVera(voce.tipo)} /></div>;
   const mostra = foto && vicino && s.url;
   const tocca = (e) => { e.stopPropagation(); if (foto || quadrato) onApri(voce); else apri(); };
   return (
@@ -94,12 +100,7 @@ export function Documento({ voce, ...dove }) {
   const [s, apri] = useFile(voce, dove.roomId, dove.token, dove.io, false);
   const salva = async (e) => {
     e.stopPropagation();
-    const url = await apri();
-    if (!url) return;
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = voce.nome;
-    a.click();
+    if (await apri()) await salvaVoci([voce], dove).catch(() => {});  // [palacan-foto1] sul telefono: "Salva su File"
   };
   return (
     <button type="button" className="al-documento" onClick={salva} aria-label={`${x.scarica}: ${voce.nome}`}>
@@ -112,12 +113,14 @@ export function Documento({ voce, ...dove }) {
 
 let suona = null;  // un audio alla volta
 export function Audio({ voce, ...dove }) {
-  const [x] = useTesti();
+  const [x, lingua] = useTesti();
   const [box, vicino] = useVicino();
   const [s, apri] = useFile(voce, dove.roomId, dove.token, dove.io, voce.voce === true && voce.byte <= 2 * MB && vicino);
   const ref = useRef(null);
   const [va, setVa] = useState(false);
   const [ora, setOra] = useState(0);
+  const v = useVelocita();  // [palacan-foto1]
+  useEffect(() => { if (ref.current) ref.current.playbackRate = v; }, [v]);
   const totale = voce.secondi || (Number.isFinite(ref.current?.duration) ? ref.current.duration : 0);
   const tocca = async (e) => {
     e.stopPropagation();
@@ -127,6 +130,7 @@ export function Audio({ voce, ...dove }) {
     if (ref.current.src !== url) ref.current.src = url;
     if (suona && suona !== ref.current) suona.pause();
     suona = ref.current;
+    ref.current.playbackRate = velocita();
     ref.current.play().catch(() => setVa(false));
   };
   // onde finte ma sempre le stesse per lo stesso audio: quelle vere direbbero al codice com'e' fatta la voce prima di aprirla
@@ -134,40 +138,65 @@ export function Audio({ voce, ...dove }) {
   return (
     <div className="al-audio" ref={box}>
       <button type="button" onClick={tocca} aria-label={va ? x.pausa : `${x.ascolta}: ${x.vocale}`}>{s.parte != null ? <Anello parte={s.parte}>{' '}</Anello> : va ? <Pause size={19} aria-hidden="true" /> : <Play size={19} aria-hidden="true" />}</button>
-      <span className="al-onde" aria-hidden="true">{onde.map((h, i) => <i key={i} className={totale && ora / totale > i / onde.length ? 'al-fatta' : ''} style={{ '--h': h }} />)}</span>
+      <span className="al-onde">
+        {onde.map((h, i) => <i key={i} aria-hidden="true" className={totale && ora / totale > i / onde.length ? 'al-fatta' : ''} style={{ '--h': h }} />)}
+        {s.url && totale > 0 && <input type="range" min={0} max={totale} step={0.1} value={Math.min(ora, totale)} aria-label={x.punto} aria-valuetext={minutiSecondi(ora)} onClick={(e) => e.stopPropagation()} onChange={(e) => { const t = Number(e.target.value); if (ref.current.src !== s.url) ref.current.src = s.url; ref.current.currentTime = t; setOra(t); }} />}
+      </span>
       <small>{s.errore ? x[s.errore] || x.errori.rete : minutiSecondi(va || ora ? ora : totale)}</small>
+      <button type="button" className="al-velocita" onClick={(e) => { e.stopPropagation(); prossimaVelocita(); }} aria-label={`${x.velocita}: ${new Intl.NumberFormat(lingua).format(v)}×`}>{new Intl.NumberFormat(lingua).format(v)}×</button>
       <audio ref={ref} onPlay={() => setVa(true)} onPause={() => setVa(false)} onEnded={() => { setVa(false); setOra(0); }} onTimeUpdate={(e) => setOra(e.currentTarget.currentTime)} />
     </div>
   );
 }
 
-function ContenutoVisore({ voce, ...dove }) {
-  const [x] = useTesti();
-  const [s, apri] = useFile(voce, dove.roomId, dove.token, dove.io, true);
-  const foto = voce.genere === 'immagine';
+/** [palacan-foto1] Salva una o piu' voci sul dispositivo (le apre, se serve). */
+export async function salvaVoci(voci, { roomId, token, io }) {
+  const elenco = [];
+  for (const voce of voci) {
+    if (!datiAperti(voce.id)) ricordaAperto(voce.id, await scaricaFile({ voce, roomId, token, io }));
+    elenco.push({ blob: datiAperti(voce.id), nome: voce.nome });
+  }
+  return salvaSulDispositivo(elenco);
+}
+
+function FotoVisore({ url, nome, onZoom }) {
+  const z = useZoom();
+  useEffect(() => { onZoom(z.ingrandita); }, [z.ingrandita, onZoom]);
   return (
-    <>
-      {s.url ? (foto ? <img src={s.url} alt={voce.nome} /> : <video src={s.url} controls autoPlay playsInline />)
-        : voce.mini ? <img className="al-mini-grande" src={`data:image/jpeg;base64,${voce.mini}`} alt="" /> : null}
-      {!s.url && <span className="al-centro">{s.errore ? <button type="button" className="al-riprova" onClick={apri}>{x[s.errore] || x.errori.rete}<RotateCw size={16} aria-hidden="true" /></button> : <Anello parte={s.parte} />}</span>}
-      {s.url && <a className="al-scarica" href={s.url} download={voce.nome} aria-label={x.scarica}><Download size={20} aria-hidden="true" /></a>}
-    </>
+    <div className="al-scena al-foto" ref={z.box} data-zoom={z.ingrandita ? 'si' : undefined} {...z.gesti}>
+      <img ref={z.foto} src={url} alt={nome} draggable={false} style={z.stile} />
+    </div>
   );
 }
 
-/** Foto e video a tutto schermo: frecce, tasti e scorrimento col dito per passare agli altri. */
-export function Visore({ voci, inizio, onChiudi, onVai, ...dove }) {
+function ContenutoVisore({ voce, onZoom, onPronto, ...dove }) {
   const [x] = useTesti();
+  const [s, apri] = useFile(voce, dove.roomId, dove.token, dove.io, true);
+  useEffect(() => { onPronto(Boolean(s.url)); }, [s.url, onPronto]);
+  if (s.url) return voce.genere === 'immagine' ? <FotoVisore url={s.url} nome={voce.nome} onZoom={onZoom} /> : <div className="al-scena"><video src={s.url} controls autoPlay playsInline onLoadedMetadata={durataVera(voce.tipo)} /></div>;
+  return (
+    <div className="al-scena">
+      {voce.mini && <img className="al-mini-grande" src={`data:image/jpeg;base64,${voce.mini}`} alt="" />}
+      <span className="al-centro">{s.errore ? <button type="button" className="al-riprova" onClick={apri}>{x[s.errore] || x.errori.rete}<RotateCw size={16} aria-hidden="true" /></button> : <Anello parte={s.parte} />}</span>
+    </div>
+  );
+}
+
+/** Foto e video a tutto schermo. In alto chi l'ha mandata e quando, salva e chiudi; frecce, tasti o dito per le altre. */
+export function Visore({ voci, inizio, onChiudi, onElimina, onVai, chi, ...dove }) {
+  const [x, lingua] = useTesti();
   const [id, setId] = useState(inizio);
+  const [zoom, setZoom] = useState(false);
+  const [pronta, setPronta] = useState(false);
   const chiudi = useRef(null);
   const tocco = useRef(null);
   const i = voci.findIndex((v) => v.id === id);
-  const passa = (n) => { if (voci[i + n]) setId(voci[i + n].id); };
+  const passa = (n) => { if (voci[i + n]) { setZoom(false); setPronta(false); setId(voci[i + n].id); } };
   const ora = useRef(null);
   ora.current = { passa, onChiudi };
   useEffect(() => {
     const prima = document.activeElement;
-    chiudi.current?.focus();
+    chiudi.current?.focus({ focusVisible: false });
     const tasto = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); ora.current.onChiudi(); } else if (e.key === 'ArrowLeft') ora.current.passa(-1); else if (e.key === 'ArrowRight') ora.current.passa(1);
     };
@@ -177,42 +206,51 @@ export function Visore({ voci, inizio, onChiudi, onVai, ...dove }) {
   useEffect(() => { if (i < 0) ora.current.onChiudi(); }, [i]);  // eliminato o scaduto mentre lo si guarda
   if (i < 0) return null;
   const voce = voci[i];
+  const m = chi?.(voce);
+  const quando = m?.created_at ? new Date(m.created_at) : null;
   return createPortal(
     <div
       className="al-visore" role="dialog" aria-modal="true" aria-label={voce.nome}
-      onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onChiudi(); }}
+      onClick={(e) => { e.stopPropagation(); if (e.target.classList.contains('al-scena') && !zoom && voce.genere !== 'video' && window.matchMedia?.('(pointer: fine)').matches) onChiudi(); }}
       onPointerDown={(e) => { e.stopPropagation(); }}
-      onTouchStart={(e) => { tocco.current = e.touches.length === 1 && !e.target.closest('video') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }}
+      onTouchStart={(e) => { tocco.current = e.touches.length === 1 && !zoom && !e.target.closest('video') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }}
       onTouchEnd={(e) => {
         if (!tocco.current) return;
         const dx = e.changedTouches[0].clientX - tocco.current[0];
         const dy = e.changedTouches[0].clientY - tocco.current[1];
         tocco.current = null;
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) passa(dx < 0 ? 1 : -1);
+        else if (dy > 90 && dy > Math.abs(dx) * 1.5) onChiudi();
       }}
     >
-      <ContenutoVisore key={voce.id} voce={voce} {...dove} />
-      {voci.length > 1 && <>
+      <header>
+        <button ref={chiudi} type="button" onClick={onChiudi} aria-label={x.chiudi}><X size={22} aria-hidden="true" /></button>
+        <p>
+          {m && <strong>{m.type === 'self' ? x.sezione.io : <Nome di={m.sender || m.sender_username} />}</strong>}
+          <small>{[quando && !Number.isNaN(quando.getTime()) ? new Intl.DateTimeFormat(lingua, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(quando) : '', voci.length > 1 ? `${i + 1} ${x.di} ${voci.length}` : ''].filter(Boolean).join(', ')}</small>
+        </p>
+        {onVai && <button type="button" onClick={() => onVai(voce)} aria-label={x.vaiMessaggio} title={x.vaiMessaggio}><MessageSquareText size={20} aria-hidden="true" /></button>}
+        {onElimina && <button type="button" onClick={onElimina} aria-label={x.elimina.tasto} title={x.elimina.tasto}><Trash2 size={19} aria-hidden="true" /></button>}
+        <button type="button" className="al-salva" disabled={!pronta} onClick={() => salvaVoci([voce], dove).catch(() => {})}><Download size={19} aria-hidden="true" /><span>{x.salvaFoto}</span></button>
+      </header>
+      <ContenutoVisore key={voce.id} voce={voce} onZoom={setZoom} onPronto={setPronta} {...dove} />
+      {voci.length > 1 && !zoom && <>
         <button type="button" className="al-freccia al-prima" disabled={i === 0} onClick={() => passa(-1)} aria-label={x.precedente}><ChevronLeft size={24} aria-hidden="true" /></button>
         <button type="button" className="al-freccia al-dopo" disabled={i === voci.length - 1} onClick={() => passa(1)} aria-label={x.successivo}><ChevronRight size={24} aria-hidden="true" /></button>
       </>}
-      <div>
-        {onVai && <button type="button" onClick={() => onVai(voce)} aria-label={x.vaiMessaggio} title={x.vaiMessaggio}><MessageSquareText size={20} aria-hidden="true" /></button>}
-        <button ref={chiudi} type="button" onClick={onChiudi} aria-label={x.chiudi}><X size={22} aria-hidden="true" /></button>
-      </div>
     </div>, document.body);
 }
 
 /** Gli allegati dentro la bolla. */
-export function AllegatiBolla({ allegati, ...dove }) {
+export function AllegatiBolla({ allegati, messaggio, onElimina, ...dove }) {
   const [aperta, setAperta] = useState(null);
   const media = allegati.voci.filter((v) => v.genere === 'immagine' || v.genere === 'video');
   const altri = allegati.voci.filter((v) => !media.includes(v));
   return (
-    <div className="al-bolla" onPointerDown={(e) => { if (e.target.closest('video, audio')) e.stopPropagation(); }}>
+    <div className="al-bolla">
       {media.length > 0 && <div className={`al-griglia al-n${Math.min(media.length, 4)}`}>{media.map((v) => <Riquadro key={v.id} voce={v} onApri={(q) => setAperta(q.id)} {...dove} />)}</div>}
       {altri.map((v) => (v.genere === 'audio' ? <Audio key={v.id} voce={v} {...dove} /> : <Documento key={v.id} voce={v} {...dove} />))}
-      {aperta && <Visore voci={media} inizio={aperta} onChiudi={() => setAperta(null)} {...dove} />}
+      {aperta && <Visore voci={media} inizio={aperta} onChiudi={() => setAperta(null)} onElimina={onElimina && (() => { setAperta(null); onElimina(); })} chi={messaggio ? () => messaggio : undefined} {...dove} />}
     </div>
   );
 }
@@ -228,32 +266,41 @@ export function InvioInCorso({ invio }) {
       <span className="al-dati">
         <strong>{nome}</strong>
         {errore ? <small>{(x.errori[motivo] || x.errori.altro).replace('{gb}', limiteMese() / 1073741824)}</small> : <><Barra parte={parte} /><small>{stato === 'preparo' ? x.preparo : `${Math.round(parte * 100)}% · ${megabyte(parte * totaleMb * MB, lingua)} ${x.di} ${megabyte(totaleMb * MB, lingua)}`}</small></>}
-        {errore && motivo === 'foto_non_leggibile' && <button type="button" className="al-testo" onClick={() => riprovaInvio(chiave, { comeFile: true })}>{x.comeFile}</button>}
       </span>
-      {errore && motivo !== 'foto_non_leggibile' && !['file_troppo_grande', 'totale_troppo_grande', 'limite_mese', 'troppi_oggi'].includes(motivo) && <button type="button" onClick={() => riprovaInvio(chiave)} aria-label={x.riprova}><RotateCw size={17} aria-hidden="true" /></button>}
+      {errore && !['foto_non_leggibile', 'file_troppo_grande', 'totale_troppo_grande', 'limite_mese', 'troppi_oggi'].includes(motivo) && <button type="button" onClick={() => riprovaInvio(chiave)} aria-label={x.riprova}><RotateCw size={17} aria-hidden="true" /></button>}
       <button type="button" onClick={() => annullaInvio(chiave)} aria-label={x.annulla}><X size={18} aria-hidden="true" /></button>
     </div>
   );
 }
 
-const Miniatura = ({ file }) => {
+// [palacan-posizione1] si guarda cosa parte, si scrive, si manda. Pesi e limiti compaiono solo se impediscono l'invio.
+function Scelto({ file, grande, onTogli, x, lingua }) {
+  const genere = genereDi(file.type);
+  const visibile = genere === 'immagine' || genere === 'video';
   const [url, setUrl] = useState(null);
   useEffect(() => {
-    if (!['immagine', 'video'].includes(genereDi(file.type))) return undefined;
+    if (!visibile) return undefined;
     const u = URL.createObjectURL(file);
     setUrl(u);
     return () => URL.revokeObjectURL(u);
-  }, [file]);
-  if (!url) return <span className="al-icona"><IconaFile size={20} aria-hidden="true" /></span>;
-  return genereDi(file.type) === 'video' ? <video src={url} muted playsInline preload="metadata" /> : <img src={url} alt="" />;
-};
+  }, [file, visibile]);
+  const nome = nomePulito(file.name);
+  const togli = onTogli && <button type="button" onClick={onTogli} aria-label={`${x.annulla}: ${nome}`}><X size={17} aria-hidden="true" /></button>;
+  if (!visibile) return <li className="al-riga"><span className="al-icona"><IconaFile size={20} aria-hidden="true" /></span><span className="al-dati"><strong>{nome}</strong><small>{megabyte(file.size, lingua)}</small></span>{togli}</li>;
+  return (
+    <li className={grande ? 'al-grande' : 'al-tessera'}>
+      {url && (genere === 'video' ? <video src={url} muted={!grande} controls={grande} playsInline preload="metadata" aria-label={nome} onLoadedMetadata={durataVera(file.type)} /> : <img src={url} alt={nome} />)}
+      {!grande && genere === 'video' && <Play className="al-segno" size={20} aria-hidden="true" />}
+      {togli}
+    </li>
+  );
+}
 
-/** Prima di inviare: cosa parte, quanto pesa rispetto al limite, didascalia. */
-export function AnteprimaInvio({ inizio, azienda, io, titolo, onInvia, onChiudi }) {
+/** Prima di inviare: cosa parte e la didascalia. */
+export function AnteprimaInvio({ inizio, originale = false, azienda, io, titolo, onInvia, onChiudi }) {
   const [x, lingua] = useTesti();
-  const [{ buoni, scartati }, setScelta] = useState(() => scegli(inizio, { azienda }));
+  const [{ buoni, scartati }, setScelta] = useState(() => scegli(inizio, { azienda, originale }));
   const [dida, setDida] = useState('');
-  const [comeFile, setComeFile] = useState(false);
   const altro = useRef(null);
   const riquadro = useRef(null);
   useEffect(() => {
@@ -262,41 +309,31 @@ export function AnteprimaInvio({ inizio, azienda, io, titolo, onInvia, onChiudi 
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
   }, [onChiudi]);
-  const foto = buoni.some((f) => genereDi(f.type) === 'immagine');
-  const aggiungi = (nuovi) => setScelta((s) => { const n = scegli([...nuovi], { azienda, gia: s.buoni.length, giaByte: s.buoni.reduce((t, f) => t + pesoStimato(f, comeFile), 0) }); return { buoni: [...s.buoni, ...n.buoni], scartati: n.scartati }; });
+  const somma = (files) => files.reduce((t, f) => t + pesoStimato(f, originale), 0);
+  const aggiungi = (nuovi) => setScelta((s) => { const n = scegli([...nuovi], { azienda, originale, gia: s.buoni.length, giaByte: somma(s.buoni) }); return { buoni: [...s.buoni, ...n.buoni], scartati: n.scartati }; });
   // [palacan-limiti1] tutto insieme, e per gli account personali quanto resta del mese
   const usati = useConsumo(azienda ? null : io);
   const { free } = useLimitiFile();
   useEffect(() => { aggiornaLimiti(); }, []);
-  const totale = buoni.reduce((t, f) => t + pesoStimato(f, comeFile), 0);
+  const totale = somma(buoni);
   const insieme = totale > totaleMassimo(azienda);
   const mese = !azienda && usati !== null && usati + totale > limiteMese();
   const giorno = new Intl.DateTimeFormat(lingua, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(inizioProssimoMese());
-  const manda = (e) => { e.preventDefault(); if (buoni.length && !insieme && !mese) onInvia({ files: buoni, dida: dida.trim(), comeFile }); };
+  const manda = (e) => { e.preventDefault(); if (buoni.length && !insieme && !mese) onInvia({ files: buoni, dida: dida.trim(), originale }); };
+  const sola = buoni.length === 1 && !scartati.length;
   return createPortal(
     <div className="al-velo" onClick={(e) => { if (e.target === e.currentTarget) onChiudi(); }}>
       <form className="al-foglio" role="dialog" aria-modal="true" aria-label={`${x.invia}: ${titolo}`} tabIndex={-1} ref={riquadro} onSubmit={manda}>
-        <header><h2>{titolo}</h2><button type="button" onClick={onChiudi} aria-label={x.chiudi}><X size={20} aria-hidden="true" /></button></header>
-        <ul>
-          {buoni.map((f, i) => {
-            const limite = limiteByte(comeFile ? '' : f.type, azienda);
-            return (
-              <li key={`${f.name}-${i}`}>
-                <Miniatura file={f} />
-                <span className="al-dati"><strong>{nomePulito(f.name)}</strong><Barra parte={f.size / limite} /><small>{megabyte(f.size, lingua)} {x.di} {limite / MB} MB</small></span>
-                <button type="button" onClick={() => setScelta((s) => ({ ...s, buoni: s.buoni.filter((y) => y !== f) }))} aria-label={`${x.annulla}: ${nomePulito(f.name)}`}><X size={17} aria-hidden="true" /></button>
-              </li>
-            );
-          })}
-          {scartati.map((s, i) => <li key={`no-${i}`} className="al-errore"><span className="al-icona"><IconaFile size={20} aria-hidden="true" /></span><span className="al-dati"><strong>{s.nome}</strong><Barra parte={1} rossa /><small>{x[s.motivo].replace('{mb}', s.limiteMb)}</small></span></li>)}
+        <header><h2>{titolo}</h2><button type="button" onClick={onChiudi} aria-label={x.chiudi}><X size={22} aria-hidden="true" /></button></header>
+        <ul className="al-scelti">
+          {buoni.map((f, i) => <Scelto key={`${f.name}-${f.size}-${i}`} file={f} grande={sola} x={x} lingua={lingua} onTogli={sola ? null : () => setScelta((s) => ({ ...s, buoni: s.buoni.filter((y) => y !== f) }))} />)}
+          {scartati.map((s, i) => <li key={`no-${i}`} className="al-riga al-errore"><span className="al-icona"><IconaFile size={20} aria-hidden="true" /></span><span className="al-dati"><strong>{s.nome}</strong><small>{x[s.motivo].replace('{mb}', s.limiteMb)}</small></span></li>)}
         </ul>
-        <button type="button" className="al-testo" onClick={() => altro.current.click()}><Plus size={17} aria-hidden="true" />{x.aggiungi}</button>
-        <input ref={altro} type="file" multiple hidden onChange={(e) => { aggiungi(e.target.files); e.target.value = ''; }} />
-        {buoni.length > 1 && <div className={`al-totale ${insieme ? 'al-errore' : ''}`}><small>{x.insiemeTotale} {megabyte(totale, lingua)} {x.di} {totaleMassimo(azienda) / MB} MB</small><Barra parte={totale / totaleMassimo(azienda)} rossa={insieme} /></div>}
+        {insieme && <p className="al-attento" role="status">{x.insieme.replace('{mb}', totaleMassimo(azienda) / MB)}</p>}
         {mese && <p className="al-attento" role="status">{x.errori.limite_mese.replace('{gb}', free.mese_gb)} {x.mese.riparte.replace('{giorno}', giorno)}</p>}
-        {foto && <label className="al-scelta"><input type="checkbox" checked={comeFile} onChange={(e) => setComeFile(e.target.checked)} />{x.comeFile}</label>}
-        {foto && <p className={comeFile ? 'al-attento' : ''}>{!comeFile && <MapPinOff size={15} aria-hidden="true" />}{comeFile ? x.comeFileNota : x.posizione}</p>}
+        <input ref={altro} type="file" multiple hidden onChange={(e) => { aggiungi(e.target.files); e.target.value = ''; }} />
         <footer>
+          <button type="button" className="al-piu" onClick={() => altro.current.click()} aria-label={x.aggiungi} title={x.aggiungi}><Plus size={21} aria-hidden="true" /></button>
           <input type="text" value={dida} maxLength={4000} onChange={(e) => setDida(e.target.value)} placeholder={x.didascalia} aria-label={x.didascalia} />
           <button type="submit" disabled={!buoni.length || insieme || mese} aria-label={x.invia}><Send size={18} aria-hidden="true" /></button>
         </footer>
@@ -304,14 +341,16 @@ export function AnteprimaInvio({ inizio, azienda, io, titolo, onInvia, onChiudi 
     </div>, document.body);
 }
 
-/** Graffetta con il menu, e fotocamera sul telefono. */
-export function BottoneAllega({ onScelti, spento, classe }) {
+/** Il "+": fotocamera (foto e video insieme), libreria, file. */
+export function BottoneAllega({ onScelti, spento, classe, azienda, inChiamata }) {
   const [x] = useTesti();
   const [aperto, setAperto] = useState(false);
   const box = useRef(null);
   const media = useRef(null);
   const file = useRef(null);
   const camera = useRef(null);
+  const [ripresa, setRipresa] = useState(false);  // [palacan-camera1] la fotocamera dell'app; quella del telefono solo se non si apre
+  const chiudiRipresa = useCallback(() => setRipresa(false), []);
   useEffect(() => {
     if (!aperto) return undefined;
     const fuori = (e) => { if (e.key === 'Escape' || (e.type === 'pointerdown' && !box.current?.contains(e.target))) setAperto(false); };
@@ -319,15 +358,20 @@ export function BottoneAllega({ onScelti, spento, classe }) {
     document.addEventListener('keydown', fuori);
     return () => { document.removeEventListener('pointerdown', fuori); document.removeEventListener('keydown', fuori); };
   }, [aperto]);
-  const presi = (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) onScelti(f); };
-  const voce = (r, Icona, testo, classeVoce = '') => <button type="button" role="menuitem" className={classeVoce} onClick={() => { setAperto(false); r.current.click(); }}><Icona size={19} aria-hidden="true" />{testo}</button>;
+  const presi = (e, originale = false) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) onScelti(f, originale); };
+  const voce = (Icona, testo, fai, no = false) => <button type="button" role="menuitem" disabled={no} onClick={() => { setAperto(false); fai(); }}><Icona size={19} aria-hidden="true" />{testo}</button>;
   return (
     <div className="al-allega" ref={box}>
       <button type="button" className={classe} disabled={spento} onClick={() => setAperto((a) => !a)} aria-label={x.allega} aria-haspopup="menu" aria-expanded={aperto}><Plus size={19} aria-hidden="true" /></button>
-      {aperto && <div className="al-menu" role="menu">{voce(camera, Camera, x.scatta, 'al-solo-tel')}{voce(media, IconaFoto, x.media)}{voce(file, IconaFile, x.file)}</div>}
-      <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={presi} />
-      <input ref={media} type="file" accept="image/*,video/*" multiple hidden onChange={presi} />
-      <input ref={file} type="file" multiple hidden onChange={presi} />
+      {aperto && <div className="al-menu" role="menu">
+        {voce(Camera, x.camera.nome, () => (fotocameraPossibile() ? setRipresa(true) : camera.current.click()), inChiamata)}
+        {voce(IconaFoto, x.libreria, () => media.current.click())}
+        {voce(IconaFile, x.file, () => file.current.click())}
+      </div>}
+      {ripresa && <Fotocamera azienda={azienda} onChiudi={chiudiRipresa} onScelti={(f) => { setRipresa(false); onScelti(f); }} onTelefono={window.matchMedia?.('(pointer: coarse)').matches ? () => { setRipresa(false); camera.current.click(); } : undefined} />}
+      <input ref={camera} type="file" accept="image/*,video/*" capture="environment" hidden onChange={(e) => presi(e)} />
+      <input ref={media} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => presi(e)} />
+      <input ref={file} type="file" multiple hidden onChange={(e) => presi(e, true)} />
     </div>
   );
 }

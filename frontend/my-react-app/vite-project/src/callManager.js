@@ -53,6 +53,7 @@ export const TEMPO_SQUILLO_ARRIVO_MS = 60 * 1000;   // chi riceve: rete di sicur
 export const TEMPO_COLLEGAMENTO_MS = 30 * 1000;     // da "rispondi" a voce che passa
 export const TEMPO_RIPRESA_MS = 15 * 1000;          // rete caduta: si prova a riprendere, poi si chiude  [palacan-riconn1] 15 s
 export const RIPETI_INVITO_MS = 4 * 1000;          // [palacan-chiamate2] l'altro non e' collegato: si ripete l'invito
+export const RIPETIZIONI_SICURE = 3;                 // [palacan-chiamate5] arrivato al telefono ma nessun "sta squillando": si ripete ancora
 export const ATTESA_RIAVVIO_MS = 1500;              // [palacan-riconn1] dopo 1,5 s ancora giu': nuovo percorso di rete (ICE restart)
 export const VALIDITA_ICE_MS = 30 * 60 * 1000;      // [palacan-turn1] le credenziali TURN scadono: si richiedono dopo 30 minuti
 const STATI_OCCUPATO = ['calling', 'connecting', 'connected', 'reconnecting'];
@@ -92,6 +93,9 @@ export function soloTurn(servers) {
 }
 
 const stessaStanza = (a, b) => a != null && b != null && String(a) === String(b);
+// [palacan-chiamate5] di quale chiamata e' un'offerta: il numero di sessione resta lo stesso anche quando si ripete con altri candidati
+const superata = () => new Error('chiamata gia\' chiusa');
+export const segnoOfferta = (offerta) => /^o=\S+ (\d+)/m.exec(offerta?.sdp || '')?.[1] || offerta?.sdp || null;
 // segno di questo dispositivo (scheda): serve solo a riconoscere i propri segnali "risposto altrove"
 const SEGNO_DISPOSITIVO = Math.random().toString(36).slice(2, 10);
 
@@ -138,6 +142,10 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
   const fermaSorvegliaRef = useRef(null);  // [palacan-qualita1]
   const vistaRef = useRef(null);           // [palacan-qualita1] "sto guardando / non sto guardando"
   const guardoRef = useRef(true);
+  const [squilla, setSquilla] = useState(false);  // [palacan-chiamate5] l'altro dispositivo ha detto "sto squillando"
+  const squillaRef = useRef(false);
+  const tentativoRef = useRef(0);  // [palacan-chiamate5] cambia a ogni chiusura: una preparazione rimasta indietro si ferma da sola
+  const offertaAccettataRef = useRef(null);  // [palacan-chiamate5] di quale offerta e' la chiamata in corso (solo chi risponde)
   const prontiRef = useRef(null);          // [palacan-qualita1] preparati mentre squilla: { pc, media } (promesse)
   const mediaRef = useRef(null);          // [palacan-vocevideo1] la nostra cifratura di voce e video per questa chiamata
   const invitoMediaRef = useRef(null);    // chi chiama: il segreto usa e getta, fino alla risposta
@@ -212,9 +220,13 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
   };
 
   const cleanup = useCallback(() => {
+    tentativoRef.current += 1;  // [palacan-chiamate5]
     buttaPronti();
     vistaRef.current = null;
     guardoRef.current = true;
+    squillaRef.current = false;  // [palacan-chiamate5]
+    setSquilla(false);
+    offertaAccettataRef.current = null;
     fermaTimer();
     if (pcRef.current) {
       /* ── fix secondo doppione nel registro chiamate: chiudere la
@@ -320,6 +332,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
   }, [authToken, chiudiPerErrore]);
 
   const createPeerConnection = useCallback(async () => {
+    const tentativo = tentativoRef.current;  // [palacan-chiamate5]
     const iceServers = await ensureIceServers();
     const pronto = await prontiRef.current?.pc;  // [palacan-qualita1]
     if (prontiRef.current) prontiRef.current.pc = Promise.resolve(null);
@@ -328,6 +341,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
        questo, WebRTC di default preferisce la connessione diretta, che
        rivela l'indirizzo IP reale di entrambi i partecipanti l'uno all'altro. */
     const pc = pronto || new RTCPeerConnection({ iceServers, iceTransportPolicy: 'relay' });
+    if (tentativo !== tentativoRef.current) { pc.close(); throw superata(); }  // [palacan-chiamate5]
 
     pc.onicecandidate = (event) => {
       if (event.candidate && roomIdRef.current && targetUserIdRef.current) {
@@ -424,7 +438,12 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
   }, []);
 
   const prendiMicrofonoEVideo = useCallback(async (isVideo) => {
+    const tentativo = tentativoRef.current;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: AUDIO, video: isVideo ? vincoliVideo('user') : false });
+    if (tentativo !== tentativoRef.current) {  // [palacan-chiamate5] chiusa mentre si chiedeva il permesso: microfono e fotocamera si spengono
+      stream.getTracks().forEach((t) => t.stop());
+      throw superata();
+    }
     localStreamRef.current = stream;
     setLocalStream(stream);
     if (isVideo) controllaPiuFotocamere();
@@ -439,6 +458,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
   const startCall = useCallback(
     async (roomId, targetUserId, isVideo = false) => {
       if (callStateRef.current !== 'idle') return;
+      const tentativo = tentativoRef.current;  // [palacan-chiamate5]
       try {
         segnalaErrore(null);
         roomIdRef.current = roomId;
@@ -489,18 +509,22 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
            continua a squillare, ripetendo l'invito finche' la sua app si apre e lo riceve. Ogni invito ripetuto porta
            la descrizione con i candidati gia' raccolti (quelli mandati mentre era chiusa sono andati persi). */
         let consegnato = !(inviteResult && inviteResult.delivered === false);
+        // [palacan-chiamate5] "consegnato" vuol dire solo che il server l'ha mandato: un telefono che cambia rete puo' non averlo
+        // mai visto. Si ripete finche' l'altro non dice "sto squillando" (le app vecchie non lo dicono: al massimo 3 volte).
+        let sicure = 0;
         const ripeti = () => {
           timerInvitoRef.current = setTimeout(async () => {
             timerInvitoRef.current = null;
-            if (consegnato || callStateRef.current !== 'calling' || pcRef.current !== pc) return;
+            if (squillaRef.current || callStateRef.current !== 'calling' || pcRef.current !== pc) return;
+            if (consegnato) sicure += 1;
             try {
               const r = await inviaCifrato(roomId, targetUserId, 'invite', { sdp: pc.localDescription || offer, video: isVideo, ...media }, ...conRecapito());
               if (r && r.delivered !== false) consegnato = true;
             } catch (_) { /* si riprova al giro dopo */ }
-            if (!consegnato && callStateRef.current === 'calling' && pcRef.current === pc) ripeti();
+            if (!squillaRef.current && sicure < RIPETIZIONI_SICURE && callStateRef.current === 'calling' && pcRef.current === pc) ripeti();
           }, RIPETI_INVITO_MS);
         };
-        if (!consegnato) ripeti();
+        ripeti();
         timerSquilloRef.current = setTimeout(() => {
           timerSquilloRef.current = null;
           if (callStateRef.current !== 'calling' || pcRef.current !== pc) return;
@@ -508,6 +532,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
           chiudiPerErrore(consegnato ? 'nessuna_risposta' : 'irraggiungibile', 'missed');  // mai arrivato: irraggiungibile
         }, TEMPO_SQUILLO_MS);
       } catch (e) {
+        if (tentativo !== tentativoRef.current) return;  // [palacan-chiamate5] gia' chiusa: non si tocca quella nuova
         console.error('Errore avvio chiamata:', e);
         segnalaErrore(
           e?.palacanCifratura ? 'cifratura'
@@ -523,10 +548,12 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
   const acceptCall = useCallback(async () => {
     const chiamata = incomingCallRef.current;
     if (!chiamata || callStateRef.current !== 'ringing') return;
+    const tentativo = tentativoRef.current;  // [palacan-chiamate5]
     try {
       segnalaErrore(null);
       fermaTimer();
       const { roomId, fromUserId, offer, isVideo, media } = chiamata;
+      offertaAccettataRef.current = segnoOfferta(offer);  // [palacan-chiamate5]
       roomIdRef.current = roomId;
       targetUserIdRef.current = fromUserId;
       isVideoCallRef.current = !!isVideo;
@@ -585,6 +612,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
       if (pc.connectionState === 'connected') segnaCollegata();
       else avviaTimerCollegamento();
     } catch (e) {
+      if (tentativo !== tentativoRef.current) return;  // [palacan-chiamate5]
       console.error('Errore accettazione chiamata:', e);
       segnalaErrore(
         e?.palacanCifratura ? 'cifratura'
@@ -597,6 +625,9 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     }
   }, [authToken, createPeerConnection, cleanup, inviaCifrato, prendiMicrofonoEVideo, segnalaErrore, avvisaAltriDispositivi,
     segnaCollegata, avviaTimerCollegamento, setCallState, setIncomingCall]);
+
+  const acceptCallRef = useRef(null);  // [palacan-chiamate5]
+  acceptCallRef.current = acceptCall;
 
   const rejectCall = useCallback(async () => {
     const chiamata = incomingCallRef.current;
@@ -699,12 +730,33 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     const stanzaAttiva = roomIdRef.current || inArrivo?.roomId || null;
 
     if (signal_type === 'invite') {
+      // [palacan-chiamate5] "sto squillando": cifrato e senza contenuto; chi chiama smette di ripetere e lo mostra
+      const dilloAChiChiama = () => inviaCifrato(room_id, from_user_id, 'ice_candidate', null).catch(() => {});
+      const nostra = stanzaAttiva && stessaStanza(stanzaAttiva, room_id);
+      if (stato === 'ringing' && nostra) dilloAChiChiama();
       // stessa chiamata gia' in squillo (invito ripetuto): si aggiorna e basta
       if (stato === 'ringing' && inArrivo && stessaStanza(inArrivo.roomId, room_id)) {
         setIncomingCall({ ...inArrivo, offer: data?.sdp, isVideo: !!data?.video, media: data?.media });
         return;
       }
-      if (stato !== 'idle') {
+      let rispondiSubito = false;
+      if (nostra && stato === 'calling') {
+        // [palacan-chiamate5] ci siamo chiamati nello stesso momento: prima si rifiutavano a vicenda. Uno dei due (sempre lo
+        // stesso, per nome) lascia la sua e risponde; l'altro continua. La fotocamera non si accende mai da sola.
+        const nomeDi = (v) => String(v || '').trim().toLowerCase();
+        if (nomeDi(ioRef.current?.username) < nomeDi(from_username)) return;
+        rispondiSubito = !data?.video || isVideoCallRef.current;
+        const suoi = pendingIceCandidatesRef.current;  // i suoi candidati possono essere arrivati prima dell'invito
+        cleanup();
+        pendingIceCandidatesRef.current = suoi;
+        pendingRoomRef.current = room_id;
+      } else if (nostra && stato !== 'idle' && stato !== 'ringing') {
+        // la stessa chiamata ripetuta si ignora; un'offerta diversa dalla stessa persona vuol dire che la sua e' finita e il
+        // "fine" non e' arrivato (pagina ricaricata, rete caduta): prima qui restava "occupato" e rifiutava da solo.
+        if (offertaAccettataRef.current && offertaAccettataRef.current === segnoOfferta(data?.sdp)) return;
+        if (callConnectedAtRef.current) reportCallEnded('answered');
+        cleanup();
+      } else if (stato !== 'idle') {
         /* ── occupati con un'altra chiamata: rifiuto automatico, e il tentativo resta nel registro. */
         apiService.signalCall(room_id, from_user_id, 'reject', null, authToken).catch(() => {});
         if (onCallEndedRef.current) {
@@ -733,6 +785,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
         media: data?.media,  // [palacan-vocevideo1]
       });
       setCallState('ringing');
+      dilloAChiChiama();  // [palacan-chiamate5]
       // [palacan-ios1] mentre squilla si preparano server TURN e cifratura della risposta: "rispondi" parte subito
       // [palacan-qualita1] e anche il posto sul nostro ponte e la cifratura di voce e video: a "rispondi" manca solo il microfono.
       // Il ponte e' lo stesso della chiamata (relay obbligatorio): chi chiama non vede niente finche' non si risponde.
@@ -749,6 +802,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
         if (callStateRef.current !== 'ringing' || !ancora || !stessaStanza(ancora.roomId, room_id)) return;
         cleanup(); // la voce "persa" la scrive chi ha chiamato
       }, TEMPO_SQUILLO_ARRIVO_MS);
+      if (rispondiSubito) setTimeout(() => acceptCallRef.current?.(), 0);  // [palacan-chiamate5]
       return;
     }
 
@@ -762,6 +816,11 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
 
     // [palacan-chiamate1] da qui in poi: solo segnali della chiamata in corso (stessa chat)
     if (!stessaStanza(stanzaAttiva, room_id)) return;
+
+    if (signal_type === 'ice_candidate' && !data) {  // [palacan-chiamate5] l'altro dispositivo sta squillando
+      if (stato === 'calling') { squillaRef.current = true; setSquilla(true); }
+      return;
+    }
 
     if (signal_type === 'answer') {
       const pc = pcRef.current;
@@ -906,5 +965,6 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     toggleCamera,
     switchCamera,
     guardaVideo,  // [palacan-qualita1]
+    squilla,  // [palacan-chiamate5]
   };
 }

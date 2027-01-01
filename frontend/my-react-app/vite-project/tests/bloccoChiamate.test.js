@@ -8,10 +8,11 @@ import { readFileSync } from 'node:fs';
 describe('L4d - chiamate bloccate per un contatto verificato con una chiave mai vista', () => {
   it('chiamata e videochiamata controllano il blocco prima di partire', () => {
     const dash = readFileSync('src/pages/Dashboard.jsx', 'utf8');
-    const avvii = [...dash.matchAll(/callManager\?\.startCall\(currentRoom\.id, callTargetUser\.id(, true)?\);/g)];
-    expect(avvii.length).toBe(2);
+    const avvii = [...dash.matchAll(/callManager\?\.startCall\(/g)];
+    expect(avvii.length).toBe(1);  // [palacan-chiamate5] una sola porta per i tasti in alto e per "Richiama"
+    expect(dash.match(/onClick=\{\(\) => chiama\((false|true)\)\}/g)).toHaveLength(2);
     for (const m of avvii) {
-      const prima = dash.slice(Math.max(0, m.index - 600), m.index);
+      const prima = dash.slice(Math.max(0, m.index - 800), m.index);
       expect(prima, 'manca il blocco delle chiamate per i contatti verificati con una chiave mai vista')
         .toContain('olmService.invioBloccatoPerIdentita(currentUsername, callTargetUser.username)');
     }

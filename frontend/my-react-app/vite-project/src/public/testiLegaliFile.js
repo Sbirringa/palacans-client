@@ -14,7 +14,7 @@ export const AGGIUNTE = {
     collect: 'the photos, videos, voice messages and files you send, encrypted, for the time stated below;',
     files: { key: 'files', title: 'Photos, videos and files', paragraphs: [
       'Photos, videos, voice messages and documents are encrypted on your device, each with its own key, which travels only inside the encrypted message. The server receives unreadable blocks: it cannot know what they contain or what they are called, and it does not record who sent them or in which chat. It keeps an approximate size and, for a company\'s files, which company they belong to.',
-      'Before sending a photo, the app removes the location, date and phone details stored in it. Videos, animated images (GIF) and anything you send as a document leave as they are, with the information they contain: only the people who receive them can see it.',
+      'Before sending a photo or a video, the app removes the location, date and phone details stored in it, also when you choose the original quality. If it cannot, it does not send the file. Other documents, such as PDF or Word files, leave as they are, with the information they contain: only the people who receive them can see it.',
     ] },
     retention: [
       'files sent from personal accounts stay on the server for at least 30 days; after that they stay while there is room and, when space is needed, the oldest are deleted first. In a chat with a timer they are deleted after about 30 days at the latest;',
@@ -39,7 +39,7 @@ export const AGGIUNTE = {
     collect: 'le foto, i video, i messaggi vocali e i file che invii, cifrati, per il tempo indicato più sotto;',
     files: { key: 'files', title: 'Foto, video e file', paragraphs: [
       "Foto, video, messaggi vocali e documenti si cifrano sul tuo dispositivo, ognuno con una chiave diversa che viaggia solo dentro il messaggio cifrato. Il server riceve blocchi illeggibili: non può sapere cosa contengono né come si chiamano, e non registra chi li ha inviati né in quale chat. Conserva una grandezza approssimativa e, per i file di un'azienda, a quale azienda appartengono.",
-      "Prima di inviare una foto, l'app toglie la posizione, la data e i dati del telefono che contiene. I video, le immagini animate (GIF) e tutto ciò che invii come documento partono così come sono, con le informazioni che hanno dentro: può vederle solo chi li riceve.",
+      "Prima di inviare una foto o un video, l'app toglie la posizione, la data e i dati del telefono che contiene, anche quando scegli la qualità originale. Se non ci riesce, il file non parte. Gli altri documenti, come i PDF o i file Word, partono così come sono, con le informazioni che hanno dentro: può vederle solo chi li riceve.",
     ] },
     retention: [
       'i file inviati dagli account personali restano sul server per almeno 30 giorni; dopo restano finché c\'è posto e, quando serve spazio, si cancellano per primi i più vecchi. In una chat con il timer si cancellano al più tardi dopo circa 30 giorni;',
@@ -64,7 +64,7 @@ export const AGGIUNTE = {
     collect: 'les photos, vidéos, messages vocaux et fichiers que tu envoies, chiffrés, pendant la durée indiquée plus bas ;',
     files: { key: 'files', title: 'Photos, vidéos et fichiers', paragraphs: [
       "Les photos, vidéos, messages vocaux et documents sont chiffrés sur ton appareil, chacun avec sa propre clé, qui voyage uniquement dans le message chiffré. Le serveur reçoit des blocs illisibles : il ne peut pas savoir ce qu'ils contiennent ni comment ils s'appellent, et n'enregistre pas qui les a envoyés ni dans quelle discussion. Il garde une taille approximative et, pour les fichiers d'une entreprise, à quelle entreprise ils appartiennent.",
-      "Avant d'envoyer une photo, l'application retire la position, la date et les données du téléphone qu'elle contient. Les vidéos, les images animées (GIF) et tout ce que tu envoies comme document partent tels quels, avec les informations qu'ils contiennent : seules les personnes qui les reçoivent peuvent les voir.",
+      "Avant d'envoyer une photo ou une vidéo, l'application retire la position, la date et les données du téléphone qu'elle contient, même si tu choisis la qualité d'origine. Si elle n'y parvient pas, le fichier n'est pas envoyé. Les autres documents, comme les PDF ou les fichiers Word, partent tels quels, avec les informations qu'ils contiennent : seules les personnes qui les reçoivent peuvent les voir.",
     ] },
     retention: [
       "les fichiers envoyés depuis un compte personnel restent sur le serveur au moins 30 jours ; ensuite ils restent tant qu'il y a de la place et, si l'espace manque, les plus anciens sont supprimés en premier. Dans une discussion avec minuteur, ils sont supprimés au plus tard après environ 30 jours ;",
@@ -89,7 +89,7 @@ export const AGGIUNTE = {
     collect: 'las fotos, los vídeos, los mensajes de voz y los archivos que envías, cifrados, durante el tiempo indicado más abajo;',
     files: { key: 'files', title: 'Fotos, vídeos y archivos', paragraphs: [
       'Las fotos, los vídeos, los mensajes de voz y los documentos se cifran en tu dispositivo, cada uno con su propia clave, que viaja solo dentro del mensaje cifrado. El servidor recibe bloques ilegibles: no puede saber qué contienen ni cómo se llaman, y no registra quién los envió ni en qué chat. Guarda un tamaño aproximado y, en los archivos de una empresa, a qué empresa pertenecen.',
-      'Antes de enviar una foto, la aplicación elimina la ubicación, la fecha y los datos del teléfono que contiene. Los vídeos, las imágenes animadas (GIF) y todo lo que envías como documento salen tal como están, con la información que llevan dentro: solo pueden verla quienes los reciben.',
+      'Antes de enviar una foto o un vídeo, la aplicación elimina la ubicación, la fecha y los datos del teléfono que contiene, también cuando eliges la calidad original. Si no puede, el archivo no se envía. Los demás documentos, como los PDF o los archivos de Word, salen tal como están, con la información que llevan dentro: solo pueden verla quienes los reciben.',
     ] },
     retention: [
       'los archivos enviados desde cuentas personales se quedan en el servidor al menos 30 días; después se quedan mientras haya sitio y, cuando hace falta espacio, se borran primero los más antiguos. En un chat con temporizador se borran como muy tarde después de unos 30 días;',
@@ -114,7 +114,7 @@ export const AGGIUNTE = {
     collect: 'die Fotos, Videos, Sprachnachrichten und Dateien, die du sendest, verschlüsselt und für die unten genannte Dauer;',
     files: { key: 'files', title: 'Fotos, Videos und Dateien', paragraphs: [
       'Fotos, Videos, Sprachnachrichten und Dokumente werden auf deinem Gerät verschlüsselt, jede Datei mit einem eigenen Schlüssel, der nur in der verschlüsselten Nachricht mitreist. Der Server erhält unlesbare Blöcke: Er kann nicht wissen, was sie enthalten oder wie sie heißen, und speichert nicht, wer sie gesendet hat oder in welchem Chat. Er behält eine ungefähre Größe und bei Dateien eines Unternehmens, zu welchem Unternehmen sie gehören.',
-      'Vor dem Senden entfernt die App aus einem Foto den Standort, das Datum und die Telefondaten. Videos, animierte Bilder (GIF) und alles, was du als Dokument sendest, gehen unverändert hinaus, mit den Informationen, die darin stehen: Nur wer sie erhält, kann diese sehen.',
+      'Vor dem Senden entfernt die App aus Fotos und Videos den Standort, das Datum und die Telefondaten, auch wenn du die Originalqualität wählst. Gelingt das nicht, wird die Datei nicht gesendet. Andere Dokumente wie PDF- oder Word-Dateien gehen unverändert hinaus, mit den Informationen, die darin stehen: Nur wer sie erhält, kann diese sehen.',
     ] },
     retention: [
       'Dateien aus privaten Konten bleiben mindestens 30 Tage auf dem Server; danach bleiben sie, solange Platz ist, und wenn Speicher gebraucht wird, werden zuerst die ältesten gelöscht. In einem Chat mit Timer werden sie spätestens nach etwa 30 Tagen gelöscht;',

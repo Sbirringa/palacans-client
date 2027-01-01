@@ -95,9 +95,11 @@ describe('ui2 - menu del messaggio', () => {
 
   it('azioni: Rispondi, Copia, Seleziona, Elimina (solo quelle permesse)', () => {
     const onElimina = vi.fn();
-    const { rerender } = render(<MenuMessaggio {...base} onReagisci={() => {}} onAltreEmoji={() => {}} onChiudi={() => {}} onRispondi={() => {}} onCopia={() => {}} onSeleziona={() => {}} onElimina={onElimina} />);
+    const { rerender } = render(<MenuMessaggio {...base} onReagisci={() => {}} onAltreEmoji={() => {}} onChiudi={() => {}} onRispondi={() => {}} onCopia={() => {}} onSeleziona={() => {}} elimina={{ titolo: 'Sicuro?', perTutti: onElimina }} />);
     expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Reply', 'Copy', 'Select', 'Delete']);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(onElimina).not.toHaveBeenCalled();  // [palacan-elimina1] prima si conferma, nello stesso menu
+    fireEvent.click(screen.getByText('dashboard.chat_bubble.delete_for_all'));
     expect(onElimina).toHaveBeenCalled();
     rerender(<MenuMessaggio {...base} isSelf={false} testo="" onReagisci={() => {}} onAltreEmoji={() => {}} onChiudi={() => {}} onRispondi={() => {}} onCopia={() => {}} />);
     expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Reply']);

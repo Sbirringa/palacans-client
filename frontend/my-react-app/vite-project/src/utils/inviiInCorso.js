@@ -21,7 +21,7 @@ export const useInvii = () => useSyncExternalStore((f) => { ascolto.add(f); retu
 async function lavora(chiave) {
   const x = elenco.find((e) => e.chiave === chiave);
   if (!x) return;
-  const { stanza, files, dida, replyTo, comeFile, azienda, token, io, manda, fermo, bloccato, personale, aTempo } = x.dati;
+  const { stanza, files, dida, replyTo, originale, azienda, token, io, manda, fermo, bloccato, personale, aTempo } = x.dati;
   const voci = [];
   let partito = false;
   // [palacan-l4a] la chiave del contatto puo' cambiare MENTRE il file sale: si ricontrolla subito prima di mandare le chiavi
@@ -30,7 +30,7 @@ async function lavora(chiave) {
     controlla();
     await aggiornaLimiti();
     const pronti = [];
-    for (const f of files) pronti.push(f.vocale ? { blob: f.blob, nome: f.nome, tipo: f.blob.type, secondi: f.secondi, voce: true } : await prepara(f, { comeFile }));
+    for (const f of files) pronti.push(f.vocale ? { blob: f.blob, nome: f.nome, tipo: f.blob.type, secondi: f.secondi, voce: true } : await prepara(f, { originale }));
     const lungo = pronti.find((p) => p.blob.size > limiteByte(p.tipo, azienda));
     if (lungo) throw Object.assign(new Error('grande'), { codice: 'file_troppo_grande' });
     const totale = pronti.reduce((n, p) => n + p.blob.size, 0);
@@ -72,10 +72,10 @@ export function annullaInvio(chiave) {
   elenco.find((x) => x.chiave === chiave)?.dati.fermo.abort();
   cambia(elenco.filter((x) => x.chiave !== chiave));
 }
-export function riprovaInvio(chiave, altro = {}) {
+export function riprovaInvio(chiave) {
   aggiorna(chiave, { stato: 'preparo', parte: 0, motivo: undefined });
   const x = elenco.find((e) => e.chiave === chiave);
-  if (x) { Object.assign(x.dati, altro); lavora(chiave); }
+  if (x) lavora(chiave);
 }
 /** Uscita dall'account: si ferma tutto. */
 export function fermaInvii() {

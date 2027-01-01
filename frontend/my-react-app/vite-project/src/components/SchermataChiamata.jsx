@@ -192,7 +192,7 @@ export default function SchermataChiamata({ callManager }) {
   if (!callManager || typeof document === 'undefined') return null;
 
   const statoTesto = {
-    calling: t('dashboard.call_screen.calling'),
+    calling: t(cm.squilla ? 'dashboard.call_screen.ringing_there' : 'dashboard.call_screen.calling'),  // [palacan-chiamate5]
     connecting: t('dashboard.call_screen.connecting'),
     reconnecting: t('dashboard.call_screen.reconnecting'),
     connected: cm.connectedAt ? durata(ora - cm.connectedAt) : t('dashboard.call_screen.in_call'),

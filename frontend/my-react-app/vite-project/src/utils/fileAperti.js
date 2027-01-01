@@ -3,8 +3,9 @@
 // altrimenti con tante foto una gia' mostrata diventerebbe un riquadro rotto.
 const MASSIMO = 40;
 const aperti = new Map();
+const dati = new Map();  // [palacan-foto1] id -> il file gia' aperto, per salvarlo subito (su iPhone dopo un'attesa non si puo' piu')
 const inUso = new Map();  // id -> quanti riquadri lo mostrano
-const togli = (id) => { URL.revokeObjectURL(aperti.get(id)); aperti.delete(id); };
+const togli = (id) => { URL.revokeObjectURL(aperti.get(id)); aperti.delete(id); dati.delete(id); };
 function sfoltisci(tranne) {
   for (const id of [...aperti.keys()]) {
     if (aperti.size <= MASSIMO) return;
@@ -13,10 +14,12 @@ function sfoltisci(tranne) {
 }
 
 export const giaAperto = (id) => aperti.get(id) || null;
+export const datiAperti = (id) => dati.get(id) || null;
 export function ricordaAperto(id, blob) {
   if (aperti.has(id)) return aperti.get(id);  // aperto intanto da un altro riquadro
   const url = URL.createObjectURL(blob);
   aperti.set(id, url);
+  dati.set(id, blob);
   sfoltisci(id);
   return url;
 }
