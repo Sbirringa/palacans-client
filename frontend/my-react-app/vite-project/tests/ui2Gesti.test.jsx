@@ -116,6 +116,9 @@ describe('ui2 - menu del messaggio', () => {
     const p = posizioneMenu({ top: 760, left: 300, right: 380, bottom: 790 }, true, { innerWidth: 390, innerHeight: 800 });
     expect(p.left + p.width).toBeLessThanOrEqual(390 - 12);
     expect(p.top).toBeLessThanOrEqual(800 - 300 - 12);
+    // [palacan-app70] con l'altezza vera: un menu piu' alto sale di piu', e non esce mai in cima
+    expect(posizioneMenu({ top: 760, left: 300, right: 380, bottom: 790 }, true, { innerWidth: 390, innerHeight: 800 }, 380).top).toBe(800 - 380 - 12);
+    expect(posizioneMenu({ top: 760, left: 300, right: 380, bottom: 790 }, true, { innerWidth: 390, innerHeight: 300 }, 380).top).toBe(12);
     expect(posizioneMenu({ top: 5, left: 0, right: 50, bottom: 30 }, false, { innerWidth: 390, innerHeight: 800 }).top).toBe(12);
   });
 });

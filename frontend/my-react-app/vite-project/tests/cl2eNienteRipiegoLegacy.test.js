@@ -22,7 +22,7 @@ describe('CL2e - niente ripiego legacy senza busta post-quantum', () => {
   });
 
   it('invio fallito: in ogni stanza il messaggio va nella coda di uscita, con il canale della sua stanza', () => {
-    expect(app()).toContain('mettiInUscita(username, { clientMsgId: tempId, roomId, cipherBody: null, canale: canaleDi(currentRoomRef.current) })');
+    expect(app()).toContain('mettiInUscita(username, { clientMsgId: tempId, roomId, cipherBody: null, canale: canaleDi(stanza) })');
   });
 
   it('la coda di uscita si ritenta con ritentaVoce (canale giusto), non sempre sul canale anonimo', () => {

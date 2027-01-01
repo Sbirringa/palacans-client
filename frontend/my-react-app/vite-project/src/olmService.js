@@ -155,7 +155,7 @@ import Olm from './crypto/olm.js';  // [palacan-vodozemac] vodozemac (palacan-cr
 import * as apiService from './apiService';
 import { aggiungiPadding, rimuoviPadding } from './utils/paddingMessaggi';  // [palacan-metadati-2e]
 import { aggiungiOra } from './utils/oraMessaggio';  // [palacan-metadati-3.4a]
-import { preparaChiaveDispositivo, creaPickler, jsonPerBackup, jsonDaBackup } from './utils/chiaveDispositivo';  // [palacan-9a]
+import { preparaChiaveDispositivo, creaPickler, jsonPerBackup, jsonDaBackup } from './utils/chiaveDispositivo'; import { apriIniziale, apriSalvata, conLeChiuse, daSalvareSessione, daSalvareStanza, eChiusa, inizialeDaSalvare, perIlBackup, ricordaStanzaChiave, senzaVecchie } from './utils/chiaviSigillate';  // [palacan-9a] [palacan-reparti1] sulla stessa riga: i documenti citano i numeri di riga
 import { registraOlm } from './utils/registroOlm'; import { ricordaOtkPubblicate, ricordaOtkUsata } from './utils/impronteOtk';  // [palacan-olm1] registro degli eventi dell'account (parole fisse e numeri) [palacan-otk1]
 import { EVENTO_SESSIONE_ROTTA } from './utils/sessioniIncastrate';  // [palacan-olm1] sblocco delle sessioni incastrate
 import { improntaMessaggioOlm, messaggioGiaAperto, segnaMessaggioAperto, erroreDoppione } from './utils/olmMessaggiAperti';  // [palacan-doppioni1] ECCEZIONE MIRATA approvata: doppioni
@@ -2191,7 +2191,7 @@ export function saveOutboundGroupSession(username, roomId, session) {
   if (!normalizedUsername || !normalizedRoomId || !session) return;
 
   try {
-    const pickled = session.pickle(chiaviPickle.locale());
+    const pickled = daSalvareStanza(chiaviPickle, normalizedUsername, normalizedRoomId, session);  // [palacan-reparti1] 
     safeLocalStorageSet(
       outboundGroupSessionStorageKey(normalizedRoomId, normalizedUsername),
       pickled
@@ -2215,10 +2215,10 @@ export function loadOutboundGroupSession(username, roomId) {
   if (!pickled) return null;
 
   try {
-    const { oggetto: session, migrato } = chiaviPickle.daPickle(Olm.OutboundGroupSession, pickled);  // [palacan-9a]
+    const { oggetto: session, migrato } = apriSalvata(chiaviPickle, normalizedUsername, Olm.OutboundGroupSession, pickled, { stanza: normalizedRoomId });  // [palacan-9a] [palacan-reparti1]
     if (migrato) saveOutboundGroupSession(normalizedUsername, normalizedRoomId, session);  // [palacan-9a] riscritta con la chiave del dispositivo
     return session;
-  } catch (e) {
+  } catch (e) { if (eChiusa(pickled)) return null;  // [palacan-reparti1] chiusa, non rovinata
     console.error('❌ Errore loadOutboundGroupSession:', e);
     console.warn(`🧹 Outbound group session corrotta rimossa per stanza ${normalizedRoomId}`);
     safeLocalStorageRemove(outboundGroupSessionStorageKey(normalizedRoomId, normalizedUsername));
@@ -2369,14 +2369,14 @@ function saveInitialRoomKeySnapshot(username, roomId, session) {
     const raw = safeLocalStorageGet(key);
     if (raw) {
       try {
-        existing = JSON.parse(raw);
+        existing = senzaVecchie(JSON.parse(raw), roomId);  // [palacan-reparti1] 
       } catch (_) {
         existing = {};
       }
     }
     existing[session.session_id()] = {
       room_id: roomId,
-      session_key: session.session_key(),
+      ...inizialeDaSalvare(chiaviPickle, username, roomId, session),  // [palacan-reparti1] prima la chiave era in chiaro
       // v-next (rotazione periodica Megolm): marca temporale di
       // creazione della sessione - prima non tracciata da nessuna
       // parte. Serve a shouldRotateOutboundSessionByAge sotto, per
@@ -2399,7 +2399,7 @@ function loadInitialRoomKeySnapshot(username, sessionId) {
     const raw = safeLocalStorageGet(initialRoomKeySnapshotStorageKey(username));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed?.[sessionId] || null;
+    return apriIniziale(chiaviPickle, username, Olm.OutboundGroupSession, parsed?.[sessionId]);  // [palacan-reparti1] 
   } catch (e) {
     return null;
   }
@@ -2459,7 +2459,7 @@ export function saveInboundGroupSessions(username, sessionsMap) {
   for (const [sessionId, session] of Object.entries(sessionsMap)) {
     try {
       if (session) {
-        toStore[sessionId] = session.pickle(chiaviPickle.locale());
+        toStore[sessionId] = daSalvareSessione(chiaviPickle, normalizedUsername, sessionId, session);  // [palacan-reparti1] 
       }
     } catch (e) {
       console.error(`❌ Pickle inbound Megolm fallito per ${sessionId}:`, e);
@@ -2468,7 +2468,7 @@ export function saveInboundGroupSessions(username, sessionsMap) {
 
   safeLocalStorageSet(
     inboundGroupSessionsStorageKey(normalizedUsername),
-    JSON.stringify(toStore)
+    JSON.stringify(conLeChiuse(toStore, safeLocalStorageGet(inboundGroupSessionsStorageKey(normalizedUsername))))  // [palacan-reparti1] mai perse quelle chiuse
   );
 }
 
@@ -2489,10 +2489,10 @@ export function loadInboundGroupSessions(username) {
 
     for (const [sessionId, pickled] of Object.entries(parsed)) {
       try {
-        const { oggetto: session, migrato } = chiaviPickle.daPickle(Olm.InboundGroupSession, pickled);  // [palacan-9a]
+        const { oggetto: session, migrato } = apriSalvata(chiaviPickle, normalizedUsername, Olm.InboundGroupSession, pickled, { sessionId });  // [palacan-9a] [palacan-reparti1]
         if (migrato) daRiscrivere = true;  // [palacan-9a]
         result[sessionId] = session;
-      } catch (e) {
+      } catch (e) { if (eChiusa(pickled)) continue;  // [palacan-reparti1] chiusa, non rovinata: resta nell'archivio
         console.error(`❌ Unpickle inbound Megolm fallito per ${sessionId}:`, e);
         hadCorruption = true;
       }
@@ -2504,9 +2504,9 @@ export function loadInboundGroupSessions(username) {
       try {
         const cleaned = {};
         for (const [sessionId, session] of Object.entries(result)) {
-          cleaned[sessionId] = session.pickle(chiaviPickle.locale());
+          cleaned[sessionId] = daSalvareSessione(chiaviPickle, normalizedUsername, sessionId, session);  // [palacan-reparti1] 
         }
-        safeLocalStorageSet(inboundGroupSessionsStorageKey(normalizedUsername), JSON.stringify(cleaned));
+        safeLocalStorageSet(inboundGroupSessionsStorageKey(normalizedUsername), JSON.stringify(conLeChiuse(cleaned, raw)));  // [palacan-reparti1] 
         if (hadCorruption) console.warn(`🧹 Inbound Megolm corrotte rimosse per ${normalizedUsername}`);
       } catch (e) {
         console.error('❌ Errore riscrittura inbound pulite:', e);
@@ -3139,7 +3139,7 @@ export function receiveForwardedRoomKey({
   session = new Olm.InboundGroupSession();
   session.import_session(normalized.session_key);
 
-  inboundGroupSessions[normalized.session_id] = session;
+  inboundGroupSessions[normalized.session_id] = session; ricordaStanzaChiave(normalized.session_id, normalized.room_id);  // [palacan-reparti1] 
   saveInboundGroupSessions(username, inboundGroupSessions);
 
   return session;
@@ -3165,7 +3165,7 @@ export function receiveRoomKeyEvent({
   session = new Olm.InboundGroupSession();
   session.create(normalized.session_key);
 
-  inboundGroupSessions[normalized.session_id] = session;
+  inboundGroupSessions[normalized.session_id] = session; ricordaStanzaChiave(normalized.session_id, normalized.room_id);  // [palacan-reparti1] 
   saveInboundGroupSessions(username, inboundGroupSessions);
 
   return session;
@@ -3345,7 +3345,7 @@ export function buildBackupBundlePayload(username) {
     username: normalizedUsername,
     account: accountPickled ? chiaviPickle.perBackup(Olm.Account, accountPickled) : null,  // [palacan-9a] formato di sempre: si recupera da ogni browser
     sessions: jsonPerBackup(chiaviPickle, Olm.Session, sessionsPickled),  // [palacan-9a]
-    inboundGroupSessions: jsonPerBackup(chiaviPickle, Olm.InboundGroupSession, inboundGroupPickled),  // [palacan-9a]
+    inboundGroupSessions: jsonPerBackup(perIlBackup(chiaviPickle, normalizedUsername), Olm.InboundGroupSession, inboundGroupPickled),  // [palacan-9a] [palacan-reparti1]
     peerIdentityKeys: peerIdentityKeys || null,
     creatoriChiavi: safeLocalStorageGet(`palacan_creatori_chiavi_${normalizedUsername}`) || null,  // [palacan-metadati-3.1]
     ...(safeLocalStorageGet(`palacan_chiavi_firma_${normalizedUsername}`)  // [palacan-n5e] chiavi di firma imparate via Olm (solo se ce ne sono)
@@ -3473,7 +3473,7 @@ export function restoreBackupBundleToLocalStorage(bundle, { senzaAccount = false
   if (bundle.inboundGroupSessions) {
     safeLocalStorageSet(
       inboundGroupSessionsStorageKey(normalizedUsername),
-      jsonDaBackup(chiaviPickle, Olm.InboundGroupSession, bundle.inboundGroupSessions)  // [palacan-9a]
+      jsonDaBackup(perIlBackup(chiaviPickle, normalizedUsername), Olm.InboundGroupSession, bundle.inboundGroupSessions)  // [palacan-9a] [palacan-reparti1]
     );
   }
   if (bundle.peerIdentityKeys) {
@@ -3732,7 +3732,7 @@ export function aggiungiChiaviGruppi(username, bundle) {
   if (bundle.inboundGroupSessions) {
     const chiave = inboundGroupSessionsStorageKey(io);
     const locali = leggiJson(safeLocalStorageGet(chiave)) || {};
-    const dalBackup = leggiJson(jsonDaBackup(chiaviPickle, Olm.InboundGroupSession, comeTesto(bundle.inboundGroupSessions))) || {};
+    const dalBackup = leggiJson(jsonDaBackup(perIlBackup(chiaviPickle, io), Olm.InboundGroupSession, comeTesto(bundle.inboundGroupSessions))) || {};
     for (const [id, pickle] of Object.entries(dalBackup)) {
       if (pickle && !Object.prototype.hasOwnProperty.call(locali, id)) {
         locali[id] = pickle;

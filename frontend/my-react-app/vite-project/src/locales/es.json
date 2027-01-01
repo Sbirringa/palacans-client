@@ -704,6 +704,8 @@
       "connecting": "Conectando…",
       "reconnecting": "Conexión inestable, reintentando…",
       "encrypted": "Cifrada de extremo a extremo",
+      "encrypted_strong": "Cifrada de extremo a extremo y poscuántica",
+      "encrypted_base": "Cifrada de extremo a extremo. Actualiza los dispositivos para la protección poscuántica",
       "tap_audio": "Toca para activar el audio",
       "minimize": "Minimizar",
       "back_to_call": "Volver a la llamada",

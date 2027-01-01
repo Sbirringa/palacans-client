@@ -41,6 +41,6 @@ describe('agganci', () => {
     expect(d).toContain('<OspitiPanel authToken={authToken} senzaTitolo />');  // [palacan-rospiti1]
     expect(d).toContain('currentRoom.chiusa ? testiOspitiAdmin(linguaOspiti(i18n)).chiusaSolaLettura');
     const app = readFileSync('src/App.jsx', 'utf8');
-    expect(app).toContain("if (currentRoomRef.current?.chiusa) throw new Error('Conversazione terminata: sola lettura');");
+    expect(app).toContain("if (stanza?.chiusa) throw new Error('Conversazione terminata: sola lettura');");
   });
 });

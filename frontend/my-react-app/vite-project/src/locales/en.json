@@ -704,6 +704,8 @@
       "connecting": "Connecting…",
       "reconnecting": "Unstable connection, reconnecting…",
       "encrypted": "End-to-end encrypted",
+      "encrypted_strong": "End-to-end and post-quantum encrypted",
+      "encrypted_base": "End-to-end encrypted. Update both devices for post-quantum",
       "tap_audio": "Tap to turn on audio",
       "minimize": "Minimize",
       "back_to_call": "Back to call",

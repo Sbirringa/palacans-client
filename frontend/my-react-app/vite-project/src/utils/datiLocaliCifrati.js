@@ -13,6 +13,7 @@
 // Chiave del dispositivo momentaneamente illeggibile: niente si legge e NIENTE si sovrascrive.
 
 import { cifraConDispositivo, decifraConDispositivo, formatoDispositivo } from './chiaveDispositivo';
+import { apriMappa, sigillaMappa } from './sigilloStanze';  // [palacan-reparti1]
 
 export const chiaviDatiLocali = (username) => [`sent_msg_cache_${username}`, `chat_drafts_${username}`];
 
@@ -20,6 +21,10 @@ const memoria = new Map(); // chiave -> oggetto
 const caricamenti = new Map(); // chiave -> Promise (rifiutata se la chiave del dispositivo e' illeggibile)
 const scritture = new Map(); // chiave -> Promise della scrittura in corso
 const daRifare = new Set();
+const chiusi = new Map(); // [palacan-reparti1] chiave -> pacchetti delle chat aziendali che ora non si aprono: si riscrivono com'erano
+const parti = (chiave) => /^(sent_msg_cache|chat_drafts)_([\s\S]*)$/.exec(chiave) || [null, null, ''];
+// bozze: { chat: testo }; testi inviati: { id provvisorio: { text, stanza } }
+const stanzaDi = (chiave) => (parti(chiave)[1] === 'chat_drafts' ? (k) => k : (_, v) => v?.stanza);
 const etichetta = (chiave) => `palacan-locale:${chiave}`;
 
 function rimuovi(chiave) {
@@ -58,6 +63,9 @@ function caricamento(chiave) {
         }
       }
       if (valore && typeof valore === 'object' && !Array.isArray(valore)) {
+        const aperta = await apriMappa(valore);  // [palacan-reparti1]
+        valore = aperta.mappa;
+        chiusi.set(chiave, aperta.chiusi);
         memoria.set(chiave, { ...valore, ...(memoria.get(chiave) || {}) });
       }
       if (vecchio) {
@@ -87,7 +95,7 @@ function scrivi(chiave) {
       const valore = memoria.get(chiave);
       if (valore === undefined) return;
       try {
-        localStorage.setItem(chiave, await cifraConDispositivo(JSON.stringify(valore), etichetta(chiave)));
+        localStorage.setItem(chiave, await cifraConDispositivo(JSON.stringify(await sigillaMappa(parti(chiave)[2], valore, stanzaDi(chiave), chiusi.get(chiave))), etichetta(chiave)));
       } catch (_) {
         /* archivio pieno o chiave illeggibile: il dato resta in memoria per questa visita */
       }
@@ -116,6 +124,36 @@ export function salvaLocale(chiave, valore) {
   return scrivi(chiave);
 }
 
+/** [palacan-reparti1] Le chat aziendali si sono chiuse: via i testi dalla memoria (sul dispositivo restano, chiusi). */
+export async function chiudiDatiLocali(username) {
+  for (const chiave of chiaviDatiLocali(username)) {
+    await scritture.get(chiave);
+    memoria.delete(chiave);
+    caricamenti.delete(chiave);
+  }
+}
+
+/** [palacan-reparti1] Si sono riaperte: si rileggono. Quello scritto nel frattempo resta. */
+export async function riapriDatiLocali(username) {
+  for (const chiave of chiaviDatiLocali(username)) {
+    await scritture.get(chiave);
+    caricamenti.delete(chiave);
+  }
+  await preparaDatiLocali(username);
+}
+
+/** [palacan-reparti1] Tolti da una chat: via i suoi testi inviati e la sua bozza. */
+export async function togliStanzaDaiDatiLocali(username, stanza) {
+  const id = String(stanza || '').toLowerCase();
+  for (const chiave of chiaviDatiLocali(username)) {
+    await caricamento(chiave).catch(() => {});
+    delete (chiusi.get(chiave) || {})[id];
+    const valore = memoria.get(chiave);
+    if (valore) for (const [k, v] of Object.entries(valore)) if (String(stanzaDi(chiave)(k, v) || '').toLowerCase() === id) delete valore[k];
+    if (localStorage.getItem(chiave) !== null) { memoria.set(chiave, valore || {}); await scrivi(chiave); }
+  }
+}
+
 // Solo per i test.
 export async function _attendiScritture() {
   while (scritture.size > 0) await Promise.all([...scritture.values()]);
@@ -125,4 +163,5 @@ export function _azzera() {
   memoria.clear();
   caricamenti.clear();
   daRifare.clear();
+  chiusi.clear();
 }

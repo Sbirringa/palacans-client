@@ -36,12 +36,17 @@ import { getWorkspacePeople } from '../apiService';  // [palacan-fuori1] anche i
 import { membriDaMostrare } from '../utils/nomiAziendaliApp';
 import { etichettaRuolo } from './etichettaRuolo';
 import { blockUser, unblockUser, resetUserPassword } from './adminApiService';
+import RepartiPersona from './RepartiPersona';  // [palacan-persone1] i suoi reparti
+import { leggiReparti, repartiDi } from './reparti';
 import RuoloPersona from './RuoloPersona';  // [palacan-guida1] il ruolo globale della persona
 import FinestraSblocco from './FinestraSblocco';  // [palacan-sblocco1] cosa potra' leggere dopo lo sblocco
 
 export default function UsersTable({ authToken, showToast, onViewSessions }) {
   const { t } = useTranslation();
   const [users, setUsers] = useState([]);
+  const [reparti, setReparti] = useState([]);  // [palacan-persone1]
+  const caricaReparti = async () => { try { setReparti(await leggiReparti(authToken)); } catch (_) { /* restano quelli di prima */ } };
+  const suoiReparti = (u) => repartiDi(reparti, u.id).map((r) => r.name).filter(Boolean).join(', ');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -79,6 +84,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
 
   useEffect(() => {
     loadUsers();
+    caricaReparti();  // [palacan-persone1]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authToken]);
 
@@ -177,7 +183,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
                     <Volto username={user.username} />
                     <span className="az-riga-testo">
                       <b><Nome di={user.username} />{user.is_me && ` ${t('admin.users_table.you_suffix')}`}</b>
-                      <span>{etichettaRuolo(t, user)}</span>
+                      <span>{etichettaRuolo(t, user)}{suoiReparti(user) ? `, ${suoiReparti(user)}` : ''}</span>
                     </span>
                     {!user.is_active && <span className="az-segno" data-tipo="no">{t('admin.users_table.status_blocked_badge')}</span>}
                     <ChevronRight size={20} aria-hidden="true" />
@@ -234,6 +240,7 @@ export default function UsersTable({ authToken, showToast, onViewSessions }) {
               </div>
             )}
 
+            {selectedUser.role !== 'guest' && <RepartiPersona key={selectedUser.id} authToken={authToken} persona={selectedUser} reparti={reparti} ricarica={caricaReparti} notify={notify} />}  {/* [palacan-persone1] */}
             <RuoloPersona authToken={authToken} utente={selectedUser} notify={notify} />  {/* [palacan-guida1] */}
 
             <div className="flex flex-col gap-2">

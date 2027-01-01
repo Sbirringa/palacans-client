@@ -849,6 +849,7 @@ export function sendRoomEncrypted({
   senderKey = null,
   clientMsgId = null,
   cipherType = null,
+  improntaElimina = null,  // [palacan-messaggi1] per eliminarlo dopo, senza dire al server chi l'ha scritto
 }) {
   if (!roomId) {
     throw new Error('roomId mancante');
@@ -859,6 +860,7 @@ export function sendRoomEncrypted({
   }
 
   return sendMessage({
+    ...(improntaElimina ? { delete_token_hash: improntaElimina } : {}),
     type: 'room_encrypted',
     event_type: 'm.room.encrypted',
     eventType: 'm.room.encrypted',

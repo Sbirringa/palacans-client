@@ -16,6 +16,9 @@
 // Protegge dalla lettura dei file del browser e dagli altri siti; non da un programma malevolo che controlla
 // il computer mentre l'utente e' collegato.
 
+import { cancellaArchivioFile } from './archivioFile';  // [palacan-allegati2]
+import { apriSigillo, eSigillato, sigilla, sigilloAttivo } from './sigilloStanze';  // [palacan-reparti1]
+
 const PREFISSO = 'palacan_cronologia_';
 export const MAX_PER_CHAT = 500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -97,8 +100,16 @@ export function daSalvare(messaggi) {
     .slice(-MAX_PER_CHAT);
 }
 
+// [palacan-reparti1] la chat a cui appartiene una voce (messaggi, modifiche, reazioni), o null
+const VOCE_DI_STANZA = /^(?:dato:(?:reazioni|modifiche):)?([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i;
+const stanzaDellaVoce = (username, nome) => (sigilloAttivo(username) ? (VOCE_DI_STANZA.exec(nome) || [])[1] || null : null);
+
 // Cifra e scrive un valore con il suo nome come dato autenticato (non si puo' spacciare per un altro).
-async function scriviCifrato(username, nome, valore) {
+async function scriviCifrato(username, nome, valoreInChiaro) {
+  // [palacan-reparti1] chat aziendale: dentro la cifratura del dispositivo c'e' quella con la meta' del server. Se la chat e'
+  // chiusa qui si lancia l'errore e non si scrive niente: quello che c'era resta com'era
+  const stanza = stanzaDellaVoce(username, nome);
+  const valore = stanza ? await sigilla(stanza, valoreInChiaro) : valoreInChiaro;
   // [palacan-ordine1] scritture della stessa voce in fila: la cifratura e' asincrona e senza la fila un salvataggio piu'
   // vecchio poteva finire dopo e sovrascrivere quello nuovo
   const voce = `${username}|${nome}`;
@@ -133,7 +144,28 @@ async function leggiCifrato(username, nome) {
     chiave,
     record.dati,
   );
-  return JSON.parse(decodifica.decode(chiaro));
+  const valore = JSON.parse(decodifica.decode(chiaro));
+  if (eSigillato(valore)) return apriSigillo(stanzaDellaVoce(username, nome), valore);  // [palacan-reparti1]
+  // salvato prima di avere le due meta': si richiude subito
+  if (stanzaDellaVoce(username, nome)) scriviCifrato(username, nome, valore).catch(() => {});
+  return valore;
+}
+
+/** [palacan-reparti1] Tolti da una chat aziendale: via dal dispositivo i suoi messaggi, modifiche e reazioni. */
+export async function cancellaStanza(username, roomId) {
+  if (!username || !roomId || !disponibile()) return false;
+  const id = String(roomId);
+  let tutte = true;
+  for (const nome of [id, `dato:modifiche:${id}`, `dato:reazioni:${id}`]) {
+    try {
+      const inCorso = scritture.get(`${username}|${nome}`);
+      if (inCorso) await inCorso.catch(() => null);
+      await fabbrica(String(username)).scrivi('stanze', nome, null);
+    } catch (_) {
+      tutte = false;
+    }
+  }
+  return tutte;
 }
 
 // [palacan-autoelim2] { ancheVuota: true }: la chat non ha piu' messaggi (cancellati dal server o scaduti): si svuota anche la
@@ -185,6 +217,7 @@ export async function leggiDato(username, nome) {
 export async function cancellaCronologia(username) {
   if (!username) return false;
   chiaviPerUtente.delete(String(username));
+  await cancellaArchivioFile(username);  // [palacan-allegati2] anche i file visti su questo dispositivo
   try {
     return await fabbrica(String(username)).cancella();
   } catch (_) {

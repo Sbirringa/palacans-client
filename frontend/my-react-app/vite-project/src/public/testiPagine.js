@@ -16,13 +16,13 @@ export function suGitHub(percorso) {
 
 // [palacan-v4b] I PDF da scaricare: SOLO qui e nella pagina Documenti (/documenti). Solo in inglese, generati dai file
 // "fonti" del repository pubblico. pagine e kb devono corrispondere ai file in public/whitepapers (test v4b).
-export const DATA_DOCUMENTI = '2026-12-15';  // [palacan-docs1pdf] PDF rigenerati dai documenti di oggi, carta bianca; prima: 2026-12-04
+export const DATA_DOCUMENTI = '2027-01-01';  // [palacan-pdf2] rifatti con strumenti/genera_pdf_documenti.py; prima: 2026-12-15
 export const DOCUMENTI = [
-  { key: 'whitepaper', file: '/whitepapers/palacans-security-whitepaper.pdf', pagine: 25, kb: 319, fonti: ['docs/PROTOCOL.md', 'docs/ARCHITECTURE.md', 'docs/THREAT_MODEL.md', 'docs/VERIFICATION.md'] },
-  { key: 'protocol', file: '/whitepapers/palacans-protocol.pdf', pagine: 10, kb: 194, fonti: ['docs/PROTOCOL.md'] },
-  { key: 'architecture', file: '/whitepapers/palacans-architecture.pdf', pagine: 13, kb: 185, fonti: ['docs/ARCHITECTURE.md', 'docs/THREAT_MODEL.md'] },
-  { key: 'verification', file: '/whitepapers/palacans-verification.pdf', pagine: 4, kb: 106, fonti: ['docs/VERIFICATION.md'] },
-  { key: 'policy', file: '/whitepapers/palacans-security-policy.pdf', pagine: 3, kb: 101, fonti: ['SECURITY.md'] },
+  { key: 'whitepaper', file: '/whitepapers/palacans-security-whitepaper.pdf', pagine: 31, kb: 793, fonti: ['docs/PROTOCOL.md', 'docs/ARCHITECTURE.md', 'docs/THREAT_MODEL.md', 'docs/VERIFICATION.md'] },
+  { key: 'protocol', file: '/whitepapers/palacans-protocol.pdf', pagine: 13, kb: 476, fonti: ['docs/PROTOCOL.md'] },
+  { key: 'architecture', file: '/whitepapers/palacans-architecture.pdf', pagine: 16, kb: 485, fonti: ['docs/ARCHITECTURE.md', 'docs/THREAT_MODEL.md'] },
+  { key: 'verification', file: '/whitepapers/palacans-verification.pdf', pagine: 4, kb: 256, fonti: ['docs/VERIFICATION.md'] },
+  { key: 'policy', file: '/whitepapers/palacans-security-policy.pdf', pagine: 3, kb: 253, fonti: ['SECURITY.md'] },
 ];
 
 const en = {

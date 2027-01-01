@@ -61,6 +61,6 @@ describe('aziendaux2 - tutto nell\'Amministrazione', () => {
     expect(e).not.toContain('Open workspace panel');
     expect(e).toContain("page.getByRole('button', { name: 'Administration', exact: true })");
     expect(e).toContain("await page.getByPlaceholder('Department name', { exact: true }).fill(nome);");
-    expect(e.match(/await chiudiPannello\(page\);/g)).toHaveLength(2);
+    expect(e.match(/await chiudiPannello\(page\);/g)).toHaveLength(4);  // [palacan-reparti1] + togliDalReparto [palacan-sposta1] + spostaDiReparto
   });
 });

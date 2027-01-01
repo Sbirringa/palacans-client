@@ -704,6 +704,8 @@
       "connecting": "Verbindung wird hergestellt…",
       "reconnecting": "Instabile Verbindung, neuer Versuch…",
       "encrypted": "Ende-zu-Ende-verschlüsselt",
+      "encrypted_strong": "Ende-zu-Ende- und Post-Quanten-verschlüsselt",
+      "encrypted_base": "Ende-zu-Ende-verschlüsselt. Geräte aktualisieren für Post-Quanten-Schutz",
       "tap_audio": "Tippen, um den Ton einzuschalten",
       "minimize": "Verkleinern",
       "back_to_call": "Zurück zum Anruf",

@@ -1,15 +1,18 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import Nome from '../components/Nome';  // [palacan-nomiaz3]
 import { testoConNomi } from '../utils/nomiPersone';
+import { getWorkspacePeople } from '../apiService';  // [palacan-persone1]
+import { leggiReparti, personeDi } from './reparti';
+import FinestraTogli from './FinestraTogli';  // [palacan-reparti1]
+import { testoReparti } from '../components/testiReparti';
 import {
   Loader2, RefreshCw, Lock, Archive, CheckCircle2, ChevronRight,
-  VolumeX, Volume2, UserCog, UserPlus,  // [palacan-pannello1] UserPlus
+  VolumeX, Volume2, UserCog, UserPlus, UserMinus, ArrowRightLeft,  // [palacan-pannello1] UserPlus [palacan-reparti1] UserMinus
 } from 'lucide-react';
 import { T } from './theme';
 import Volto from '../components/Volto';  // [palacan-azienda58]
 import Indietro from './Indietro';
 import { useTranslation } from 'react-i18next';
-import * as apiService from '../apiService';
 import {
   getRoomAdminDetail,
   updateRoomAdminDetail,
@@ -19,7 +22,8 @@ import {
   getRoles,
   assignLocalRole,
   addEmployeeToDepartment,  // [palacan-pannello1]
-  getWorkspaceEmployees,
+  removeEmployeeFromDepartment,  // [palacan-reparti1]
+  moveEmployeeToDepartment,  // [palacan-sposta1]
 } from './adminApiService';
 import { membriDaMostrare, ruoliDaMostrare } from '../utils/nomiAziendaliApp';  // [palacan-chiaveaz3] ruoli leggibili
 import { eNomeCifrato } from '../utils/chiaveAzienda';  // [palacan-chiaveaz3]
@@ -46,6 +50,13 @@ const formatDateTime = (value) => {
   }
 };
 
+// [palacan-persone1] sotto al nome del reparto: quante persone ci sono e chi sono
+function ChiCe({ reparto, persone, x }) {
+  const quanti = reparto.persone.length;
+  const nomi = personeDi(reparto, persone).map((p) => testoConNomi(p.username)).filter(Boolean).join(', ');
+  return <span>{quanti === 0 ? x.nessuno : `${quanti} ${quanti === 1 ? x.persone1 : x.persone}${nomi ? `: ${nomi}` : ''}`}</span>;
+}
+
 /* ── v1.12-C (fix "refresh dentro Amministrazione → Stanze perde il
    dettaglio aperto"): chiave localStorage per la stanza selezionata,
    per utente — stesso stile di getCurrentRoomKey in App.jsx e
@@ -54,7 +65,9 @@ const formatDateTime = (value) => {
 export const getSelectedRoomKey = (username) => `admin_selected_room_${username}`;
 
 export default function RoomDetailPanel({ authToken, currentUsername, showToast }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [daSpostare, setDaSpostare] = useState(null);  // [palacan-sposta1]
+  const [daTogliere, setDaTogliere] = useState(null);  // [palacan-reparti1] la persona della finestra aperta
   const [rooms, setRooms] = useState([]);
   const [loadingRooms, setLoadingRooms] = useState(true);
 
@@ -101,19 +114,16 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
   const [busyAdd, setBusyAdd] = useState(false);
   useEffect(() => {
     if (!authToken) return;
-    getWorkspaceEmployees(authToken)
-      .then((data) => setEmployees(Array.isArray(data) ? data : []))
+    getWorkspacePeople(authToken)  // [palacan-persone1] anche gli amministratori: tolto da un reparto, un amministratore non si poteva rimettere
+      .then((data) => setEmployees((Array.isArray(data) ? data : []).filter((p) => p.role !== 'guest')))
       .catch(() => setEmployees([]));
   }, [authToken, selectedRoomId]);
 
   useEffect(() => {
     if (!authToken) return;
-    setLoadingRooms(true);
-    apiService.getRooms(authToken)
-      .then((data) => {
-        const list = Array.isArray(data)
-          ? data.filter((r) => r?.is_corporate === true && r?.room_kind !== 'direct')
-          : [];
+    if (selectedRoomId && rooms.length > 0) return;  // [palacan-persone1] si rilegge a ogni ritorno all'elenco
+    leggiReparti(authToken)  // [palacan-persone1] tutti i reparti dell'azienda, non solo quelli di cui fa parte chi amministra
+      .then((list) => {
         setRooms(list);
 
         /* ── v1.12-C: validazione della stanza ripristinata da
@@ -136,9 +146,10 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
           return prev;
         });
       })
-      .catch(() => setRooms([]))
+      .catch(() => {})  // resta l'elenco di prima
       .finally(() => setLoadingRooms(false));
-  }, [authToken, currentUsername]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authToken, currentUsername, selectedRoomId]);
 
   const loadRoomDetail = useCallback(async (roomId) => {
     if (!roomId || !authToken) return;
@@ -265,6 +276,40 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
       .sort((a, b) => String(testoConNomi(a.username)).localeCompare(String(testoConNomi(b.username))));
   }, [employees, members]);
 
+  // [palacan-reparti1] togli dal reparto: la sua chiave si distrugge subito, o gli resta lo storico in sola lettura
+  const togliDalReparto = async (storico) => {
+    const x = testoReparti(i18n?.language);
+    setBusyMemberId(daTogliere.user_id || daTogliere.userId);
+    try {
+      await removeEmployeeFromDepartment(selectedRoomId, daTogliere.user_id || daTogliere.userId, storico, authToken);
+      setDaTogliere(null);
+      showToast?.(storico ? x.fattoStorico : x.fatto);
+      await loadRoomDetail(selectedRoomId);
+    } catch (e) {
+      showToast?.(x.errore, 'error');
+    } finally {
+      setBusyMemberId(null);
+    }
+  };
+
+  // [palacan-sposta1] tutto insieme sul server: se qualcosa non riesce la persona resta dov'era
+  const destinazioni = rooms.filter((r) => String(r?.id) !== String(selectedRoomId) && (!r.status || r.status === 'active')).map((r) => ({ id: String(r.id), name: testoConNomi(r.name || '') || t('admin.room_detail.default_room_name') }));
+  const spostaDiReparto = async (storico, verso) => {
+    const x = testoReparti(i18n?.language);
+    const chi = daSpostare.user_id || daSpostare.userId;
+    setBusyMemberId(chi);
+    try {
+      await moveEmployeeToDepartment(selectedRoomId, verso, chi, storico, authToken);
+      setDaSpostare(null);
+      showToast?.(x.spostato);
+      await loadRoomDetail(selectedRoomId);
+    } catch (e) {
+      showToast?.(x.errore, 'error');
+    } finally {
+      setBusyMemberId(null);
+    }
+  };
+
   const handleAddMember = async () => {
     if (!toAdd || !selectedRoomId) return;
     setBusyAdd(true);
@@ -301,7 +346,11 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
               <li key={room.id}>
                 <button type="button" className="az-riga" onClick={() => handleSelectRoom(room.id)}>
                   <Volto username={room.name || String(room.id)} reparto />
-                  <span className="az-riga-testo"><b>{room.name || t('admin.room_detail.default_room_name')}</b></span>
+                  <span className="az-riga-testo">
+                    <b>{room.name || t('admin.room_detail.default_room_name')}</b>
+                    <ChiCe reparto={room} persone={employees} x={testoReparti(i18n?.language)} />  {/* [palacan-persone1] */}
+                  </span>
+                  {room.status && room.status !== 'active' && <span className="az-segno" data-tipo="no">{t(`admin.room_detail.status_${room.status}`)}</span>}
                   <ChevronRight size={20} aria-hidden="true" />
                 </button>
               </li>
@@ -426,7 +475,7 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
                     return (
                       <div
                         key={userId}
-                        className={`flex flex-col gap-3 rounded-xl border ${T.borderSoft} ${T.elevated} p-3 sm:flex-row sm:items-center sm:justify-between`}
+                        className={`flex flex-col gap-3 rounded-xl border ${T.borderSoft} ${T.elevated} p-3`}  /* [palacan-sposta1] i pulsanti sotto al nome anche su PC: di fianco lo coprivano */
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <span className="az-presenza" data-online={m.is_online ? 'si' : undefined}><Volto username={m.username} size={42} /></span>
@@ -494,6 +543,28 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
                             {m.muted ? <Volume2 size={13} /> : <VolumeX size={13} />}
                             {m.muted ? t('admin.room_detail.unmute_button') : t('admin.room_detail.mute_button')}
                           </button>
+                          {destinazioni.length > 0 && (  /* [palacan-sposta1] */
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => setDaSpostare(m)}
+                              data-testid={`sposta-${testoConNomi(m.username)}`}
+                              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors duration-150 disabled:opacity-50 ${T.border} ${T.elevated} ${T.textMuted} hover:opacity-90`}
+                            >
+                              <ArrowRightLeft size={13} aria-hidden="true" />
+                              {testoReparti(i18n?.language).sposta}
+                            </button>
+                          )}
+                          <button  /* [palacan-reparti1] */
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setDaTogliere(m)}
+                            data-testid={`togli-${testoConNomi(m.username)}`}
+                            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors duration-150 disabled:opacity-50 ${T.dangerSoftBorder} ${T.dangerSoftBg} ${T.danger} hover:opacity-90`}
+                          >
+                            <UserMinus size={13} aria-hidden="true" />
+                            {testoReparti(i18n?.language).togli}
+                          </button>
                         </div>
                       </div>
                     );
@@ -504,6 +575,18 @@ export default function RoomDetailPanel({ authToken, currentUsername, showToast 
           </>
         )}
       </div>
+      {daSpostare && (  /* [palacan-sposta1] */
+        <FinestraTogli
+          nome={testoConNomi(daSpostare.username)} reparto={testoConNomi(selectedRoomName || '')} destinazioni={destinazioni} inCorso={Boolean(busyMemberId)}
+          onAnnulla={() => setDaSpostare(null)} onTogli={spostaDiReparto}
+        />
+      )}
+      {daTogliere && (  /* [palacan-reparti1] */
+        <FinestraTogli
+          nome={testoConNomi(daTogliere.username)} reparto={testoConNomi(selectedRoomName || '')} inCorso={Boolean(busyMemberId)}
+          onAnnulla={() => setDaTogliere(null)} onTogli={togliDalReparto}
+        />
+      )}
     </div>
   );
 }

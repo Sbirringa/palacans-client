@@ -248,9 +248,10 @@ function libera(oggetto) {
  * Strumenti per i pickle Olm, a partire dalla chiave vecchia (VITE_PICKLE_KEY), che ora serve solo a:
  * leggere i dati salvati prima della 9a, il formato del backup, e i browser in stato 'riserva'.
  */
-export function creaPickler(chiaveVecchia) {
+export function creaPickler(chiaveVecchiaBase, meta = '') {
+  const chiaveVecchia = chiaveVecchiaBase + meta;  // [palacan-reparti1] chat aziendali: con la meta' del server in coda
   const locale = () => {
-    if (stato && stato.modo === 'dispositivo') return stato.segreto;
+    if (stato && stato.modo === 'dispositivo') return stato.segreto + meta;
     if (stato && stato.modo === 'riserva') return chiaveVecchia;
     throw erroreBloccata();
   };
@@ -314,7 +315,7 @@ export function creaPickler(chiaveVecchia) {
     }
   };
 
-  return { locale, daPickle, perBackup, daBackup, daBackupOppureCosi };
+  return { locale, daPickle, perBackup, daBackup, daBackupOppureCosi, conMeta: (m) => creaPickler(chiaveVecchiaBase, `|${m}`) };
 }
 
 // Converte un archivio JSON di pickle ({ id: pickle } oppure { id: [pickle, ...] }) voce per voce.

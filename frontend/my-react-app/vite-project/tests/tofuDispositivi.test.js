@@ -103,7 +103,7 @@ describe('L4a - contatto verificato con una chiave mai vista: invio bloccato', (
 
   it('collegamenti: la chat blocca l\'invio e il banner rosso c\'e\'', () => {
     const dash = readFileSync('src/pages/Dashboard.jsx', 'utf8');
-    const invio = dash.slice(dash.indexOf('const handleSend = (e) => {'), dash.indexOf('const handleRoomClick = async'));
+    const invio = dash.slice(dash.indexOf('const handleSend = async (e) => {'), dash.indexOf('const handleRoomClick = async'));
     expect(invio, 'handleSend non controlla il blocco per identita\'').toContain('olmService.invioBloccatoPerIdentita(');
     const banner = readFileSync('src/components/IdentityChangeWarningBanner.jsx', 'utf8');
     expect(banner).toContain('warning.verificato');

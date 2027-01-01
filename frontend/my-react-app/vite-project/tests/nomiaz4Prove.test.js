@@ -33,7 +33,7 @@ describe('[palacan-nomiaz4] prove, testi e documenti sulle aziende senza nomi', 
       const azienda = TESTI_LEGALI[l].privacy.sections.find((s) => s.key === 'company').paragraphs.join(' ');
       expect(azienda, l).toContain(codice);
       expect(azienda, l).toContain(mai);
-      expect(TESTI_LEGALI[l].terms.sections.find((s) => s.key === 'companies').paragraphs.join(' '), l).toContain(recupero);
+      expect(TESTI_LEGALI[l].termsCompany.sections.find((s) => s.key === 'companies').paragraphs.join(' '), l).toContain(recupero);
     }
   });
 

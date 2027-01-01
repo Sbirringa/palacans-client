@@ -97,13 +97,14 @@ Each device publishes ML-KEM-768 public keys (`src/utils/chiaviPq.js`):
 
 Each prekey is signed by the device, with Ed25519 and with the hybrid signature, over:
 
-    palacan-pq-prechiave-v2|<user>|<device id>|<key id>|<type>|<public key>|<creation time in ms>
+    palacan-pq-prechiave-v2|<user>|<device id>|<key id>|<type>|<public key>|<creation week in ms>
 
 **Renewal.** Unused one-time prekeys are replaced every 7 days: the device publishes a new batch and the server
 deletes the old unused ones. The private seeds of retired prekeys are kept for 30 days, for envelopes already on the
 way, and then deleted. The seed of a prekey that has been used is deleted as soon as the envelope is opened.
 
-**Age check.** A sender refuses prekeys older than **21 days** or dated more than one day in the future. A server
+**Age check.** The signed date says only the week in which the prekey was created, so the server does not learn the exact time.
+A sender refuses prekeys whose week began more than **28 days** ago or dated more than one day in the future. A server
 therefore cannot keep serving an old, possibly stolen prekey for ever. Prekeys signed without a date (format `v1`,
 before this rule) are accepted until 10 December 2026 and refused afterwards. Every device republishes its prekeys
 with a date the first time it opens after the update.
@@ -160,6 +161,33 @@ creates a room key. A key without a recorded version is never forwarded.
 sender to open a new session. An Olm message that was already opened on this device and is delivered again (for
 example after a reload) is recognised by its fingerprint, which the device keeps instead of the message, and is
 discarded without any repair (`src/utils/olmMessaggiAperti.js`).
+
+### 5.1 Edits and deletions
+
+- **Edits** (`src/utils/modifiche.js`). An edit is an ordinary encrypted event that names the message it changes and carries
+  the new text. A device applies it only if it comes from the author of the message, as shown by the Megolm session and not by the server,
+  and within 24 hours of the message, using the times inside the encrypted messages (with 5 minutes of tolerance for
+  clocks). The latest edit wins. The original message is not erased.
+- **Deletions** (`src/utils/segretoElimina.js`). Each account has a random 256-bit secret, kept in its encrypted personal
+  data. The deletion secret of a message or file is HMAC-SHA-256(account secret, `palacans-elimina-v1|<item>`), and the
+  server stores only its SHA-256 fingerprint. Presenting the secret proves authorship without saying who the author
+  is.
+
+### 5.2 Files
+
+Files are encrypted before upload (`src/utils/allegatiCifrati.js`):
+
+- a random AES-256-GCM key for **each file**, never reused;
+- blocks of 4 MB, each with a random 12-byte nonce. The associated data is
+  `palacans-file-v1|<block>|<number of blocks>|<padded size>`, so a block cannot be moved, repeated, removed or taken
+  from another file;
+- a **root**: SHA-256 of the SHA-256 fingerprints of all encrypted blocks. It makes sure that everyone in the chat gets
+  the same file;
+- the size is padded with Padmé (at most 12% more, minimum 64 KB).
+
+The key, the root, the real size, the name, the type and the random 256-bit code used for the download travel only inside the
+encrypted message. The app opens a file only if every block and the root are correct. Whoever can read the message
+can read the file: files have the same protection as the message that carries them.
 
 ## 6. Sealed delivery of room keys (hiding the sender)
 
@@ -291,8 +319,40 @@ the chat's Megolm key and authenticated, with replay protection and a validity o
 travel encrypted, so the server cannot put itself in the middle of a call. Media is always relayed through a TURN
 server, so the other person never sees the user's IP address.
 
-The TURN service is Cloudflare, with Metered as a fallback; its credentials are issued per account and expire after
-24 hours. Google's public STUN servers are not used. When the network changes during a call, the new connection
+### 8.1 Our own encryption of audio and video
+
+WebRTC encrypts media with DTLS-SRTP, whose key exchange is chosen by the browsers and is not always post-quantum. Palacans adds
+its own layer above it, applied to every piece of audio and every video frame in a worker before the browser sends it
+(`src/utils/chiaveChiamata.js`, `src/utils/cifraFotogrammi.js`, `src/utils/cifraMedia.worker.js`).
+
+**Key of a call.** The invitation carries a one-time ML-KEM-768 public key and 32 random bytes; the answer carries 32 random bytes
+sealed to that key. Both travel inside the encrypted and authenticated signalling, so the server cannot replace them. The keys are
+HKDF-SHA-256(caller's bytes || callee's bytes), bound to the chat and the two people, with a separate AES-256-GCM key and nonce
+base for each direction and for audio and video. Consequences:
+
+- the key does not depend on the browser's key exchange and is protected against "harvest now, decrypt later";
+- someone who later obtains the keys of the chat cannot open a recorded call: the one-time ML-KEM secret existed only in memory;
+- if ML-KEM were broken, the caller's bytes would still be protected by the chat, and DTLS remains underneath.
+
+**Each piece.** AES-256-GCM with a 16-byte tag and a 32-bit counter that never repeats under a key. Pieces that are altered, repeated or
+too old are discarded, and so is any piece without this layer once it is active. A few bytes that the browser needs in order to send the
+piece (1 for audio, 3 or 10 for VP8, the slice header and parameter sets for H.264) stay outside this layer but inside DTLS-SRTP; all
+except the H.264 parameter sets are authenticated.
+
+**Constant-size audio.** The app asks for constant bitrate, so the size of audio packets does not follow what is being said.
+Each packet also carries a copy of the previous one (RED), so a lost packet does not become a lost word; the size stays constant.
+
+**Video that nobody is watching.** When the call is minimised or the window is hidden, the app tells the other device, which stops sending
+video until it is visible again. The message is one character on a WebRTC data channel, protected by DTLS between the two devices (not by
+the layer described here): the relay cannot read it, but can see that there is less traffic.
+
+**When it is active.** Both devices need an app version and a browser with support (`RTCRtpScriptTransform`). Otherwise the call keeps
+DTLS-SRTP alone and the call screen says so. The choice is made inside the encrypted signalling, so the server cannot force it. An
+invalid key ends the call; it never falls back.
+
+The TURN server is our own (coturn, on Fly.io). The app asks for a new random credential for every call; it expires
+after 12 hours and contains nothing about the account. The relay forwards only between two clients connected to it
+and is configured to keep no logs. Google's public STUN servers are not used. When the network changes during a call, the new connection
 offer is encrypted like the rest of the signalling. A call to someone whose app is closed arrives as a push wake-up
 with no content, identical to the one for messages.
 
@@ -328,10 +388,35 @@ identity of the device that made the backup. Without a backup, it must be approv
 - The local history is deleted when the user logs out. Self-deleting messages are removed from the screen, from
   memory and from the local history when their timer runs out, together with their reactions and quotes.
 - The times of chats are not kept in clear on the device either.
+- Files already opened are kept in IndexedDB as the same encrypted blocks received from the server; their keys are only in
+  the encrypted messages. They are deleted on sign-out.
 - In browsers without IndexedDB the app runs in a reduced mode ("reserve" mode) with weaker local protection.
 
 This protects against someone reading the browser's files and against other websites. It does not protect against
 malware that controls the computer while the user is logged in.
+
+### 11.1 Company chats: the two-part key
+
+A device that is switched off cannot be erased remotely. So that removing a person from a department takes effect at
+once, what a device keeps of a company chat opens only with two halves (`src/utils/sigilloStanze.js`,
+`src/utils/chiaviSigillate.js`):
+
+- the **device half** is the device key above and never leaves the device;
+- the **server half** is 32 random bytes for each person and chat. The server gives it to current members and to people left with
+  read-only history. The app keeps it **only in memory**, never in storage or in the backup.
+
+**What is sealed.** The Megolm keys of company chats are pickled with a key that depends on both halves. Messages,
+edits, reactions, previews, sent texts and drafts are encrypted with AES-256-GCM under
+HKDF-SHA-256(server half, info = `palacans-sigillo-v1|<chat>`), with the chat identifier as associated data, before
+they are stored with the device key. In the backup the same keys and data need the server half as well as the passphrase.
+
+**Removal.** When a person is removed without history, the server deletes its half in the same transaction. The device
+forgets it as soon as it is told or is refused, and in any case after about 5 minutes without contact with the server. With history, the half stays
+and the chat is read-only up to the last message at that moment.
+
+**What the server half is not.** It opens nothing without the device or the backup passphrase, so the server still cannot
+read company chats. Company chats cannot be read offline. Data that cannot be opened for lack of a half is treated as
+closed and is never deleted as corrupted. Personal accounts do not use this mechanism.
 
 ## 12. Formal verification
 
@@ -350,7 +435,7 @@ Results, exact claims and limits: [`formale/README.md`](../formale/README.md). H
 - **Stolen device.** A stolen recipient device can read the Megolm history it had already received. After the theft
   of a device's state, Olm becomes secure again only after a round of new keys that the attacker does not tamper
   with. Post-quantum prekeys stolen with the state stay usable until they are renewed (at most 7 days with the app
-  open), and an attacker who also controls the server can keep serving them for at most 21 days from their creation,
+  open), and an attacker who also controls the server can keep serving them for at most 28 days from their creation,
   or publish new ones signed with the stolen signing keys until the device is removed.
 - **Revoking a device does not change the principal key.** The revoked device leaves the signed device list, but if
   it was compromised it may have learned the principal key. The owner can change the principal key (with the account
@@ -359,5 +444,9 @@ Results, exact claims and limits: [`formale/README.md`](../formale/README.md). H
   deliver it, the envelope key is used without a signature (trust on first use).
 - **Group rules are enforced by the members' apps** (section 7.2). A modified app can break them on its own screen,
   but the other members reject a group state that is not validly signed or whose version goes backwards.
+- **Two-part key.** It is enforced by the official app and by the server. It does not cover copies made while the person had
+  access, a modified app that saved the server half, or a server that keeps a half it should have deleted
+  (section 11.1).
+- **Edits and deletions do not erase copies** that other people have already read or saved.
 - **Metadata.** See [`ARCHITECTURE.md`](ARCHITECTURE.md), section 3.4 ("What the server can still see"), and
   [`THREAT_MODEL.md`](THREAT_MODEL.md).

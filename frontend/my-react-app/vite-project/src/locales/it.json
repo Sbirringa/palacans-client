@@ -704,6 +704,8 @@
       "connecting": "Connessione…",
       "reconnecting": "Connessione instabile, riprovo…",
       "encrypted": "Cifrata end-to-end",
+      "encrypted_strong": "Cifrata end-to-end e post-quantum",
+      "encrypted_base": "Cifrata end-to-end. Aggiorna i dispositivi per il post-quantum",
       "tap_audio": "Tocca per attivare l'audio",
       "minimize": "Riduci",
       "back_to_call": "Torna alla chiamata",

@@ -13,6 +13,7 @@ import { erroreDispositivoRevocato } from './utils/statoDispositivo';  // [palac
 import { segnalaLicenzaBloccata } from './utils/statoLicenza';  // [palacan-scadenza1]
 import { generataDallApp, nuovoSaleAzienda, personaLocale, ricavaAccesso, ricavaConBusta, ricordaPersona } from './utils/accessoAzienda';  // [palacan-nomiaz2]
 import { apriPerPersona, chiudiPerPersona } from './utils/chiaveProvvisoria';  // [palacan-provv1]
+import { eStorico, stanzeStoriche } from './utils/sigilloStanze';  // [palacan-reparti1]
 import * as recupero from './utils/codiceRecupero';  // [palacan-recupero1]
 // src/apiService.js
 //
@@ -161,6 +162,7 @@ let refreshInFlight = null;
    Prima ogni 401 riprovava il rinnovo con lo stesso token morto: decine di "Refresh token non valido" al minuto.
    Ora si riprova solo con un token diverso (nuovo accesso o sblocco); il primo rifiuto ha gia' avvisato l'app. */
 let refreshRifiutato = null;
+let accessoMorto = null;  // [palacan-qualita1] l'access token di quella sessione: con lui non si chiede piu' niente al server
 
 export async function refreshAccessToken() {
   // FIX (cifratura dati di sessione, audit sicurezza): token e
@@ -417,6 +419,15 @@ export async function fetchWithAuth(endpoint, token, options = {}, query = null)
     throw new Error('Token mancante');
   }
 
+  // [palacan-qualita1] sessione gia' finita (azienda: schermo bloccato dopo 30 minuti): prima le richieste periodiche continuavano
+  // e prendevano 401 per ore. Con un accesso nuovo, anche da un'altra scheda, il token e' un altro e si riparte.
+  if (token === accessoMorto && refreshRifiutato !== null && refreshRifiutato === await getSecureItem('refresh_token')) {
+    const finita = new Error('Sessione terminata: serve un nuovo accesso');
+    finita.status = 401;
+    finita.isAuthExpired = true;
+    throw finita;
+  }
+
   const buildHeaders = (currentToken) => ({
     ...DEFAULT_JSON_HEADERS,
     Authorization: `Bearer ${currentToken}`,
@@ -450,6 +461,7 @@ export async function fetchWithAuth(endpoint, token, options = {}, query = null)
         query
       );
     } catch (refreshOrRetryError) {
+      if (refreshOrRetryError?.isAuthExpired && refreshRifiutato !== null) accessoMorto = token;  // [palacan-qualita1]
       // Se il rinnovo o il retry hanno gia' generato un vero 401 dal
       // server, handleResponse ha gia' notificato da solo (senza
       // suppress) - evitiamo di notificare una seconda volta. Notifichiamo
@@ -824,6 +836,10 @@ export const impostaColoreAzienda = async (colore, token, soloSeManca = false) =
   const chiuso = await chiavi.cifraConChiave(chiave, azienda, chiavi.TIPO_COLORE, String(colore).padEnd(8));
   await fetchWithAuth('/auth/azienda/colore', token, { method: 'PUT', body: JSON.stringify({ colore_chiuso: chiuso, solo_se_manca: soloSeManca }) });
 };
+/** [palacan-messaggi1] regole dei messaggi dell'azienda: { messaggi_eliminabili } */
+export const getMetaChiavi = (token) => fetchWithAuth('/auth/azienda/meta-chiavi', token, { method: 'GET' });  // [palacan-reparti1]
+export const getRegoleAzienda = (token) => fetchWithAuth('/auth/azienda/regole', token, { method: 'GET' });
+export const cambiaRegoleAzienda = (eliminabili, token) => fetchWithAuth('/auth/azienda/regole', token, { method: 'PUT', body: JSON.stringify({ messaggi_eliminabili: Boolean(eliminabili) }) });
 /** Amministratore con la chiave pronta: il colore ancora in chiaro sul server si chiude, e li' si cancella. */
 export const chiudiColoreInChiaro = async (token) => {
   const r = await fetchWithAuth('/auth/azienda/colore', token, { method: 'GET' });
@@ -1047,6 +1063,14 @@ async function gettonePrivata(roomId) {
   } catch (_) {
     return null;
   }
+}
+
+// [palacan-allegati1] file delle chat: nelle chat private (e con un ospite) solo il gettone, il server non sa chi e';
+// nelle aziende l'accesso, sempre quello piu' recente.
+export async function testataFile(roomId, token) {
+  const gettone = await gettonePrivata(roomId);
+  if (gettone) return { stanza: normalizeRoomId(roomId), testa: { 'X-Palacan-Room-Token': gettone }, conAccesso: false };
+  return { stanza: null, testa: { Authorization: `Bearer ${(await getSecureItem('token')) || token}` }, conAccesso: true };
 }
 
 // Richiesta SENZA accesso utente: solo il gettone di stanza.
@@ -1293,12 +1317,13 @@ const caricaElencoStanze = async (token) => {
   const res = await fetchWithAuth('/rooms/', token, {
     method: 'GET',
   });
+  if (Array.isArray(res)) res.push(...stanzeStoriche().filter((s) => !res.some((r) => String(r?.id) === s.id)));  // [palacan-reparti1] sola lettura
   return Array.isArray(res) ? conChatPrivate(await stanzeDaMostrare(ordinaStanze(await applicaElenco(res.map(normalizeRoom))))) : [];  // [palacan-m3b] ordine deciso dal dispositivo [palacan-m6a1] chat private ricordate sul dispositivo [palacan-m6a5b] piu' quelle che il server non conosce, non letti con il gettone [palacan-chiaveaz3] nomi aziendali leggibili
 };
 
-export const createRoom = async (name, password, token, asDepartment = false) => {
+export const createRoom = async (name, password, token, asDepartment = false, conMe = true) => {  // [palacan-persone1] conMe false: reparto creato senza farne parte
   const nomeMandato = await nomeStanzaPerIlServer(name);  // [palacan-chiaveaz3] chat aziendale: nome cifrato con la chiave dell'azienda
-  const res = await fetchWithAuth('/rooms/', token, {
+  const res = await fetchWithAuth(conMe ? '/rooms/' : '/rooms/?con_me=false', token, {
     method: 'POST',
     body: JSON.stringify({
       name: nomeMandato,
@@ -1376,7 +1401,7 @@ export const getRoomMessages = async (roomId, token) => {
   }
 
   const res = await fetchWithAuth(
-    `/rooms/${encodeURIComponent(safeRoomId)}/messages`,
+    eStorico(safeRoomId) ? `/auth/azienda/storico/${encodeURIComponent(safeRoomId)}/messaggi` : `/rooms/${encodeURIComponent(safeRoomId)}/messages`,  // [palacan-reparti1]
     token,
     {
       method: 'GET',

@@ -3,19 +3,18 @@
 // Menu di un messaggio (tieni premuto, o tasto destro): lo sfondo si scurisce, sopra le reazioni rapide, sotto le azioni.
 // Come iMessage e Telegram. Si chiude toccando fuori, con Esc o scegliendo un'azione. Solo aspetto e chiamate gia'
 // esistenti (reagisci, rispondi, elimina, seleziona): nessuna logica nuova di cifratura.
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Reply, Copy, CheckSquare, Trash2, Plus } from 'lucide-react';
+import { Reply, Copy, CheckSquare, Pencil, Trash2, Plus } from 'lucide-react';
 
 export const REAZIONI_RAPIDE = ['👍', '❤️', '😂', '😮', '😢'];
 const LARGHEZZA = 232;
 
 /** Dove mettere il menu: vicino alla bolla, sempre dentro lo schermo. */
-export function posizioneMenu(rettangolo, isSelf, finestra = { innerWidth: 390, innerHeight: 800 }) {
+export function posizioneMenu(rettangolo, isSelf, finestra = { innerWidth: 390, innerHeight: 800 }, altezza = 300) {
   const larghezza = Math.min(LARGHEZZA, finestra.innerWidth - 24);
-  const altezzaStimata = 300;
   const r = rettangolo || { top: finestra.innerHeight / 3, left: 12, right: finestra.innerWidth - 12, bottom: finestra.innerHeight / 3 };
-  const top = Math.max(12, Math.min(r.top - 56, finestra.innerHeight - altezzaStimata - 12));
+  const top = Math.max(12, Math.min(r.top - 56, finestra.innerHeight - altezza - 12));
   const left = isSelf
     ? Math.max(12, Math.min(r.right - larghezza, finestra.innerWidth - larghezza - 12))
     : Math.max(12, Math.min(r.left, finestra.innerWidth - larghezza - 12));
@@ -24,7 +23,7 @@ export function posizioneMenu(rettangolo, isSelf, finestra = { innerWidth: 390, 
 
 export default function MenuMessaggio({
   aperto, rettangolo, isSelf, testo, reazioneMia, t,
-  onReagisci, onAltreEmoji, onRispondi, onCopia, onSeleziona, onElimina, onChiudi,
+  onReagisci, onAltreEmoji, onRispondi, onCopia, onSeleziona, onModifica, testoModifica, onElimina, onChiudi,  // [palacan-messaggi1]
 }) {
   useEffect(() => {
     if (!aperto) return undefined;
@@ -33,8 +32,14 @@ export default function MenuMessaggio({
     return () => document.removeEventListener('keydown', esc);
   }, [aperto, onChiudi]);
 
+  // [palacan-app70] l'altezza vera del menu, misurata prima di mostrarlo: con "Modifica" in piu' (o un messaggio lungo) la stima
+  // fissa lasciava "Elimina" fuori dallo schermo per i messaggi in fondo alla chat
+  const menu = useRef(null);
+  const [altezza, setAltezza] = useState(300);
+  useLayoutEffect(() => { if (aperto && menu.current?.scrollHeight) setAltezza(menu.current.scrollHeight); }, [aperto, testo, onModifica, onElimina]);
+
   if (!aperto || typeof document === 'undefined') return null;
-  const pos = posizioneMenu(rettangolo, isSelf, window);
+  const pos = posizioneMenu(rettangolo, isSelf, window, altezza);
   const voce = (etichetta, Icona, azione, pericolo = false) => (
     <button
       type="button"
@@ -53,8 +58,8 @@ export default function MenuMessaggio({
       onClick={(e) => { if (e.target === e.currentTarget) onChiudi(); }}
       onContextMenu={(e) => { e.preventDefault(); onChiudi(); }}
     >
-      <div className="pa-menu absolute flex flex-col gap-2" style={{ top: pos.top, left: pos.left, width: pos.width }}>
-        <div className="pa-menu-reazioni flex items-center justify-between rounded-full px-2 py-1.5" role="group" aria-label={t('dashboard.chat_bubble.react_aria', 'React')}>
+      <div ref={menu} className="pa-menu absolute flex flex-col gap-2" style={{ top: pos.top, left: pos.left, width: pos.width, ...(altezza > window.innerHeight - 24 ? { maxHeight: window.innerHeight - 24, overflowY: 'auto' } : {}) }}>
+        {onReagisci && <div className="pa-menu-reazioni flex items-center justify-between rounded-full px-2 py-1.5" role="group" aria-label={t('dashboard.chat_bubble.react_aria', 'React')}>
           {REAZIONI_RAPIDE.map((emoji) => (
             <button
               key={emoji}
@@ -75,11 +80,12 @@ export default function MenuMessaggio({
           >
             <Plus size={18} aria-hidden="true" />
           </button>
-        </div>
+        </div>}  {/* [palacan-reparti1] niente reazioni in sola lettura */}
         {testo ? <div className={`pa-menu-anteprima ${isSelf ? 'self-end' : 'self-start'}`}>{testo}</div> : null}
-        <div className="pa-menu-azioni overflow-hidden rounded-2xl" role="menu">
+        <div className="pa-menu-azioni shrink-0 overflow-hidden rounded-2xl" role="menu">
           {onRispondi && voce(t('dashboard.chat_bubble.menu_reply', 'Reply'), Reply, onRispondi)}
           {testo && onCopia && voce(t('dashboard.chat_bubble.menu_copy', 'Copy'), Copy, onCopia)}
+          {onModifica && voce(testoModifica, Pencil, onModifica)}
           {onSeleziona && voce(t('dashboard.chat_bubble.menu_select', 'Select'), CheckSquare, onSeleziona)}
           {onElimina && voce(t('dashboard.chat_bubble.menu_delete', 'Delete'), Trash2, onElimina, true)}
         </div>

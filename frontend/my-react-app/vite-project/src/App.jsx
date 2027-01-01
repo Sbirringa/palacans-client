@@ -201,7 +201,7 @@
  * le aggiunte descritte sopra.
  */
 
-import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';  // [palacan-bundle1] lazy, Suspense
+import React, { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';  // [palacan-bundle1] lazy, Suspense
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext.jsx';
@@ -274,6 +274,15 @@ import { gettoneInMemoria } from './utils/segretiStanze';  // [palacan-metadati-
 import { esportaDatiPersonali, importaDatiPersonali } from './utils/datiPersonali';  // [palacan-metadati-a4.3a]
 import { riceviChiaveAzienda } from './utils/chiaveAzienda';  // [palacan-chiaveaz3] chiave dell'azienda in busta
 import { avviaChiaveAzienda } from './utils/nomiAziendaliApp';  // [palacan-chiaveaz3]
+import { allegatiDelMessaggio, contenutoMessaggio } from './utils/allegatiMessaggio';  // [palacan-allegati1]
+import { applicaModifica, conModifiche, dimenticaModifiche, esportaModifiche, importaModifiche, modificabile, togliModificheDi, MAX_TESTO } from './utils/modifiche';  // [palacan-messaggi1]
+import { improntaSegreto, segretiPossibili, segretoPer } from './utils/segretoElimina';  // [palacan-messaggi1]
+import { eliminaFile } from './utils/invioFile';  // [palacan-messaggi1]
+import { aggiornaLimiti } from './utils/limitiFile';  // [palacan-limiti2]
+import { copiaMedia, fermaCopia } from './utils/copiaMedia';  // [palacan-limiti1]
+import { avviaInvio, fermaInvii } from './utils/inviiInCorso';  // [palacan-allegati2] [palacan-app69]
+import { dimenticaAperti } from './utils/fileAperti';  // [palacan-allegati2]
+import { togliPezzi } from './utils/archivioFile';  // [palacan-allegati2]
 import { nuovoCodicePersona } from './utils/accessoAzienda';  // [palacan-nomiaz2]
 import { ricordaColore } from './utils/coloreAzienda';  // [palacan-colore1]
 import { preparaGettoniAttivita, conservaGettoniAttivita, consegnaGettoneStato, riceviGettoneStato, impostaUtenteGettoni } from './utils/gettoniAttivita';  // [palacan-attivita1]
@@ -359,6 +368,12 @@ const FaqPage = conRicarica(() => import('./public/FaqPage.jsx'));  // [palacan-
 import { getSecureItem, setSecureItem, removeSecureItem, migrateLegacyPlaintextKey } from './secureStorage';
 import { ID_PROVVISORIO, nuovoIdProvvisorio } from './utils/idProvvisorio';  // [palacan-m1c]
 import { preparaDatiLocali, leggiLocale, salvaLocale } from './utils/datiLocaliCifrati';  // [palacan-9a2]
+import { chiudiDatiLocali, riapriDatiLocali } from './utils/datiLocaliCifrati';  // [palacan-reparti1]
+import { useSigillo } from './utils/useSigillo';  // [palacan-reparti1] chat aziendali chiuse con una chiave in due meta'
+import { eStorico } from './utils/sigilloStanze';  // [palacan-reparti1]
+import { pulisciStanza } from './utils/pulisciStanza';  // [palacan-reparti1]
+import { pulisciIniziali } from './utils/chiaviSigillate';  // [palacan-reparti1]
+import AvvisoSenzaRete from './components/AvvisoSenzaRete';  // [palacan-reparti1]
 import { ricordaChiaveBackup, chiaveBackupSalvata } from './utils/chiaveBackup';  // [palacan-n4]
 import { caricaBackupUnito } from './utils/backupUnito';  // [palacan-n6] backup unito a quello del server
 import { ospiteNascostaOraConSegreto } from './utils/linkOspite';  // [palacan-ospiti7]
@@ -1062,6 +1077,7 @@ function AppContent() {
     cacheStanzeRef.current = {};
     stanzaInAperturaRef.current = '';
     dimenticaReazioni();
+    dimenticaModifiche();  // [palacan-messaggi1] (ECCEZIONE MIRATA, approvata)
     dimenticaNomi();  // [palacan-metadati-a3.1]
     dimenticaSegreti();  // [palacan-metadati-a4.1b]
     dimenticaRecapito();  // [palacan-metadati-a4.4c]
@@ -1955,7 +1971,7 @@ const checkKeysHealth = useCallback(
         const replyTo = (parsed && typeof parsed === 'object' && parsed.replyTo) || undefined;
 
         // [palacan-correzione-blocco-reazioni] una reazione non ha testo: deve arrivare al suo ramo (piu' sotto), non essere scartata qui
-        if (!text && !(parsed && typeof parsed === 'object' && (parsed.tipo === 'reazione' || parsed.tipo === 'nome_stanza'))) return null;  // [palacan-metadati-a3.2b1]
+        if (!text && !(parsed && typeof parsed === 'object' && (parsed.tipo === 'reazione' || parsed.tipo === 'nome_stanza' || parsed.tipo === 'modifica'))) return null;  // [palacan-metadati-a3.2b1]
 
         /* [palacan-n5e] (ECCEZIONE MIRATA, approvata) autore dimostrato dall'attestato firmato dentro il messaggio:
            corregge il registro se un inoltro o il server dicevano altro; se la firma non e' ancora verificabile e non
@@ -1981,6 +1997,12 @@ const checkKeysHealth = useCallback(
           applicaReazione({ roomId: normalizedRoom, bersaglio: parsed.bersaglio, autore: verificaMittente.mittente, emoji: parsed.emoji || null, ordine: Date.parse(oraMessaggio(parsed, createdAt)) || 0 });
           return null;
         }
+        // [palacan-messaggi1] (ECCEZIONE MIRATA, approvata) modifica di un messaggio: vale solo per i messaggi dello STESSO autore
+        // verificato (utils/modifiche.js); non e' un messaggio da mostrare
+        if (parsed && typeof parsed === 'object' && parsed.tipo === 'modifica') {
+          applicaModifica({ roomId: normalizedRoom, bersaglio: parsed.bersaglio, autore: verificaMittente.mittente, nuovo: parsed.nuovo, ordine: Date.parse(oraMessaggio(parsed, createdAt)) });
+          return null;
+        }
         // [palacan-metadati-a3.2b1] nome nuovo di un gruppo privato da un membro verificato: si impara, non si mostra
         // [palacan-rinomina_gruppo] (ECCEZIONE MIRATA) vale solo se lo manda il CREATORE dello stato firmato: prima bastava essere membri,
         // e un membro qualunque poteva rinominare il gruppo per tutti scavalcando la regola dello stato. Se lo stato non
@@ -1995,6 +2017,7 @@ const checkKeysHealth = useCallback(
           id: messageId,
           text,
           replyTo,
+          allegati: allegatiDelMessaggio(parsed),  // [palacan-allegati1] (ECCEZIONE MIRATA, approvata) ricontrollati: li ha scritti un altro
           sender: verificaMittente.mittente,  // [palacan-metadati-3.1] creatore della chiave, non il nome dato dal server
           mittenteDiscrepante: verificaMittente.discrepanza,
           type: verificaMittente.mittente === username ? 'self' : 'peer',  // [palacan-propri1] un mio messaggio scritto da un mio altro dispositivo
@@ -2122,6 +2145,7 @@ const checkKeysHealth = useCallback(
 
   // [palacan-metadati-3.6] reazione come piccolo messaggio cifrato: stesso canale dei messaggi, nessun autore sul server.
   // emoji vuota = reazione tolta. La raccolta locale si aggiorna subito (poi arriva la conferma).
+  const segnaEliminatoRef = useRef(null);  // [palacan-messaggi1] riempito piu' sotto, fuori dal CRYPTO LAYER
   const inviaReazione = useCallback(async (roomId, bersaglio, emoji) => {
     const username = currentUsernameRef.current;
     const token = authTokenRef.current;
@@ -2385,6 +2409,12 @@ const checkKeysHealth = useCallback(
         const messageId = msg.id;
         const createdAt = msg.created_at || msg.createdAt || null;
 
+        // [palacan-messaggi1] (ECCEZIONE MIRATA, approvata) eliminato in un'azienda: il server tiene solo il posto vuoto
+        if ((msg.event_kind || msg.eventKind) === 'eliminato') {
+          decrypted.push({ id: messageId, eliminato: true, text: '', sender: '', type: 'peer', created_at: null, room_id: roomId });
+          continue;
+        }
+
         // [palacan-metadati-3.4c] messaggio del canale anonimo: il server non dice chi l'ha scritto; lo dice il creatore
         // della chiave (3.1). Se l'autore e' questo utente, e' un messaggio proprio.
         if (msg.anonimo === true && (msg.event_kind === 'room_encrypted' || msg.event_type === 'm.room.encrypted')) {
@@ -2453,6 +2483,7 @@ const checkKeysHealth = useCallback(
           const clientMsgId = msg.client_msg_id || msg.clientMsgId || null;
           let text = null;
           let replyTo = undefined;
+          let allegati = undefined;  // [palacan-allegati1] (ECCEZIONE MIRATA, approvata)
 
           if (msg.event_kind === 'room_encrypted' || msg.event_type === 'm.room.encrypted') {
             const item = await decryptMegolmRoomMessage({
@@ -2467,6 +2498,7 @@ const checkKeysHealth = useCallback(
             if (item) {
               text = item.text;
               replyTo = item.replyTo;
+              allegati = item.allegati;  // [palacan-allegati1]
             }
           }
 
@@ -2476,12 +2508,14 @@ const checkKeysHealth = useCallback(
             if (!replyTo) {
               replyTo = cachedEntry && typeof cachedEntry === 'object' ? cachedEntry.replyTo : null;
             }
+            allegati = allegatiDelMessaggio(cachedEntry);  // [palacan-allegati1]
           }
 
           decrypted.push({
             id: messageId,
             text: text || '[messaggio inviato]',
             replyTo: replyTo || undefined,
+            allegati,  // [palacan-allegati1]
             sender: username,
             type: 'self',
             created_at: createdAt,
@@ -2577,6 +2611,7 @@ const checkKeysHealth = useCallback(
           id: voce.clientMsgId,
           text: (salvato && typeof salvato === 'object' ? salvato.text : salvato) || '…',
           replyTo: salvato && typeof salvato === 'object' && salvato.replyTo ? salvato.replyTo : undefined,
+          allegati: allegatiDelMessaggio(salvato),  // [palacan-allegati1] (ECCEZIONE MIRATA, approvata)
           sender: username,
           type: 'self',
           created_at: new Date(voce.creato || Date.now()).toISOString(),
@@ -2654,6 +2689,8 @@ const checkKeysHealth = useCallback(
               return {
                 id: v.clientMsgId,
                 text: (salvato && typeof salvato === 'object' ? salvato.text : salvato) || '…',
+                replyTo: salvato && typeof salvato === 'object' && salvato.replyTo ? salvato.replyTo : undefined,  // [palacan-allegati1] senza rete la risposta perdeva la citazione
+                allegati: allegatiDelMessaggio(salvato),  // [palacan-allegati1] (ECCEZIONE MIRATA, approvata)
                 sender: username,
                 type: 'self',
                 created_at: new Date(v.creato || Date.now()).toISOString(),
@@ -3778,7 +3815,7 @@ const checkKeysHealth = useCallback(
           return;
         }
         if (deletedMessageId) {
-          setMessages((prev) => prev.filter((m) => String(m?.id) !== String(deletedMessageId)));
+          segnaEliminatoRef.current?.(deletedMessageId, data.traccia === true);  // [palacan-messaggi1] (ECCEZIONE MIRATA, approvata)
         }
         return;
       }
@@ -4299,6 +4336,73 @@ const checkKeysHealth = useCallback(
     };
   }, []);
 
+  // [palacan-reparti1] chat aziendali: aperte solo finche' il server da' la sua meta' della chiave (utils/useSigillo.js)
+  const togliStanzaDaQui = async (id, perche = 'tolto') => {
+    const utente = currentUsernameRef.current;
+    if (!utente) return;
+    const stanza = String(id).toLowerCase();
+    const eLei = (s) => String(s?.id ?? '').toLowerCase() === stanza;
+    if (eLei(currentRoomRef.current)) {
+      setCurrentRoom({ id: null, name: '' });
+      setMessages([]);
+      setSendRejectedEvent({ reason: perche, clientMsgId: null, _receivedAt: Date.now() });
+    }
+    const file = (cacheStanzeRef.current[stanza] || []).flatMap((m) => (m?.allegati ? m.allegati.voci.map((v) => v.id) : []));
+    if (file.length) { togliPezzi(utente, file); dimenticaAperti(file); }
+    delete cacheStanzeRef.current[stanza];
+    setRecentRooms((prima) => {
+      const resto = (Array.isArray(prima) ? prima : []).filter((s) => !eLei(s));
+      persistRooms(utente, resto);
+      return resto;
+    });
+    await pulisciStanza(utente, stanza, (chiavi) => { for (const sid of chiavi) delete inboundGroupSessionsRef.current[sid]; });
+    sentMessagesCacheRef.current = loadSentMessagesCache(utente);
+  };
+  const { pronto: sigilloPronto, chiuse: chatChiuse, verifica: verificaSigillo } = useSigillo({
+    username: currentUsername, workspaceId: currentWorkspaceId, token: authToken, primaVolta: forcePasswordChange, stanze: recentRooms,
+    collegato: isPresenceConnected, chiedi: apiService.getMetaChiavi, togli: togliStanzaDaQui,
+    alleAperte: async (aperte) => {
+      const utente = currentUsernameRef.current;
+      if (!utente) return;
+      try {
+        inboundGroupSessionsRef.current = { ...(olmService.loadInboundGroupSessions(utente) || {}), ...(inboundGroupSessionsRef.current || {}) };
+        olmService.saveInboundGroupSessions(utente, inboundGroupSessionsRef.current); // quelle arrivate prima della meta' si chiudono adesso
+      } catch (_) { /* Olm non ancora pronto: le legge il ripristino della sessione */ }
+      await riapriDatiLocali(utente);
+      if (currentUsernameRef.current !== utente) return;
+      sentMessagesCacheRef.current = { ...loadSentMessagesCache(utente), ...sentMessagesCacheRef.current };
+      window.dispatchEvent(new CustomEvent('palacan:dati-riaperti'));
+      window.dispatchEvent(new CustomEvent('palacan:stanze-cambiate'));
+      if (aperte.includes(String(currentRoomRef.current?.id || '').toLowerCase())) fetchHistory().catch(() => {});
+    },
+    alleChiuse: () => {
+      try { inboundGroupSessionsRef.current = olmService.loadInboundGroupSessions(currentUsernameRef.current) || {}; } catch (_) { inboundGroupSessionsRef.current = {}; } // restano solo quelle ancora senza meta'
+      sentMessagesCacheRef.current = {};
+      cacheStanzeRef.current = {};
+      stanzaInAperturaRef.current = '';
+      setCurrentRoom({ id: null, name: '' });
+      setMessages([]);
+      dimenticaReazioni();
+      dimenticaModifiche();
+      dimenticaAperti();
+      if (currentUsernameRef.current) chiudiDatiLocali(currentUsernameRef.current);
+    },
+  });
+  useEffect(() => { if (currentUsername) pulisciIniziali(currentUsername); }, [currentUsername]);  // [palacan-reparti1] le chiavi iniziali di prima, in chiaro
+  useEffect(() => {  // [palacan-reparti1] l'amministratore ha cambiato i miei reparti
+    const tipo = contactLiveEvent?.type;
+    if (!['department_membership_removed', 'department_membership_moved', 'department_membership_added'].includes(tipo)) return;
+    const perche = tipo === 'department_membership_moved' ? 'cambiato' : 'tolto';  // [palacan-sposta1] anche spostato puo' tenere lo storico
+    const uscita = tipo === 'department_membership_moved' ? contactLiveEvent.from_room_id : (tipo === 'department_membership_removed' && contactLiveEvent.room_id);
+    (async () => {
+      if (uscita && !contactLiveEvent.storico) await togliStanzaDaQui(uscita, perche);
+      else if (uscita && String(currentRoomRef.current?.id) === String(uscita)) { setCurrentRoom({ id: null, name: '' }); setMessages([]); setSendRejectedEvent({ reason: perche, clientMsgId: null, _receivedAt: Date.now() }); }
+      await verificaSigillo();
+      window.dispatchEvent(new CustomEvent('palacan:stanze-cambiate'));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactLiveEvent]);
+
   /* ── v1.11-AA: Presence channel lifecycle — fuori dal layer crypto (vedi
      punto AA nel changelog in cima al file).
      Apre il canale di presenza quando esistono authToken+currentUsername,
@@ -4318,6 +4422,8 @@ const checkKeysHealth = useCallback(
   useEffect(() => {
     // [palacan-primo1] con la password provvisoria il server rifiuta il canale (1008) e si riprovava solo dopo 60 secondi, poi 5
     // minuti: al primo accesso reparti e chiave dell'azienda arrivavano tardi. Si apre appena la password e' cambiata
+    // [palacan-reparti1] dopo gli archivi: una chiave arrivata prima dell'account andrebbe persa fino alla prossima connessione
+    if (!sigilloPronto) return;
     if (!authToken || !currentUsername || forcePasswordChange) return;
 
     connectPresence(authToken, {
@@ -4360,7 +4466,7 @@ const checkKeysHealth = useCallback(
       disconnectPresence();
       presenceConnectedRef.current = false;
     };
-  }, [authToken, currentUsername, forcePasswordChange]);
+  }, [authToken, currentUsername, forcePasswordChange, sigilloPronto]);
 
   const schermoBloccatoRef = useRef(false);  // [palacan-sessione1] letto dal gestore dei 401 qui sotto
   const sessioneFinitaRef = useRef(false);  // [palacan-sessione2] la sessione e' finita davvero mentre lo schermo era bloccato
@@ -4604,7 +4710,7 @@ const checkKeysHealth = useCallback(
   /* ── Session restore ─────────────────────────────────────────────────── */
 
   useEffect(() => {
-    if (!isOlmReady || !authToken || !currentUsername) return;
+    if (!isOlmReady || !authToken || !currentUsername || !sigilloPronto) return;  // [palacan-reparti1] prima le meta', poi gli archivi
 
     try {
       const acc = olmService.loadOlmAccount(currentUsername);
@@ -4653,6 +4759,7 @@ const checkKeysHealth = useCallback(
     }
   }, [
     isOlmReady,
+    sigilloPronto,
     authToken,
     currentUsername,
     checkKeysHealth,
@@ -4690,6 +4797,7 @@ const checkKeysHealth = useCallback(
       disconnectWs();
       wsRoomIdRef.current = null;
     }
+    if (eStorico(roomId)) { fetchHistory().catch(() => {}); return undefined; }  // [palacan-reparti1] solo rileggere: nessun collegamento
 
     gettoneInMemoria(roomId);  // [palacan-metadati-a4.4b] gettone pronto per l'autenticazione del WebSocket
     connectWs(roomId, token, {
@@ -4984,6 +5092,12 @@ const checkKeysHealth = useCallback(
           togliReazioniDi(stanzaReazioni, [...scadutiDi(currentUsernameRef.current, String(room.id))]);
         })
         .catch(() => {});
+      leggiDato(currentUsernameRef.current, `modifiche:${stanzaReazioni}`)  // [palacan-messaggi1]
+        .then((salvate) => {
+          if (salvate) importaModifiche(stanzaReazioni, salvate);
+          togliModificheDi(stanzaReazioni, [...scadutiDi(currentUsernameRef.current, String(room.id))]);
+        })
+        .catch(() => {});
     }
     setSidebarOpen(false);  };
 
@@ -5232,16 +5346,72 @@ const checkKeysHealth = useCallback(
     return room;
   };
 
-const handleDeleteMessage = async (msg) => {
+// [palacan-messaggi1] un messaggio eliminato (da me o da un altro): via dallo schermo o, nelle aziende, resta il posto vuoto.
+  // Con lui se ne vanno reazioni, modifiche e il testo salvato su questo dispositivo.
+  segnaEliminatoRef.current = (messageId, traccia) => {
+    const id = String(messageId);
+    const stanza = normalizeRoomId(currentRoomRef.current?.id);
+    setMessages((prev) => {
+      const m = prev.find((x) => String(x?.id) === id);
+      if (!m) return prev;
+      const suoi = [m.id, m.client_msg_id].filter(Boolean);
+      queueMicrotask(() => { togliReazioniDi(stanza, suoi); togliModificheDi(stanza, suoi); });  // avvisano l'interfaccia: non durante questo calcolo
+      if (m.client_msg_id && sentMessagesCacheRef.current[m.client_msg_id] !== undefined) {
+        delete sentMessagesCacheRef.current[m.client_msg_id];
+        saveSentMessagesCache(currentUsernameRef.current, sentMessagesCacheRef.current);
+      }
+      if (m.allegati) { const ids = m.allegati.voci.map((v) => v.id); togliPezzi(currentUsernameRef.current, ids); queueMicrotask(() => dimenticaAperti(ids)); }  // [palacan-allegati2]
+      if (!traccia) return prev.filter((x) => x !== m);
+      return prev.map((x) => (x === m ? { id: m.id, eliminato: true, text: '', sender: m.sender, type: m.type, created_at: m.created_at, room_id: m.room_id } : x));
+    });
+  };
+
+  const handleDeleteMessage = async (msg) => {
     const roomId = currentRoomRef.current?.id;
     const messageId = msg?.id;
     const token = authTokenRef.current;
-    if (!roomId || !messageId || !token) return;
+    const io = currentUsernameRef.current;
+    if (!roomId || !messageId || !token) return false;
+    // [palacan-messaggi1] il segreto si ritrova su ogni mio dispositivo; per i messaggi di prima, quello salvato qui
+    const segreti = [...(await segretiPossibili(io, msg?.client_msg_id)), leggiSegreto(io, messageId, msg?.client_msg_id)].filter((x, i, tutti) => x && tutti.indexOf(x) === i);
+    let motivo = segreti.length ? 'elimina_errore' : 'elimina_vecchio';
+    for (const segreto of segreti) {
+      try {
+        await apiService.deleteMessage(roomId, messageId, token, segreto);
+        segnaEliminatoRef.current(messageId, !stanzaPrivata(currentRoomRef.current));
+        if (msg?.allegati) eliminaFile(io, msg.allegati.voci);
+        return true;
+      } catch (err) {
+        if (err?.data?.detail?.code === 'eliminazione_spenta') motivo = 'elimina_spenta';
+        else if (err?.status === 403) motivo = 'elimina_vecchio';
+        else { motivo = 'elimina_errore'; break; }
+      }
+    }
+    setSendRejectedEvent({ reason: motivo, clientMsgId: null, _receivedAt: Date.now() });  // prima falliva in silenzio
+    return false;
+  };
+
+  // [palacan-messaggi1] modifica di un mio messaggio: piccolo evento cifrato, stesso canale delle reazioni
+  const handleEditMessage = async (msg, testo) => {
+    const io = currentUsernameRef.current;
+    const token = authTokenRef.current;
+    const aperta = currentRoomRef.current;  // presa subito: durante l'attesa si puo' cambiare chat
+    const stanza = normalizeRoomId(aperta?.id);
+    const nuovo = String(testo ?? '').trim().slice(0, MAX_TESTO);
+    if (!stanza || !io || !modificabile(msg) || (!nuovo && !msg.allegati)) return false;
     try {
-      await apiService.deleteMessage(roomId, messageId, token, leggiSegreto(currentUsernameRef.current, messageId, msg?.client_msg_id));  // [palacan-metadati-3.4c]
-      setMessages((prev) => prev.filter((m) => m.id !== messageId));
-    } catch (err) {
-      console.error('Errore eliminazione messaggio:', err);
+      const sessione = await sessioneCondivisaPerInviare(stanza);
+      const cifrato = olmService.encryptGroupMessage(sessione, { tipo: 'modifica', bersaglio: String(msg.id), nuovo });
+      olmService.saveOutboundGroupSession(io, stanza, sessione);
+      const idLocale = `modifica-${nuovoIdProvvisorio()}`;
+      if (stanzaPrivata(aperta)) await inviaAnonimoConTentativi({ roomId: stanza, token, username: io, cipherBody: cifrato, clientMsgId: idLocale, eventKind: 'reaction' });
+      else await apiService.sendReactionEvent(stanza, { cipher_body: cifrato, client_msg_id: idLocale }, token);
+      applicaModifica({ roomId: stanza, bersaglio: String(msg.id), autore: io, nuovo, ordine: Date.now() });  // solo se e' partita davvero
+      return true;
+    } catch (e) {
+      console.warn('Modifica non inviata:', e);
+      setSendRejectedEvent({ reason: 'modifica_errore', clientMsgId: null, _receivedAt: Date.now() });
+      return false;
     }
   };
 
@@ -5286,7 +5456,7 @@ const handleHideMessageForMe = async (msg) => {
       const text = formatCallLogText(isVideo, outcome, durationSeconds);
       const tempId = nuovoIdProvvisorio();  // [palacan-m1c] identificativo casuale, senza l'ora
 
-      sentMessagesCacheRef.current[tempId] = { text, replyTo: null };
+      sentMessagesCacheRef.current[tempId] = { text, replyTo: null, stanza: roomId };  // [palacan-reparti1]
       saveSentMessagesCache(username, sentMessagesCacheRef.current);
 
       setMessages((prev) => [
@@ -5591,8 +5761,11 @@ const handleHideMessageForMe = async (msg) => {
       if (annullato) return;
       // [palacan-autoelim3] reazioni ai messaggi scaduti (adesso e prima): via, in memoria e sul dispositivo
       if (viaTutti && viaTutti.size) togliReazioniDi(normalizeRoomId(stanza), [...viaTutti]);
+      if (viaTutti && viaTutti.size) togliModificheDi(normalizeRoomId(stanza), [...viaTutti]);  // [palacan-messaggi1]
       if (scaduti.size || citazioni) {
         const via = messages.filter((m) => scaduti.has(String(m?.id ?? '')));
+        const fileVia = via.flatMap((m) => (m?.allegati ? m.allegati.voci : []));  // [palacan-allegati2] scaduto il messaggio, via i suoi file
+        if (fileVia.length) { togliPezzi(utente, fileVia.map((v) => v.id)); dimenticaAperti(fileVia.map((v) => v.id)); eliminaFile(utente, fileVia); }
         let cambiato = false;
         for (const m of via) {
           for (const k of [m?.id, m?.client_msg_id, m?.clientMsgId]) {
@@ -5624,6 +5797,25 @@ const handleHideMessageForMe = async (msg) => {
       clearTimeout(attesa);
     };
   }, [messages, currentRoom, orologioScadenze, svuotaCopiaLocale]);
+
+  // [palacan-messaggi1] modifiche: si applicano a quello che si mostra e si salvano cifrate, come le reazioni
+  const [giroModifiche, setGiroModifiche] = useState(0);
+  useEffect(() => {
+    let attesa = null;
+    const cambiate = () => {
+      setGiroModifiche((n) => n + 1);
+      clearTimeout(attesa);
+      attesa = setTimeout(() => {
+        const utente = currentUsernameRef.current;
+        const stanza = normalizeRoomId(currentRoomRef.current?.id);
+        if (utente && stanza) salvaDato(utente, `modifiche:${stanza}`, esportaModifiche(stanza));
+      }, 800);
+    };
+    window.addEventListener('palacan:modifiche-cambiate', cambiate);
+    return () => { clearTimeout(attesa); window.removeEventListener('palacan:modifiche-cambiate', cambiate); };
+  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const messaggiMostrati = useMemo(() => conModifiche(normalizeRoomId(currentRoom?.id), messages), [messages, currentRoom?.id, giroModifiche]);
 
   // [palacan-cronologia-reazioni] reazioni della chat aperta salvate sul dispositivo, cifrate (con un piccolo ritardo)
   useEffect(() => {
@@ -5692,7 +5884,7 @@ const handleHideMessageForMe = async (msg) => {
             const testo = salvato && typeof salvato === 'object' ? salvato.text : salvato;
             if (!testo) return null;
             const sessione = await sessioneCondivisaPerInviare(v.roomId);  // [palacan-correzione-sessione-invio]
-            const cipherBody = olmService.encryptGroupMessage(sessione, salvato && salvato.replyTo ? { text: testo, replyTo: salvato.replyTo } : { text: testo });
+            const cipherBody = olmService.encryptGroupMessage(sessione, contenutoMessaggio({ text: testo, replyTo: salvato?.replyTo, allegati: allegatiDelMessaggio(salvato) }));  // [palacan-allegati1]
             olmService.saveOutboundGroupSession(username, v.roomId, sessione);
             const senderKey = await olmService.withAccountLock(async () => olmService.getCurve25519Key(olmAccountRef.current));
             return { cipherBody, sessionId: sessione.session_id(), senderKey };
@@ -5700,7 +5892,8 @@ const handleHideMessageForMe = async (msg) => {
           inviaAnonimo: (p) => inviaAnonimoConTentativi({ ...p, token, username }, []),
           inviaStanza: async (p) => {
             if (!isWsConnected()) throw new Error('rete non disponibile');
-            if (sendRoomEncrypted({ ...p, algorithm: 'm.megolm.v1.aes-sha2' }) === false) throw new Error('non inviato');
+            const segreto = await segretoPer(username, p.clientMsgId);  // [palacan-messaggi1]
+            if (sendRoomEncrypted({ ...p, algorithm: 'm.megolm.v1.aes-sha2', improntaElimina: segreto ? await improntaSegreto(segreto) : null }) === false) throw new Error('non inviato');
           },
         });
         if (esito === 'senza_testo') {
@@ -5731,11 +5924,12 @@ const handleHideMessageForMe = async (msg) => {
   }, []);
   /* ── fine registro chiamate cifrato ──────────────────────────────────── */
 
-const handleSendMessage = async (text, replyTo = null) => {
+const handleSendMessage = async (text, replyTo = null, allegati = null, stanza = currentRoomRef.current) => {  // [palacan-allegati1] [palacan-allegati2] stanza: un file finito di caricare parte nella SUA chat, anche se ora se ne guarda un'altra
     console.log('🖱️ handleSendMessage CHIAMATA');
-    if (!text?.trim() || !currentRoomRef.current?.id) return;
+    if (!text?.trim() || !stanza?.id) return;
     const tempId = nuovoIdProvvisorio();  // [palacan-m1c] identificativo casuale, senza l'ora
-    const roomId = currentRoomRef.current.id;
+    const roomId = stanza.id;
+    const quiAperta = () => String(currentRoomRef.current?.id || '') === String(roomId);
     const username = currentUsernameRef.current;
     const token = authTokenRef.current;
 
@@ -5744,15 +5938,16 @@ const handleSendMessage = async (text, replyTo = null) => {
        Così fetchHistory() lo ritrova anche se l'invio va in fallback legacy.
        v1.8-L: write-through su localStorage, così il testo sopravvive anche
        a un logout/relogin, non solo a un fallback nella stessa sessione. */
-    sentMessagesCacheRef.current[tempId] = { text, replyTo: replyTo || null };
+    sentMessagesCacheRef.current[tempId] = { text, replyTo: replyTo || null, stanza: roomId, ...(allegati ? { allegati } : {}) };  // [palacan-allegati1] [palacan-reparti1]
     saveSentMessagesCache(username, sentMessagesCacheRef.current);
 
-    setMessages((prev) => [
+    if (quiAperta()) setMessages((prev) => [
       ...prev,
       {
         id: tempId,
         text,
         replyTo: replyTo || undefined,
+        allegati: allegati || undefined,  // [palacan-allegati1]
         sender: username,
         type: 'self',
         created_at: new Date().toISOString(),
@@ -5761,12 +5956,12 @@ const handleSendMessage = async (text, replyTo = null) => {
     ]);
 
     try {
-      if (currentRoomRef.current?.chiusa) throw new Error('Conversazione terminata: sola lettura');  // [palacan-ospiti2b] con un ospite, finita
-      const privata = stanzaPrivata(currentRoomRef.current);  // [palacan-metadati-3.4c]
+      if (stanza?.chiusa) throw new Error('Conversazione terminata: sola lettura');  // [palacan-ospiti2b] con un ospite, finita
+      const privata = stanzaPrivata(stanza);  // [palacan-metadati-3.4c]
       // [palacan-grp4] gruppo privato senza membri noti (stato del gruppo non leggibile): la chiave non partirebbe verso nessuno e
       // il messaggio, cifrato e salvato sul server, non lo leggerebbe nessuno, senza alcun avviso. Prima di cifrare si
       // controlla: se i membri non si conoscono, getRoomUsers lancia e il messaggio resta "non inviato" (coda di uscita).
-      if (privata && currentRoomRef.current?.room_kind !== 'direct') {
+      if (privata && stanza?.room_kind !== 'direct') {
         const statoNoto = statoGruppoConosciuto(roomId);
         if (!(statoNoto && Array.isArray(statoNoto.membri) && statoNoto.membri.includes(username))) await apiService.getRoomUsers(roomId, token);
       }
@@ -5777,7 +5972,7 @@ const handleSendMessage = async (text, replyTo = null) => {
       }
       const outboundGroupSession = await sessioneCondivisaPerInviare(roomId);  // [palacan-correzione-sessione-invio]
 
-      const encryptedPayload = olmService.encryptGroupMessage(outboundGroupSession, replyTo ? { text, replyTo } : { text });
+      const encryptedPayload = olmService.encryptGroupMessage(outboundGroupSession, contenutoMessaggio({ text, replyTo, allegati }));  // [palacan-allegati1]
 
       /* ── v1.6-F: fix bug Megolm "messaggi spariscono con il terzo utente" ──
          encryptGroupMessage() avanza il ratchet della outbound session SOLO
@@ -5809,6 +6004,7 @@ const handleSendMessage = async (text, replyTo = null) => {
           mettiInUscita(username, { clientMsgId: tempId, roomId, cipherBody: encryptedPayload });  // [palacan-metadati-3.4d-ter]
         }
       } else {
+        const segreto = await segretoPer(username, tempId);  // [palacan-messaggi1]
         sendRoomEncrypted({
           roomId,
           cipherBody: encryptedPayload,
@@ -5816,6 +6012,7 @@ const handleSendMessage = async (text, replyTo = null) => {
           algorithm: 'm.megolm.v1.aes-sha2',
           senderKey,
           clientMsgId: tempId,
+          improntaElimina: segreto ? await improntaSegreto(segreto) : null,
         });
         markRoomAsRead(roomId);  // [palacan-metadati-3.5] il server non salva il mittente: i propri messaggi non vanno contati come non letti
       }
@@ -5849,9 +6046,25 @@ const handleSendMessage = async (text, replyTo = null) => {
       console.error('Megolm send error, messaggio nella coda di uscita:', e);
       if (e && /non ancora noti/.test(String(e.message || ''))) setSendRejectedEvent({ reason: 'membri_sconosciuti', clientMsgId: tempId, _receivedAt: Date.now() });  // [palacan-grp4] avviso visibile
       setMessages((prev) => prev.map((m) => (String(m.id) === String(tempId) ? { ...m, failed: true, failReason: 'offline' } : m)));
-      mettiInUscita(username, { clientMsgId: tempId, roomId, cipherBody: null, canale: canaleDi(currentRoomRef.current) });  // [palacan-metadati-3.4d-ter] [palacan-cl2e]
+      mettiInUscita(username, { clientMsgId: tempId, roomId, cipherBody: null, canale: canaleDi(stanza) });  // [palacan-metadati-3.4d-ter] [palacan-cl2e]
     }
   };
+
+  // [palacan-allegati2] file e vocali: si caricano in sottofondo (utils/inviiInCorso.js), poi parte il messaggio con le chiavi
+  const handleSendMessageRef = useRef(null);
+  handleSendMessageRef.current = handleSendMessage;
+  const handleSendFiles = ({ files, dida = '', comeFile = false, bloccato = null }, replyTo = null) => {
+    const stanza = currentRoomRef.current;
+    if (!stanza?.id || stanza.chiusa || !files?.length) return;
+    avviaInvio({ stanza, files, dida, comeFile, bloccato, replyTo, azienda: !stanzaPrivata(stanza), personale: !currentWorkspaceId, aTempo: Boolean(timerAttivo(stanza)), token: authTokenRef.current, io: currentUsernameRef.current, manda: (...p) => handleSendMessageRef.current(...p) });
+  };
+  useEffect(() => { if (!authToken) { fermaInvii(); dimenticaAperti(); fermaCopia(); } else aggiornaLimiti(); }, [authToken]);  // [palacan-limiti2]
+  // [palacan-limiti1] chat personali: i file ricevuti si copiano da soli sul dispositivo, poco dopo aver aperto la chat
+  useEffect(() => {
+    if (!authToken || currentWorkspaceId || !currentRoom?.id || !stanzaPrivata(currentRoom) || !messages.some((m) => m?.allegati)) return undefined;
+    const attesa = setTimeout(() => { copiaMedia({ messaggi: messages, roomId: currentRoom.id, token: authTokenRef.current, io: currentUsernameRef.current }).catch(() => {}); }, 2500);
+    return () => clearTimeout(attesa);
+  }, [authToken, currentWorkspaceId, currentRoom, messages]);
 
   /* ── Auth handlers ───────────────────────────────────────────────────── */
 
@@ -6545,6 +6758,7 @@ const handleSendMessage = async (text, replyTo = null) => {
       {schermoBloccato && authToken ? (
         <BloccoInattivita utente={currentUsername} onSblocca={sbloccaConPassword} onEsci={() => performLogout(false)} />
       ) : null}
+      <AvvisoSenzaRete visibile={chatChiuse} />  {/* [palacan-reparti1] */}
       <Suspense fallback={caricamentoPagina}>  {/* [palacan-bundle1] */}
       <Routes>
         <Route
@@ -6563,7 +6777,9 @@ const handleSendMessage = async (text, replyTo = null) => {
               recentRooms={recentRoomsWithUnread}
               elencoPronto={elencoPronto}  // [palacan-vel3]
               currentRoom={currentRoom}
-              messages={messages}
+              messages={messaggiMostrati} /* [palacan-messaggi1] */
+              onEditMessage={handleEditMessage}
+              onSendFiles={handleSendFiles} /* [palacan-allegati2] */
               messagesLoading={messagesLoading}
               sidebarOpen={sidebarOpen}
               setSidebarOpen={setSidebarOpen}

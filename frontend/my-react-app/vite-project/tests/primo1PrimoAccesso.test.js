@@ -43,7 +43,7 @@ describe('[palacan-primo1] primo accesso e recupero', () => {
     for (const x of ['setForcePasswordChange(false)', "'palacan:stanze-cambiate'", 'avviaChiaveAzienda(']) expect(riuscita).toContain(x);
     const canale = App.slice(App.indexOf('if (!authToken || !currentUsername || forcePasswordChange) return;'));
     expect(canale.trimStart().startsWith('if')).toBe(true);
-    expect(canale.indexOf('[authToken, currentUsername, forcePasswordChange]')).toBeGreaterThan(canale.indexOf('disconnectPresence();'));
+    expect(canale.indexOf('[authToken, currentUsername, forcePasswordChange, sigilloPronto]')).toBeGreaterThan(canale.indexOf('disconnectPresence();'));
   });
 
   it('Dashboard: le finestre a tutto schermo del menu account non stanno piu\' dentro la colonna', () => {

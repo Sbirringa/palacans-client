@@ -45,7 +45,7 @@ describe('rifiniture1 - voci del registro chiamate', () => {
 
   it('la bolla del messaggio usa la traduzione', () => {
     const dash = readFileSync('src/pages/Dashboard.jsx', 'utf8');
-    expect(dash).toContain("{testoVoceChiamata(msg?.text, t) || msg?.text || msg?.body || t('dashboard.chat_bubble.unreadable')}");
+    expect(dash).toContain("{msg?.allegati?.dida || testoVoceChiamata(msg?.text, t) || msg?.text || msg?.body || t('dashboard.chat_bubble.unreadable')}");
     expect(dash).toContain('const CallHistoryScreen = (props) => <RegistroChiamate {...props} />;');
   });
 });

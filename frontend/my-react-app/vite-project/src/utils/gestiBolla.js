@@ -42,6 +42,7 @@ export function usaGestiBolla({ attivo = true, onTieniPremuto, onRispondi, onDop
   }, [ferma, onTieniPremuto]);
 
   const onPointerDown = useCallback((e) => {
+    if (e.button) premuto.current = false;  // [palacan-app70] tasto destro: dopo aver chiuso il menu con Esc non si riapriva piu'
     if (!attivo || (e.button !== undefined && e.button !== 0)) return;
     if (e.target && typeof e.target.closest === 'function' && e.target.closest('button, a, input, textarea')) return;
     premuto.current = false;

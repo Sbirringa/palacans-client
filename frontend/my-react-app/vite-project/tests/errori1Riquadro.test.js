@@ -59,8 +59,8 @@ describe('errori1 - schermata di blocco', () => {
 describe('errori1 - tasto Invia sul telefono', () => {
   it('toccarlo non toglie la tastiera: il primo tocco manda il messaggio', () => {
     const d = readFileSync('src/pages/Dashboard.jsx', 'utf8');
-    const i = d.indexOf("aria-label={t('dashboard.chat_layout.send_aria')}");
-    const pezzo = d.slice(i - 900, i);
+    const i = d.indexOf("aria-label={inModifica ? xa.salva : t('dashboard.chat_layout.send_aria')}");
+    const pezzo = d.slice(i - 1100, i);
     expect(pezzo).toContain('onPointerDown={(e) => e.preventDefault()}');
     expect(pezzo).toContain('onMouseDown={(e) => e.preventDefault()}');
   });
@@ -102,13 +102,13 @@ describe('errori1 - videochiamate', () => {
     const cm = readFileSync('src/callManager.js', 'utf8');
     expect(cm).toContain('export function preferisciH264(pc)');
     expect(cm).toContain("track.contentHint = 'motion'");
-    expect(cm).toContain('export async function limitaVideo(pc)');
     expect((cm.match(/preferisciH264\(pc\);/g) || []).length).toBe(2);
-    expect((cm.match(/limitaVideo\(pc\)\.catch/g) || []).length).toBe(2);
+    expect((cm.match(/limitaInvio\(pc\)\.catch/g) || []).length).toBe(2);
   });
-  it('preferisciH264 e limitaVideo non rompono un collegamento senza queste funzioni', async () => {
-    const { preferisciH264, limitaVideo } = await import('../src/callManager.js');
+  it('preferisciH264 e limitaInvio non rompono un collegamento senza queste funzioni', async () => {
+    const { preferisciH264 } = await import('../src/callManager.js');
+    const { limitaInvio } = await import('../src/utils/qualitaChiamata.js');  // [palacan-qualita1]
     expect(() => preferisciH264({})).not.toThrow();
-    await expect(limitaVideo({})).resolves.toBeUndefined();
+    await expect(limitaInvio({})).resolves.toBeUndefined();
   });
 });

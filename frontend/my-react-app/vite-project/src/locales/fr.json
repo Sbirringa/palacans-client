@@ -704,6 +704,8 @@
       "connecting": "Connexion…",
       "reconnecting": "Connexion instable, nouvelle tentative…",
       "encrypted": "Chiffré de bout en bout",
+      "encrypted_strong": "Chiffré de bout en bout et post-quantique",
+      "encrypted_base": "Chiffré de bout en bout. Mettez à jour les appareils pour le post-quantique",
       "tap_audio": "Touchez pour activer le son",
       "minimize": "Réduire",
       "back_to_call": "Revenir à l'appel",

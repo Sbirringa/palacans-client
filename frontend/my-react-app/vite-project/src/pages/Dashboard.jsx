@@ -6,7 +6,7 @@ import {
   Copy, UserPlus, X, Building2, MessageSquare, Search, MoreVertical,
   Sun, Moon, Info, Edit3, DoorOpen, ChevronRight, ChevronLeft, Hash,
   Paperclip, Smile, Camera, Loader2, Share2, Bell, BellOff, Check, Reply, Star, Tag, Pencil, Users, UserX, ShieldCheck, KeyRound,
-  ListChecks, Trash2, Phone, Video, History, Flag, Ban, Smartphone, Timer,  // [palacan-chiamate1] icone della chiamata in SchermataChiamata
+  ListChecks, Trash2, Phone, Video, History, Flag, Ban, Smartphone, Timer, Mic, Image as ImageIcon,  // [palacan-chiamate1] icone della chiamata in SchermataChiamata
 } from 'lucide-react';
 import EmojiPicker from 'emoji-picker-react';  // [palacan-l1a] sempre emojiStyle="native": niente immagini da cdn.jsdelivr.net
 import DeviceManagementPanel from '../components/DeviceManagementPanel';
@@ -32,11 +32,20 @@ import { usaAltezzaSchermo } from '../utils/altezzaSchermo';  // [palacan-mobile
 import { usaIndietroDallaChat } from '../utils/indietroChat';  // [palacan-mobile1] "indietro" dalla chat torna all'elenco
 import { usaGestiBolla } from '../utils/gestiBolla';  // [palacan-ui2] tieni premuto, scorri per rispondere, doppio tocco
 import MenuMessaggio from '../components/MenuMessaggio';  // [palacan-ui2]
+import { AllegatiBolla, AnteprimaInvio, BarraVoce, BottoneAllega, InvioInCorso } from '../components/Allegati';  // [palacan-allegati2]
+import { testoAllegato } from '../components/testiAllegati';  // [palacan-allegati2]
+import { REGOLE_CAMBIATE } from '../components/RegoleMessaggi';  // [palacan-app74]
+import { testoReparti } from '../components/testiReparti';  // [palacan-reparti1]
+import MediaChat from '../components/MediaChat';  // [palacan-media1]
+import { useInvii } from '../utils/inviiInCorso';  // [palacan-allegati2]
+import { modificabile } from '../utils/modifiche';  // [palacan-messaggi1]
+import { vocaleDisponibile } from '../utils/registraVoce';  // [palacan-allegati2]
 import SuggerimentoGesti from '../components/SuggerimentoGesti';  // [palacan-ui2]
 import DialogoApp, { chiediTesto, chiediConferma } from '../components/DialogoApp';  // [palacan-ui2] niente piu' "palacans.com dice"
 import SchermataChiamata from '../components/SchermataChiamata';  // [palacan-chiamate1] chiamate nei colori del marchio
 import RegistroChiamate from '../components/RegistroChiamate';  // [palacan-rifiniture1] cronologia chiamate tradotta
 import ImpostazioniSuoni from '../components/ImpostazioniSuoni';  // [palacan-suoni1] suoni e vibrazione dei messaggi
+import ConsumoFile from '../components/ConsumoFile';  // [palacan-limiti1]
 import ImpostazioniLingua from '../components/ImpostazioniLingua';  // [palacan-lingua1] lingua dell'account
 import ImpostazioniNotifiche from '../components/ImpostazioniNotifiche';  // [palacan-push1] notifiche push
 import { usaSuoniMessaggi } from '../utils/suoniMessaggi';  // [palacan-suoni1]
@@ -451,6 +460,7 @@ function AccountMenu({ username, userId, userRole, authToken, onLogout, onInvite
           </div>
 
           {azienda && <SceltaAspetto />}  {/* [palacan-azienda58] chiaro, scuro o come il sistema */}
+          {userRole === 'consumer' ? <ConsumoFile username={username} /> : null}  {/* [palacan-limiti1] file mandati nel mese, in percentuale */}
           <ImpostazioniLingua username={username} />  {/* [palacan-lingua1] sotto "I miei dispositivi" */}
           <ImpostazioniSuoni />  {/* [palacan-suoni1] */}
           {userRole === 'consumer' ? <ImpostazioniNotifiche authToken={authToken} /> : null}  {/* [palacan-push1] solo Free: le sveglie partono dalle chat private */}
@@ -1035,7 +1045,7 @@ function BlockedUsersPanel({ authToken, onClose, onUnblocked, showToast }) {
   );
 }
 
-function ConversationActionsMenu({ onAddFriend, onCopyId, onInfo, onRename, onLeave, onOpenTasks, onOpenAutoDelete, onToggleMute, isMuted, onToggleFavorite, isFavorite, onReport, onBlock, onRemoveContact, onVerifyIdentity, isDirect, isBlocked, onClose }) {
+function ConversationActionsMenu({ onAddFriend, onCopyId, onMedia, onInfo, onRename, onLeave, onOpenTasks, onOpenAutoDelete, onToggleMute, isMuted, onToggleFavorite, isFavorite, onReport, onBlock, onRemoveContact, onVerifyIdentity, isDirect, isBlocked, onClose }) {
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -1046,6 +1056,7 @@ function ConversationActionsMenu({ onAddFriend, onCopyId, onInfo, onRename, onLe
 
   const actions = [
     { icon: UserPlus, label: t('dashboard.actions_menu.add_participant'), onClick: onAddFriend, show: Boolean(onAddFriend) },
+    { icon: ImageIcon, label: testoAllegato(i18n?.language).sezione.titolo, onClick: onMedia, show: Boolean(onMedia) },  // [palacan-media1]
     { icon: Info, label: t('dashboard.actions_menu.info'), onClick: onInfo, show: true },
     { icon: Edit3, label: t('dashboard.actions_menu.rename'), onClick: onRename, show: Boolean(onRename) && !isDirect },
     { icon: ListChecks, label: t('dashboard.actions_menu.tasks'), onClick: onOpenTasks, show: Boolean(onOpenTasks) },
@@ -1640,9 +1651,10 @@ const ScheletroElenco = () => (
   </div>
 );
 
-const ChatBubble = ({ msg, isDirect, onDelete, onHideForMe, onReply, selectionMode, selected, onLongPressStart, onToggleSelect, roomId, authToken, currentUsername, encryptReaction, decryptReaction, reactionLiveEvent, wsReconnectCount }) => {
+const ChatBubble = ({ msg, isDirect, onDelete, onEdit, onHideForMe, onReply, selectionMode, selected, onLongPressStart, onToggleSelect, roomId, authToken, currentUsername, encryptReaction, decryptReaction, reactionLiveEvent, wsReconnectCount }) => {
   const { t } = useTranslation();
   const isSystem = msg?.type === 'system';
+  const xa = testoAllegato(i18n?.language);  // [palacan-allegati2]
 
   if (isSystem) {
     return (
@@ -1811,11 +1823,13 @@ const ChatBubble = ({ msg, isDirect, onDelete, onHideForMe, onReply, selectionMo
           testo={msg?.text ? String(msg.text).slice(0, 240) : ''}
           reazioneMia={reazioneMia}
           t={t}
-          onReagisci={(emoji) => toggleLocalReaction(emoji)}
+          onReagisci={typeof encryptReaction === 'function' ? (emoji) => toggleLocalReaction(emoji) : undefined}
           onAltreEmoji={apriTutteLeEmoji}
           onRispondi={typeof onReply === 'function' ? onReply : undefined}
           onCopia={copiaTesto}
           onSeleziona={puoSelezionare ? onLongPressStart : undefined}
+          onModifica={typeof onEdit === 'function' && isRealMessageId(msg?.id) && modificabile(msg) ? onEdit : undefined}  /* [palacan-messaggi1] */
+          testoModifica={xa.modifica}
           onElimina={puoEliminare ? () => setConfirmingDelete(true) : undefined}
           onChiudi={() => setMenuAperto(null)}
         />
@@ -1849,9 +1863,10 @@ const ChatBubble = ({ msg, isDirect, onDelete, onHideForMe, onReply, selectionMo
                 {(msg?.sender || msg?.sender_username) ? <Nome di={msg.sender || msg.sender_username} /> : t('dashboard.chat_bubble.default_sender')}
               </p>
             )}
-            <p className={`break-words [overflow-wrap:anywhere] text-[15px] leading-[1.85] tracking-[-0.15px] ${isSelf ? 'font-medium' : 'font-normal'}`}>
-              {testoVoceChiamata(msg?.text, t) || msg?.text || msg?.body || t('dashboard.chat_bubble.unreadable')}  {/* [palacan-rifiniture1] registro chiamate nella lingua di chi legge */}
-            </p>
+            {msg?.allegati && <AllegatiBolla allegati={msg.allegati} roomId={roomId} token={authToken} io={currentUsername} />}  {/* [palacan-allegati2] */}
+            {(!msg?.allegati || msg.allegati.dida) && <p className={`break-words [overflow-wrap:anywhere] text-[15px] leading-[1.85] tracking-[-0.15px] ${isSelf ? 'font-medium' : 'font-normal'}`}>
+              {msg?.allegati?.dida || testoVoceChiamata(msg?.text, t) || msg?.text || msg?.body || t('dashboard.chat_bubble.unreadable')}  {/* [palacan-rifiniture1] registro chiamate nella lingua di chi legge */}
+            </p>}
           </>
         )}
         <div className="mt-0.5 flex justify-end">
@@ -1873,7 +1888,7 @@ const ChatBubble = ({ msg, isDirect, onDelete, onHideForMe, onReply, selectionMo
             </p>
           ) : (
             <p className={`text-[11px] ${isSelf ? 'text-[#0B0C11]/60' : T.textFaint}`}>
-              {formatTime(msg)}
+              {msg?.modificato ? `${xa.modificato} · ` : ''}{formatTime(msg)}
             </p>
           )}
         </div>
@@ -2191,8 +2206,9 @@ const EsitoModulo = ({ esito }) => (esito && esito.testo ? (
   </p>
 ) : null);
 
-const NuovoRepartoForm = ({ handleCreateCorporateRoom, roomNameInput, setRoomNameInput, roomPwdInput, setRoomPwdInput, loadingAdmin, esito }) => {
-  const { t } = useTranslation();
+const NuovoRepartoForm = ({ handleCreateCorporateRoom, roomNameInput, setRoomNameInput, roomPwdInput, setRoomPwdInput, loadingAdmin, esito, conMe, setConMe }) => {
+  const { t, i18n } = useTranslation();
+  const xr = testoReparti(i18n?.language);  // [palacan-persone1]
   return (
     <div className={`rounded-3xl border ${T.border} ${T.surface} p-4`}>
       <h3 className={`mb-3 text-sm font-medium ${T.text}`}>{t('dashboard.admin_panel.new_room_title')}</h3>
@@ -2214,6 +2230,16 @@ const NuovoRepartoForm = ({ handleCreateCorporateRoom, roomNameInput, setRoomNam
           aria-label={t('dashboard.admin_panel.room_password_placeholder')}
           className={`w-full rounded-2xl border ${T.border} ${T.elevated} px-4 py-2.5 text-sm ${T.text} outline-none transition-colors duration-150 focus:border-[#14B8A6]/40`}
         />
+        <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border ${T.border} ${T.elevated} p-3`}>  {/* [palacan-persone1] */}
+          <input
+            type="checkbox" checked={conMe} onChange={(e) => setConMe(e.target.checked)} aria-describedby="pa-con-me"
+            style={{ appearance: 'auto', WebkitAppearance: 'checkbox', opacity: 1 }} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[#14B8A6]"
+          />
+          <span>
+            <span className={`block text-sm font-medium ${T.text}`}>{xr.conMe}</span>
+            <span id="pa-con-me" className={`mt-0.5 block text-[13px] leading-relaxed ${T.textMuted}`}>{xr.conMeNota}</span>
+          </span>
+        </label>
         <button
           type="submit"
           disabled={loadingAdmin}
@@ -2853,7 +2879,7 @@ const ChatLayout = ({
   onAccountEliminato,  // [palacan-dic21]
   currentUsername, currentUserRole, currentWorkspaceId, currentUserId,
   recentRooms, elencoPronto = true, currentRoom, messages, messagesLoading,  // [palacan-vel3] elencoPronto
-  onSelectChat, onCreateRoom, onJoinRoom, onSendMessage, onDeleteMessage, onHideMessageForMe, onLogout,
+  onSelectChat, onCreateRoom, onJoinRoom, onSendMessage, onEditMessage, onSendFiles, onDeleteMessage, onHideMessageForMe, onLogout,  // [palacan-allegati2]
   onLeaveRoom, onBack,
   sidebarOpen, setSidebarOpen,
   adminPanel, isEnterprise, isAdmin,
@@ -2926,6 +2952,13 @@ const ChatLayout = ({
     };
   }, [currentRoom?.id, currentRoom?.room_kind, authToken, currentUsername]);
   const [drafts, setDrafts] = useState(() => loadDraftsFromStorage(currentUsername));
+  useEffect(() => {  // [palacan-reparti1] le chat aziendali si aprono o si chiudono: cosi' anche le loro bozze
+    const rileggi = () => setDrafts((prima) => ({ ...loadDraftsFromStorage(currentUsername), ...prima }));
+    const via = () => setDrafts({});
+    window.addEventListener('palacan:dati-riaperti', rileggi);
+    window.addEventListener('palacan:stanze-chiuse', via);
+    return () => { window.removeEventListener('palacan:dati-riaperti', rileggi); window.removeEventListener('palacan:stanze-chiuse', via); };
+  }, [currentUsername]);
   const [mutedOverrides, setMutedOverrides] = useState({});
   const [replyingTo, setReplyingTo] = useState(null);
   const [favoriteOverrides, setFavoriteOverrides] = useState({});
@@ -3442,7 +3475,10 @@ const ChatLayout = ({
     const reasonLabel =
       sendRejectedEvent.reason === 'muted'
         ? t('dashboard.chat_layout.muted_not_sent')
-        : t('dashboard.chat_layout.generic_not_sent');
+        : sendRejectedEvent.reason === 'tolto' ? testoReparti(i18n?.language).tolto  // [palacan-reparti1]
+        : sendRejectedEvent.reason === 'cambiato' ? testoReparti(i18n?.language).cambiato  // [palacan-sposta1]
+        : testoAllegato(i18n?.language).avvisi[sendRejectedEvent.reason]  // [palacan-messaggi1]
+        || t('dashboard.chat_layout.generic_not_sent');
     showToast(reasonLabel, 'error');
   }, [sendRejectedEvent, showToast]);
 
@@ -3506,8 +3542,67 @@ const ChatLayout = ({
     }
   };
 
-  const handleSend = (e) => {
+  // [palacan-allegati2] file da mandare, registrazione, modifica. Tutto si chiude cambiando chat.
+  const xa = testoAllegato(i18n?.language);
+  const invii = useInvii().filter((x) => x.roomId === String(currentRoom?.id));
+  const [daMandare, setDaMandare] = useState(null);
+  const [registra, setRegistra] = useState(false);
+  const [inModifica, setInModifica] = useState(null);
+  const [sopra, setSopra] = useState(false);
+  const [mediaAperti, setMediaAperti] = useState(false);  // [palacan-media1]
+  const vaiAlMessaggio = (msg) => {
+    setMediaAperti(false);
+    setTimeout(() => {
+      const riga = [...(contenitoreMessaggiRef.current?.querySelectorAll('[data-messaggio]') || [])].find((q) => q.dataset.messaggio === String(msg?.id));
+      if (!riga) return;
+      riga.scrollIntoView({ block: 'center' });
+      riga.classList.add('al-trovato');
+      setTimeout(() => riga.classList.remove('al-trovato'), 1700);
+    }, 60);
+  };
+  const [eliminabili, setEliminabili] = useState(true);
+  useEffect(() => { if (invii.length) messagesEndRef.current?.scrollIntoView({ block: 'end' }); }, [invii.length]);
+  useEffect(() => { setDaMandare(null); setRegistra(false); setInModifica(null); setSopra(false); setMediaAperti(false); }, [currentRoom?.id]);
+  const inChiamata = Boolean(callManager) && callManager.callState !== 'idle';
+  useEffect(() => { if (inChiamata) setRegistra(false); }, [inChiamata]);  // arriva una chiamata: la registrazione si annulla
+  useEffect(() => {
+    if (!isEnterprise || !authToken) return undefined;
+    let via = false;
+    // [palacan-app74] la regola si rilegge anche tornando nell'app, e vale subito nella chat aperta quando la cambia l'amministratore
+    const leggi = () => { apiService.getRegoleAzienda(authToken).then((r) => { if (!via) setEliminabili(r?.messaggi_eliminabili !== false); }).catch(() => {}); };
+    const torna = () => { if (document.visibilityState === 'visible') leggi(); };
+    leggi();
+    window.addEventListener(REGOLE_CAMBIATE, leggi);
+    document.addEventListener('visibilitychange', torna);
+    return () => { via = true; window.removeEventListener(REGOLE_CAMBIATE, leggi); document.removeEventListener('visibilitychange', torna); };
+  }, [isEnterprise, authToken, currentRoom?.id]);
+  useEffect(() => { if (sendRejectedEvent?.reason === 'elimina_spenta') setEliminabili(false); }, [sendRejectedEvent]);  // [palacan-app74] il server ha detto no
+  const identitaBloccata = () => {
+    if (!(isCurrentRoomDirect && otherParticipantNameFromRoomName && olmService.invioBloccatoPerIdentita(currentUsername, otherParticipantNameFromRoomName))) return false;
+    showToast(t('dashboard.chat_layout.identity_changed_blocked', 'Invio bloccato: controlla il numero di sicurezza e conferma nel banner rosso.'), 'error');
+    return true;
+  };
+  const scelti = (files) => { if (typeof onSendFiles === 'function' && currentRoom?.id && !currentRoom.chiusa && !isCallTargetBlocked && files?.length && !identitaBloccata()) setDaMandare([...files]); };
+  const mandaFile = (cosa) => {
+    const altro = isCurrentRoomDirect ? otherParticipantNameFromRoomName : null;
+    onSendFiles({ ...cosa, bloccato: () => Boolean(altro) && olmService.invioBloccatoPerIdentita(currentUsername, altro) }, replyingTo); setReplyingTo(null); setDaMandare(null); };
+  const iniziaModifica = (msg) => {
+    setInModifica(msg);
+    setReplyingTo(null);
+    setMsgInput(msg.allegati ? msg.allegati.dida : msg.text || '');
+    setTimeout(() => composerInputRef.current?.focus(), 60);
+  };
+  const lasciaModifica = () => { setInModifica(null); setMsgInput(drafts[normalizeRoomId(currentRoom?.id)] || ''); };
+
+  const handleSend = async (e) => {
     e.preventDefault();
+    if (inModifica && currentRoom?.id && !isCallTargetBlocked) {  // [palacan-messaggi1]
+      const nuovo = msgInput.trim();
+      const prima = inModifica.allegati ? inModifica.allegati.dida : inModifica.text;
+      if ((!nuovo && !inModifica.allegati) || identitaBloccata()) return;
+      if (nuovo === prima || await onEditMessage?.(inModifica, nuovo)) lasciaModifica();
+      return;
+    }
     if (!msgInput.trim() || !currentRoom?.id || isCallTargetBlocked) return;
     // [palacan-l4a] contatto verificato con una chiave mai vista: niente invio finche' non si conferma (banner rosso)
     if (isCurrentRoomDirect && otherParticipantNameFromRoomName
@@ -3618,8 +3713,10 @@ const ChatLayout = ({
   // [palacan-chat60] Esc chiude la chat, ma solo se non c'e' altro da chiudere prima (finestre, menu, faccine, risposta)
   const escRef = useRef(null);
   escRef.current = () => {
+    if (document.querySelector('.fixed.inset-0, [role="dialog"], .EmojiPickerReact, .al-menu')) return;
+    if (inModifica) { lasciaModifica(); return; }  // [palacan-messaggi1] anche nell'app personale
+    if (registra) { setRegistra(false); return; }  // [palacan-allegati2] Esc = cestino
     if (!isEnterprise || !currentRoom?.id || amministrazioneAperta || showActionsMenu || showComposerEmojiPicker || selectionMode) return;
-    if (document.querySelector('.fixed.inset-0, [role="dialog"], .EmojiPickerReact')) return;
     if (replyingTo) { setReplyingTo(null); return; }
     handleBack();
   };
@@ -3675,7 +3772,8 @@ const ChatLayout = ({
       : t('dashboard.chat_layout.conversations_title');
 
   const headerSubtitle = currentRoom?.id
-    ? (currentRoom.chiusa ? testiOspitiAdmin(linguaOspiti(i18n)).chiusaSolaLettura  /* [palacan-ospiti2b] conversazione con ospite finita */
+    ? (currentRoom.storico ? testoReparti(i18n?.language).storico  /* [palacan-reparti1] */
+      : currentRoom.chiusa ? testiOspitiAdmin(linguaOspiti(i18n)).chiusaSolaLettura  /* [palacan-ospiti2b] conversazione con ospite finita */
       : currentRoom.room_kind === 'direct' ? t('dashboard.chat_layout.private_chat_protected') : t('dashboard.chat_layout.protected'))
     : isEnterprise
       ? (currentWorkspaceName ? `@${nomi(currentUsername) || ''} · ${currentWorkspaceName}` : `@${nomi(currentUsername) || ''}`)
@@ -4125,6 +4223,7 @@ const ChatLayout = ({
                    invece di mostrarla e poi rifiutarla con un errore. */
                 onAddFriend={isCurrentRoomDirect ? undefined : () => setShowAddFriendPanel(true)}
                 onVerifyIdentity={isCurrentRoomDirect ? () => setSafetyNumberPanelOpen(true) : undefined}
+                onMedia={() => setMediaAperti(true)}  /* [palacan-media1] */
                 onInfo={() => setShowInfoPanel(true)}
                 onRename={puoRinominare(currentRoom, currentUsername) ? () => setShowRenamePanel(true) : undefined}  /* [palacan-rinomina_gruppo] */
                 onOpenTasks={isEnterprise ? () => setShowTaskPanel(true) : undefined}
@@ -4145,6 +4244,7 @@ const ChatLayout = ({
           </AnimatePresence>
         </header>
 
+        {mediaAperti && <MediaChat messaggi={messages} titolo={currentRoom?.name || ''} roomId={currentRoom?.id} token={authToken} io={currentUsername} onChiudi={() => setMediaAperti(false)} onVai={vaiAlMessaggio} />}  {/* [palacan-media1] */}
         {isCurrentRoomDirect && otherParticipantNameFromRoomName && (
           <IdentityChangeWarningBanner
             username={currentUsername}
@@ -4174,7 +4274,13 @@ const ChatLayout = ({
         )}
 
         <div className="flex min-h-0 flex-1">
-          <main className={`flex min-w-0 flex-1 flex-col ${T.bg}`}>
+          <main
+            className={`relative flex min-w-0 flex-1 flex-col ${T.bg}`}
+            onDragOver={(e) => { if (currentRoom?.id && [...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); setSopra(true); } }}  /* [palacan-allegati2] trascina i file sulla chat */
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSopra(false); }}
+            onDrop={(e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); setSopra(false); scelti(e.dataTransfer.files); } }}
+          >
+            {sopra && <div className="al-lascia">{xa.trascina}</div>}
 
             <div
               className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-6"  /* [palacan-mobile1] scorre solo la lista, mai la pagina */
@@ -4209,6 +4315,7 @@ const ChatLayout = ({
                     {messages.map((msg, idx) => (
                       <motion.div
                         key={/* [palacan-ios1] stessa chiave prima e dopo la conferma del server */ msg?.client_msg_id || msg?.clientMsgId || msg?.id || `${msg?.sender}-${idx}`}
+                        data-messaggio={msg?.id}  /* [palacan-media1] */
                         initial={bollaNuova(msg, idx) ? (isEnterprise ? { opacity: 0, y: msg?.type === 'self' ? 64 : 14, scale: msg?.type === 'self' ? 0.86 : 0.94 } : { opacity: 0, y: 10, scale: 0.98 }) : false}  /* [palacan-vel3] solo i nuovi [palacan-azienda58] il mio parte dal campo */
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         style={isEnterprise ? { transformOrigin: msg?.type === 'self' ? '100% 100%' : '0% 100%' } : undefined}
@@ -4219,28 +4326,35 @@ const ChatLayout = ({
                             <span>{etichettaGiorno(msg, { lingua: i18n.resolvedLanguage || i18n.language || 'en', oggi: i18n.t('dashboard.timeline.today'), ieri: i18n.t('dashboard.timeline.yesterday') })}</span>
                           </div>
                         ) : null}
+                        {msg?.eliminato ? (  /* [palacan-messaggi1] nelle aziende resta il posto vuoto */
+                          <div className={`flex w-full ${msg.type === 'self' ? 'justify-end' : 'justify-start'}`}>
+                            <p className={`al-eliminato rounded-2xl border border-dashed px-3.5 py-2 ${T.borderSoft} ${T.textMuted}`}>{xa.eliminato}</p>
+                          </div>
+                        ) : (
                         <ChatBubble
                           msg={msg}
                           isDirect={currentRoom?.room_kind === 'direct'}
                           roomId={currentRoom?.id}
                           authToken={authToken}
                           currentUsername={currentUsername}
-                          encryptReaction={encryptReaction}
+                          encryptReaction={currentRoom?.chiusa ? undefined : encryptReaction}  /* [palacan-reparti1] sola lettura */
                           decryptReaction={decryptReaction}
                           reactionLiveEvent={reactionLiveEvent}
                           wsReconnectCount={wsReconnectCount}
-                          onDelete={() => {
+                          onDelete={eliminabili && !currentRoom?.chiusa ? () => {  /* [palacan-messaggi1] spento dall'amministratore: il pulsante non c'e' */
                             if (typeof onDeleteMessage === 'function') onDeleteMessage(msg);
-                          }}
+                          } : undefined}
+                          onEdit={typeof onEditMessage === 'function' && !isCallTargetBlocked && !currentRoom?.chiusa ? () => iniziaModifica(msg) : undefined}
                           onHideForMe={() => {
                             if (typeof onHideMessageForMe === 'function') onHideMessageForMe(msg);
                           }}
-                          onReply={() => handleSetReplyingTo(msg)}
+                          onReply={currentRoom?.chiusa ? undefined : () => handleSetReplyingTo(msg)}
                           selectionMode={selectionMode}
                           selected={selectedMessageIds.has(msg?.id)}
-                          onLongPressStart={() => handleEnterSelectionMode(msg?.id)}
+                          onLongPressStart={currentRoom?.chiusa ? undefined : () => handleEnterSelectionMode(msg?.id)}
                           onToggleSelect={() => handleToggleMessageSelection(msg?.id)}
                         />
+                        )}
                       </motion.div>
                     ))}
                     </motion.div>
@@ -4249,6 +4363,7 @@ const ChatLayout = ({
                       ? <ChatNuovaAzienda nome={headerTitle} seme={isCurrentRoomDirect ? otherParticipantNameFromRoomName || headerTitle : currentRoom?.name || headerTitle} reparto={!isCurrentRoomDirect} onSaluta={(testo) => { setMsgInput((p) => p || testo); composerInputRef.current?.focus(); }} />
                       : <EmptyMessagesState />
                   )}
+                  {invii.length > 0 && <div className="mt-1.5 flex flex-col items-end gap-1.5">{invii.map((x) => <InvioInCorso key={x.chiave} invio={x} />)}</div>}  {/* [palacan-allegati2] */}
                   <div ref={messagesEndRef} />
                 </motion.div>
               ) : (
@@ -4323,22 +4438,21 @@ const ChatLayout = ({
                   {t('dashboard.chat_layout.blocked_composer_notice')}
                 </div>
               )}
+              {daMandare && <AnteprimaInvio inizio={daMandare} azienda={isEnterprise} io={currentUsername} titolo={isCurrentRoomDirect ? xa.invia : (currentRoom?.name || xa.invia)} onInvia={mandaFile} onChiudi={() => setDaMandare(null)} />}
+              {currentRoom?.chiusa ? <p className="al-sola-lettura" role="note">{currentRoom.storico ? testoReparti(i18n?.language).solaLettura : testoReparti(i18n?.language).finita}</p> : (  /* [palacan-reparti1] */
               <form onSubmit={handleSend} className={`border-t ${T.borderSoft} ${T.bg} p-4`}>
+                {inModifica && <div className="al-modifica"><span>{xa.modificando}</span><button type="button" onClick={lasciaModifica} aria-label={xa.annulla}><X size={17} aria-hidden="true" /></button></div>}
                 <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
                   <motion.div
                     className={`flex flex-1 items-center gap-2 rounded-full border ${T.borderSoft} ${T.surface} px-3.5 py-2 transition-all duration-200 focus-within:border-[#7F77DD]/40 focus-within:shadow-[0_0_0_3px_rgba(127,119,221,0.12)]`}
                   >
-                    {!isEnterprise && (<>  {/* [palacan-azienda58] in azienda niente pulsanti che non fanno niente */}
-                    <button type="button" className={`shrink-0 rounded-full p-1.5 ${T.textFaint} transition-all duration-150 hover:${T.text} hover:scale-110`} aria-label={t('dashboard.chat_layout.attach_aria')}>
-                      <Camera size={16} />
-                    </button>
-                    <button type="button" className={`shrink-0 rounded-full p-1.5 ${T.textFaint} transition-all duration-150 hover:${T.text} hover:scale-110`} aria-label={t('dashboard.chat_layout.attach_aria')}>
-                      <Paperclip size={16} />
-                    </button>
+                    {registra ? <BarraVoce onVoce={(v) => mandaFile({ files: [{ vocale: true, nome: `${xa.vocale}.${v.blob.type.includes('mp4') ? 'm4a' : v.blob.type.includes('ogg') ? 'ogg' : 'webm'}`, ...v }] })} onFine={() => setRegistra(false)} onErrore={(testo) => showToast(testo, 'error')} /> : (<>  {/* [palacan-allegati2] */}
+                    {typeof onSendFiles === 'function' && !inModifica && <BottoneAllega onScelti={scelti} spento={isCallTargetBlocked} classe={`shrink-0 rounded-full p-1.5 ${T.textFaint} transition-colors duration-150 hover:${T.text}`} />}
+                    {!isEnterprise && (
                     <div className="flex shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] p-1.5" aria-hidden="true">
                       <Lock size={11} className="text-white" />
                     </div>
-                    </>)}
+                    )}
                     <textarea
                       ref={composerInputRef} // [palacan-messaggi]
                       rows={1} /* [palacan-campo_scrittura] cresce con il testo */
@@ -4349,7 +4463,7 @@ const ChatLayout = ({
                         const value = e.target.value;
                         setMsgInput(value);
                         const roomId = normalizeRoomId(currentRoom?.id);
-                        if (roomId) {
+                        if (roomId && !inModifica) {  // [palacan-messaggi1] la bozza resta quella di prima
                           setDrafts((prev) => {
                             const next = { ...prev, [roomId]: value };
                             if (!value) delete next[roomId];
@@ -4364,6 +4478,7 @@ const ChatLayout = ({
                         e.preventDefault();
                         e.currentTarget.form?.requestSubmit?.();
                       }}
+                      onPaste={(e) => { const f = [...(e.clipboardData?.files || [])]; if (f.length && !inModifica) { e.preventDefault(); scelti(f); } }}  /* [palacan-allegati2] incolla un'immagine */
                       onFocus={() => window.scrollTo(0, 0)}
                       onBlur={() => window.scrollTo(0, 0)}
                       placeholder={t('dashboard.chat_layout.message_placeholder')}
@@ -4392,20 +4507,32 @@ const ChatLayout = ({
                         </div>
                       )}
                     </div>
+                    </>)}
                   </motion.div>
+                  {!registra && (!msgInput.trim() && !inModifica && typeof onSendFiles === 'function' && vocaleDisponibile() ? (  /* [palacan-allegati2] campo vuoto: il tasto registra */
+                  <button
+                    type="button" disabled={isCallTargetBlocked} onClick={() => { if (!identitaBloccata()) setRegistra(true); }}
+                    className="al-mic shrink-0 rounded-2xl bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] p-3 text-white disabled:cursor-not-allowed disabled:opacity-40 transition-colors duration-150"
+                    aria-label={xa.registra}
+                  >
+                    <Mic size={17} />
+                  </button>
+                  ) : (
                   <button
                     // [palacan-errori1] il tocco non toglie il campo di scrittura: la tastiera resta su e la pagina non si
                     // sposta sotto il dito (prima il primo tocco chiudeva solo la tastiera e bisognava toccare di nuovo)
                     onPointerDown={(e) => e.preventDefault()}
                     onMouseDown={(e) => e.preventDefault()}
-                    type="submit" disabled={!msgInput.trim() || isCallTargetBlocked}
+                    type="submit" disabled={(!msgInput.trim() && !inModifica?.allegati) || isCallTargetBlocked}
                     className="shrink-0 rounded-2xl bg-[linear-gradient(135deg,#14B8A6_0%,#7F77DD_100%)] p-3 text-white disabled:cursor-not-allowed disabled:opacity-40 transition-colors duration-150"
-                    aria-label={t('dashboard.chat_layout.send_aria')}
+                    aria-label={inModifica ? xa.salva : t('dashboard.chat_layout.send_aria')}
                   >
-                    <Send size={17} />
+                    {inModifica ? <Check size={17} /> : <Send size={17} />}
                   </button>
+                  ))}
                 </div>
               </form>
+              )}
               </>
             )}
           </main>
@@ -4702,7 +4829,7 @@ export default function Dashboard({
   onAccountEliminato,  // [palacan-dic21]
   authToken, currentUsername, currentUserRole, currentWorkspaceId, currentWorkspaceName, currentUserId,
   recentRooms, elencoPronto = true, currentRoom, messages, messagesLoading,  // [palacan-vel3] elencoPronto
-  onSelectChat, onCreateRoom, onJoinRoom, onSendMessage, onDeleteMessage, onHideMessageForMe, onLogout,
+  onSelectChat, onCreateRoom, onJoinRoom, onSendMessage, onEditMessage, onSendFiles, onDeleteMessage, onHideMessageForMe, onLogout,
   onLeaveRoom, onBack,
   sidebarOpen, setSidebarOpen,
   setRecentRooms, persistRooms,
@@ -4946,9 +5073,18 @@ export default function Dashboard({
 
   const safeRooms = Array.isArray(recentRooms) ? recentRooms : [];
   const corporateRooms = useMemo(
-    () => safeRooms.filter((r) => r?.is_corporate === true && r?.room_kind !== 'direct').slice(0, 12),
+    () => safeRooms.filter((r) => r?.is_corporate === true && r?.room_kind !== 'direct' && !r?.chiusa),  // [palacan-persone1] tutti: prima solo i primi 12
     [safeRooms]
   );
+  const [conMe, setConMe] = useState(false);
+  const [repartiCreati, setRepartiCreati] = useState(0);  // fa rileggere gli elenchi anche per i reparti di cui non fa parte
+  const [tuttiReparti, setTuttiReparti] = useState(null);  // [palacan-persone1] per "Nuova persona": anche quelli di cui chi amministra non fa parte
+  useEffect(() => {
+    if (!authToken || !currentWorkspaceId || !isAdmin || !showAdminApp) return undefined;
+    let fermo = false;
+    import('../admin/reparti').then((m) => m.leggiReparti(authToken).then((r) => { if (!fermo) setTuttiReparti(r.filter(m.attivo)); })).catch(() => {});
+    return () => { fermo = true; };
+  }, [authToken, currentWorkspaceId, isAdmin, showAdminApp, corporateRooms.length, repartiCreati]);
 
   useEffect(() => {
     if (!authToken || !currentWorkspaceId || !isAdmin) return;
@@ -5005,7 +5141,10 @@ export default function Dashboard({
       // as_department=true. Il server lo onora solo se davvero admin/owner
       // (validato in routes/rooms.py), mai fidandosi ciecamente di questo flag.
       setEsitoReparto(null);  // [palacan-aziendaux2]
-      await onCreateRoom(roomNameInput.trim(), roomPwdInput || '', true);
+      if (conMe) await onCreateRoom(roomNameInput.trim(), roomPwdInput || '', true);
+      else await apiService.createRoom(roomNameInput.trim(), roomPwdInput || '', authToken, true, false);  // [palacan-persone1] lo gestisce, non entra nella chat
+      setConMe(false);
+      setRepartiCreati((n) => n + 1);
       setRoomNameInput(''); setRoomPwdInput('');
       await refreshRooms();
       setEsitoReparto({ testo: t('dashboard.admin_panel.department_created') });
@@ -5025,6 +5164,7 @@ export default function Dashboard({
       roomPwdInput={roomPwdInput} setRoomPwdInput={setRoomPwdInput}
       loadingAdmin={loadingAdmin}
       esito={esitoReparto}
+      conMe={conMe} setConMe={setConMe}
     />
   ) : null;
   const moduloNuovaPersona = isAdmin && isEnterprise ? (
@@ -5033,7 +5173,7 @@ export default function Dashboard({
       newEmpUser={newEmpUser} setNewEmpUser={setNewEmpUser}
       newEmpPass={newEmpPass} setNewEmpPass={setNewEmpPass}
       loadingAdmin={loadingAdmin}
-      corporateRooms={corporateRooms}
+      corporateRooms={tuttiReparti || corporateRooms}
       selectedRoomIds={selectedEmpRoomIds}
       onToggleRoomSelection={handleToggleEmpRoomSelection}
       esito={esitoPersona}
@@ -5071,6 +5211,8 @@ export default function Dashboard({
         onCreateRoom={onCreateRoom}
         onJoinRoom={onJoinRoom}
         onSendMessage={onSendMessage}
+        onEditMessage={onEditMessage}
+        onSendFiles={onSendFiles}
         onDeleteMessage={onDeleteMessage}
         onHideMessageForMe={onHideMessageForMe}
         onLogout={onLogout}
@@ -5120,7 +5262,7 @@ export default function Dashboard({
           creaReparto={creaReparto}
           nuovoReparto={moduloNuovoReparto}  /* [palacan-aziendaux2] */
           nuovaPersona={moduloNuovaPersona}
-          versioneReparti={corporateRooms.length}
+          versioneReparti={`${corporateRooms.length}-${repartiCreati}`}
           versionePersone={employees.length}
           nomeAzienda={currentWorkspaceName || ''}  /* [palacan-colore1] */
         />

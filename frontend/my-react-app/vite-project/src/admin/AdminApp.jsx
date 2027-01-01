@@ -14,6 +14,7 @@ import RolesPanel from './RolesPanel';
 import { useTranslation } from 'react-i18next';
 import { getPostiLicenza } from './adminApiService';  // [palacan-posti1]
 import { ColoreAzienda } from '../components/SceltaColore';  // [palacan-colore1]
+import RegoleMessaggi from '../components/RegoleMessaggi';  // [palacan-messaggi1]
 import { getRegoleOspiti } from '../apiService';
 import { testoCasa } from '../components/testiCasaAzienda';  // [palacan-azienda58]
 
@@ -214,6 +215,7 @@ export default function AdminApp({ authToken, currentUsername, onClose, nuovoRep
               <Cifre authToken={authToken} versione={versionePersone} />
               <PostiLicenza authToken={authToken} versione={versionePersone} soloAvvisi />
               <ColoreAzienda authToken={authToken} showToast={showToast} />
+              <RegoleMessaggi authToken={authToken} showToast={showToast} />
               <DashboardStats authToken={authToken} />
             </div>
           )}

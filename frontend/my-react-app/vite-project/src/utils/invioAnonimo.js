@@ -11,6 +11,7 @@
 
 import * as apiService from '../apiService';
 import { segretoConfermato, daGenerare, nuovoSegretoStanza, verificatoreDa, confermaSegreto, segnaVerificatoreOccupato, gettoneDa } from './segretiStanze';  // [palacan-metadati-a4.1b]
+import { segretoPer } from './segretoElimina';  // [palacan-messaggi1]
 import { avvisaStanza } from './recapito';  // [palacan-metadati-a4.4c]
 
 const gettoni = new Map();
@@ -125,7 +126,7 @@ export function dimenticaGettoni() {
 // Invia un messaggio gia' cifrato sul canale anonimo. Restituisce { id, seq, client_msg_id }.
 // eslint-disable-next-line no-unused-vars
 export async function inviaAnonimo({ roomId, token, username, cipherBody, sessionId = null, clientMsgId = null, eventKind = null }) {
-  const segreto = nuovoSegreto();
+  const segreto = (await segretoPer(username, clientMsgId)) || nuovoSegreto();  // [palacan-messaggi1] lo ritrova ogni mio dispositivo
   const corpo = {
     cipher_body: typeof cipherBody === 'string' ? cipherBody : JSON.stringify(cipherBody),
     algorithm: 'm.megolm.v1.aes-sha2',

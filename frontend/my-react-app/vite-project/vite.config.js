@@ -20,7 +20,7 @@ export default defineConfig(({ command }) => ({
   base: '/',
   // ✅ FIX PER COMPATIBILITÀ: Alcune librerie crittografiche cercano 'global'
   define: {
-    global: 'window',
+    global: 'globalThis',  // [palacan-vocevideo1] era 'window': nella pagina e' lo stesso, ma in un worker 'window' non esiste
   },
   // [palacan-liste_locali] Solo nella build di produzione ("vite build"): si tolgono dal codice i messaggi di console (log, info,
   // debug, warn, trace), che contengono identificativi di stanze e sessioni. Restano i console.error. In sviluppo,

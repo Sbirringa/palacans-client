@@ -9,6 +9,8 @@ import { SCHEMA_NOME_UTENTE_HTML } from '../utils/nomeUtente';  // [palacan-dic7
 import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
 import PasswordRequirementsChecklist, { isPasswordValid } from './PasswordRequirementsChecklist';  // [palacan-password2]
 import { X, Loader2, ArrowRight } from 'lucide-react';
+import ConsensoRegistrazione from './ConsensoRegistrazione';  // [palacan-consenso2]
+import { CONSENSO_VUOTO, consensoCompleto } from './testiConsenso';
 import { testoAccesso, misureNome } from './testiAccessoAzienda';
 import { stileColore, useColoreAzienda, COLORE_INIZIALE } from '../utils/coloreAzienda';
 import './accessoAzienda.css';
@@ -38,9 +40,18 @@ export default function WorkspaceActivationWizard({
   // campo, nessuna regola mostrata). Il pulsante e Invio seguono le stesse regole.
   const [confermaPassword, setConfermaPassword] = React.useState('');
   const passwordPronta = !isActivationMode || (isPasswordValid(enterprisePassword) && enterprisePassword === confermaPassword);
+  const [consenso, setConsenso] = React.useState(CONSENSO_VUOTO);
+  const [consensoManca, setConsensoManca] = React.useState(false);
+  React.useEffect(() => { setConsenso(CONSENSO_VUOTO); setConsensoManca(false); }, [isActivationMode]);
   const invia = (e) => {
     if (!passwordPronta) {
       if (e?.preventDefault) e.preventDefault();
+      return;
+    }
+    // [palacan-consenso2] chi attiva accetta i Termini a nome dell'azienda; il pulsante resta attivo e dice cosa manca
+    if (isActivationMode && !consensoCompleto(consenso, true)) {
+      if (e?.preventDefault) e.preventDefault();
+      setConsensoManca(true);
       return;
     }
     onSubmit(e);
@@ -161,6 +172,8 @@ export default function WorkspaceActivationWizard({
               <PasswordRequirementsChecklist password={enterprisePassword} confirmPassword={confermaPassword} />
             </div>
           )}
+
+          {isActivationMode && <ConsensoRegistrazione azienda valore={consenso} onCambia={setConsenso} manca={consensoManca} disabled={loading} />}
 
           {enterpriseError && <p role={riuscito ? 'status' : 'alert'} className={`az-errore${riuscito ? ' az-riuscito' : ''}`}>{enterpriseError}</p>}
 

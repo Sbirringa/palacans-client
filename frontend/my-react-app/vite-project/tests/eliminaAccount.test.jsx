@@ -114,7 +114,7 @@ describe('regole e testi', () => {
     const diritti = p.find((s) => s.key === 'rights').paragraphs[0];
     expect(diritti, l).toContain(TESTI_ELIMINA_ACCOUNT[l].menu);
     const conservazione = p.find((s) => s.key === 'retention').items;
-    expect(conservazione.length, l).toBe(5);
+    expect(conservazione.length, l).toBe(10);  // [palacan-legali27] erano 5: file, eliminazioni, modifiche, copie di sicurezza
     const chiusura = TESTI_LEGALI[l].terms.sections.find((s) => s.key === 'suspension').paragraphs[0];
     expect(chiusura.length, l).toBeGreaterThan(0);
     const domande = TESTI_SCENE[l].faq.groups[1].items;

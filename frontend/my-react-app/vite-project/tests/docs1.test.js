@@ -20,7 +20,8 @@ describe('[palacan-docs1] documenti allineati al codice', () => {
     expect(a).not.toMatch(/Push notifications\*\* are turned off|accepts no push subscription/);
     expect(a).toMatch(/\*\*Push notifications\*\* are optional, per device/);
     expect(a).toContain('both in Frankfurt (Germany)');
-    expect(a).toContain('Cloudflare; Metered as a fallback');
+    expect(a).toContain('our own machine on Fly.io');  // [palacan-inoltro1] era Cloudflare con Metered di riserva
+    expect(a).not.toContain('Metered');
     expect(a).toContain('keeps no access log either');
     expect(a).toContain('push subscriptions, reports and the delivery mailbox');
     expect(a).toContain('counted from when they reached that device');

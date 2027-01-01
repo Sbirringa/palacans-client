@@ -11,7 +11,7 @@ If you find that any statement here is wrong, please tell us: see [`SECURITY.md`
 
 | Asset | Protection goal |
 |---|---|
-| Content of messages, reactions and calls | Only the people in the conversation can read or hear it |
+| Content of messages, files, reactions and calls | Only the people in the conversation can read or hear it |
 | Names and state of private groups | Only the members can read them |
 | Private keys (device, principal, envelope, delivery keys) | Never leave the device in clear; never on the server |
 | Integrity of identities | Nobody can impersonate a person or a device without the change being visible |
@@ -30,6 +30,8 @@ If you find that any statement here is wrong, please tell us: see [`SECURITY.md`
 | **Thief of a device's state** | Obtains the keys stored on one device at one moment (for example from a backup of the disk), without keeping control of it |
 | **Reader of the browser's files** | Reads the browser profile on disk, or is another website in the same browser |
 | **Other users** | Registered users who try to read, write in or join chats they do not belong to, or to impersonate someone |
+| **Person removed from a department** | Had legitimate access, still has the device and the backup passphrase, uses the official app and may keep the device offline |
+| **File storage provider** | Reads, changes or deletes the stored blocks |
 | **Company admin** | Manages a workspace: creates employee accounts, resets passwords, manages departments and roles |
 
 ## 3. Guarantees
@@ -43,14 +45,17 @@ If you find that any statement here is wrong, please tell us: see [`SECURITY.md`
 | Malicious server | Cannot take a private group back to an older state, fork it or change its creator | Group states signed, with a version that only grows; each device keeps the last valid state (section 7.2) |
 | Malicious server | Cannot replay a room key or move it to another chat | Checks on receipt: a key is valid only in its chat and is accepted once (section 5) |
 | Malicious server | Cannot remove the post-quantum protection | The post-quantum envelope is mandatory; a room key without it is refused, also at first contact (section 5) |
-| Malicious server | Cannot keep serving an old, possibly stolen prekey for ever | Prekeys carry a signed creation date and are refused after 21 days (section 4) |
+| Malicious server | Cannot keep serving an old, possibly stolen prekey for ever | Prekeys carry a signed creation week and are refused after 28 days (section 4) |
 | Malicious server | Cannot put itself in the middle of a call | Call signalling, including the DTLS fingerprints, is encrypted and authenticated with the chat key (section 8) |
+| Malicious server, network attacker, future quantum attacker | Cannot open the audio and video of a call, even recorded and even after obtaining the chat keys later, when both devices support our media encryption | One-time ML-KEM-768 key for each call, exchanged inside the authenticated signalling; AES-256-GCM on every piece (section 8.1) |
 | Malicious server | Is not told who is in contact or in a chat with whom (personal accounts) | Contacts, requests and blocks only on the device; private chats opened with a token derived from a secret only members know; sealed boxes delivered anonymously (section 7) |
 | Malicious server | Cannot serve modified website code without detection, **for users of the Palacans Verifica extension** | Reproducible build, fingerprint list signed with the hybrid release key, checked by the extension at every page load ([`VERIFICATION.md`](VERIFICATION.md)) |
 | Future quantum attacker | Recorded room keys, sealed boxes and invitations stay secret | Hybrid X25519 + ML-KEM-768 envelopes, hybrid Ed25519 + ML-DSA-65 signatures; proven in ProVerif (models 1–3) |
 | Thief of a device's state | Earlier messages stay secret; security returns after key rotation | Forward secrecy of Olm and Megolm, Megolm rotation every 50 messages or 24 hours, post-quantum prekey renewal every 7 days; proven in ProVerif (models 4–6) |
 | Reader of the browser's files | Cannot read keys or the local history | Everything is encrypted with a non-extractable device key (section 11) |
 | Other users | Cannot read or join a chat without being invited; cannot write in someone else's name | Room keys go only to the signed devices of members; every Megolm message is signed by its sender's session |
+| Person removed from a department (without history) | Can no longer open that chat's messages stored on the device or in the backup, even if the device was off | The server destroys its half of the two-part key ([`PROTOCOL.md`](PROTOCOL.md), section 11.1); new messages use new room keys |
+| File storage provider | Cannot read a file, or change one without it being refused | Each file is encrypted on the device; blocks and root are checked before opening ([`PROTOCOL.md`](PROTOCOL.md), section 5.2) |
 | Company admin | Cannot read employees' messages | Company chats are end-to-end encrypted like all others. An admin who resets a password and signs in gets a new, unsigned device, which receives no room keys; replacing the employee's identity shows an identity-change warning to every contact |
 
 ## 4. What Palacans does not protect against
@@ -68,13 +73,31 @@ These limits are known and declared. Some are common to every messenger; others 
 - **A compromised device.** Malware on an unlocked device, or physical access to it, can read everything the user can
   read. A stolen recipient device reads the Megolm history it had already received. After the theft of a device's
   state, security comes back only after a round of keys that the attacker does not tamper with; post-quantum prekeys
-  stolen with the state stay usable until they are renewed (at most 7 days with the app open, at most 21 days if the
+  stolen with the state stay usable until they are renewed (at most 7 days with the app open, at most 28 days if the
   attacker also controls the server).
-- **Denial of service.** A malicious server can refuse to deliver messages, keys or calls, or end a call. It cannot
+- **Removing a person does not erase what they took.** The two-part key does not cover messages copied, photographed or
+  exported while the person had access, files saved outside the app, or a modified app that kept the server's half. An app that is open and offline can go
+  on showing a chat for about 5 minutes. A server that keeps a half instead of destroying it, or a safety copy of the
+  database that still contains it, could make old messages readable again to someone who also has the device or the
+  backup passphrase.
+- **The server's half can be lost.** If the database had to be restored to an earlier point, halves created after that point would be
+  missing and the messages sealed with them could no longer be opened on those devices.
+- **Files.** The server and the storage provider see how many encrypted blocks there are and their padded size; the storage
+  provider also records when they are written and read. Videos, GIFs and files sent as documents keep the metadata they contain, which the
+  recipients can read. The app does not scan files for malware: open only files from people you trust. Palacans is not
+  an archive: files are deleted after the times in [`ARCHITECTURE.md`](ARCHITECTURE.md), section 3.6.
+- **Edited and deleted messages.** Whoever had already read, copied or saved a message may still have it. An edit does not
+  erase the earlier encrypted version.
+- **Calls with an older browser or app.** Our own encryption of audio and video ([`PROTOCOL.md`](PROTOCOL.md), section 8.1) needs
+  support on both devices. Without it the call is encrypted by the browsers alone, which may not protect a recorded call against a future
+  quantum computer. The call screen says which of the two applies.
+- **Traffic of calls.** The relay and the network see when a call takes place, how long it lasts and how much data it uses. The size of
+  video frames varies with what is being filmed.
+- **Denial of service.** A malicious server can refuse to deliver messages, files, keys or calls, or end a call. It cannot
   read or forge them.
 - **Metadata that remains.** Traffic analysis is not prevented. The server sees which account looks up which exact username, which accounts download
   each other's public keys, when accounts and devices are connected and from which IP address (not stored, but seen
-  while delivering), the number and size of messages in a chat, and that a call happens in a chat. The hosting provider and the TURN relay see IP addresses. See
+  while delivering), the number and size of messages in a chat, and that a call happens in a chat. The hosting provider (also of our TURN relay) sees IP addresses. See
   [`ARCHITECTURE.md`](ARCHITECTURE.md), section 3.4.
 - **Push notifications, if turned on.** The browser's push service (Apple, Google, Mozilla or Microsoft) sees when a
   wake-up arrives for a browser, not what it is for: every wake-up looks the same and carries no content.

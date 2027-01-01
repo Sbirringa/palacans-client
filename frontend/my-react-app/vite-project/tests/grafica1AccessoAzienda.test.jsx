@@ -22,6 +22,7 @@ describe('[palacan-grafica1] primo accesso del dipendente', () => {
     expect(document.getElementById('fpc-current')).toBeNull();
     expect(container.innerHTML).not.toContain('Provv-1234!');
     scrivi('fpc-new', PW); scrivi('fpc-confirm', PW);
+    fireEvent.click(document.getElementById('consenso-termini'));  // [palacan-consenso3]
     fireEvent.click(screen.getByRole('button', { name: 'Enter' }));
     await waitFor(() => expect(fatto).toHaveBeenCalled());
     expect(api.changePassword).toHaveBeenCalledWith('Provv-1234!', PW, 't');
@@ -31,6 +32,7 @@ describe('[palacan-grafica1] primo accesso del dipendente', () => {
     const api = { changePassword: vi.fn().mockRejectedValueOnce(new Error('Password attuale errata')).mockResolvedValue({}) };
     render(<ForcedPasswordChangeScreen apiService={api} token="t" nome="marco" passwordAttuale="Vecchia-123!" />);
     scrivi('fpc-new', PW); scrivi('fpc-confirm', PW);
+    fireEvent.click(document.getElementById('consenso-termini'));  // [palacan-consenso3]
     fireEvent.click(screen.getByRole('button', { name: 'Enter' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Password attuale errata');
     scrivi('fpc-current', 'Giusta-1234!');

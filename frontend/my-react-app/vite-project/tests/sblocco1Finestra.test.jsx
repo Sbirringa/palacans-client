@@ -65,7 +65,7 @@ describe('sblocco1 - finestra di sblocco', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unblock user' }));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(fetchWithAuth).not.toHaveBeenCalled();
+    expect(fetchWithAuth.mock.calls.filter(([, , o]) => o?.method !== 'GET')).toEqual([]);  // [palacan-persone1] le letture dei reparti si
   });
 
   it('il blocco resta con un solo tocco, con la riga che lo spiega', async () => {

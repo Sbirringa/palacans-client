@@ -14,7 +14,7 @@ describe('[palacan-grp4] mai un messaggio perso in silenzio', () => {
 
   it('il controllo sta in handleSendMessage, FUORI dal CRYPTO LAYER', () => {
     expect(inizio).toBeGreaterThan(cryptoFine);
-    expect(invio).toContain("if (privata && currentRoomRef.current?.room_kind !== 'direct') {");
+    expect(invio).toContain("if (privata && stanza?.room_kind !== 'direct') {");
   });
 
   it('il controllo viene PRIMA della cifratura del messaggio', () => {

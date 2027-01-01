@@ -8,6 +8,8 @@ import { nomeUtenteValido } from '../utils/nomeUtente';  // [palacan-dic7]
 import { BRAND, SPETTRO, FONT, FONT_MONO, FONT_IMPORT, Wordmark } from './palacanBrand';
 import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, passphrase e codici: mai scritti nella pagina
 import { testoPassword } from './testiPassword';  // [palacan-password2b] messaggi del recupero, 5 lingue
+import ConsensoRegistrazione from './ConsensoRegistrazione';  // [palacan-consenso1]
+import { CONSENSO_VUOTO, consensoCompleto } from './testiConsenso';
 
 // ============================================================
 // PANNELLO DI ACCESSO / REGISTRAZIONE / RECUPERO — identita' PALACANS.
@@ -136,6 +138,10 @@ export default function UnifiedAuthCard({
   React.useEffect(() => {
     setRegisterPasswordConfirm('');
   }, [view]);
+  // [palacan-consenso1] eta' minima e Termini: mai gia' spuntati, si riparte da capo se si cambia scheda
+  const [consenso, setConsenso] = React.useState(CONSENSO_VUOTO);
+  const [consensoManca, setConsensoManca] = React.useState(false);
+  React.useEffect(() => { setConsenso(CONSENSO_VUOTO); setConsensoManca(false); }, [view]);
 
   // Username scelto nella home ("Prendi questo nome"): proposto nella
   // registrazione solo se il campo e' ancora vuoto, poi dimenticato.
@@ -224,6 +230,8 @@ export default function UnifiedAuthCard({
     // [palacan-registrazione1] con Invio le stesse regole del pulsante: password valida e uguale alla conferma (prima Invio
     // registrava anche con la password scritta una sola volta)
     if (!isPasswordValid(loginPass) || loginPass !== registerPasswordConfirm) return;
+    // [palacan-consenso1] il pulsante resta attivo e dice cosa manca (disattivato senza dire perche' sembrerebbe rotto)
+    if (!consensoCompleto(consenso)) { setConsensoManca(true); return; }
     onRegister(e);
   };
 
@@ -494,6 +502,8 @@ export default function UnifiedAuthCard({
                 </div>
               </div>
             )}
+
+            {!isLoginView && <ConsensoRegistrazione valore={consenso} onCambia={setConsenso} manca={consensoManca} disabled={loading} /> /* [palacan-consenso1] */}
 
             <FeedbackLine message={authError} />
 

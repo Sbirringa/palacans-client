@@ -39,6 +39,15 @@ export const addEmployeeToDepartment = async (roomId, username, token) =>
     body: JSON.stringify({ username }),
   });
 
+export const removeEmployeeFromDepartment = async (roomId, userId, storico, token) =>  // [palacan-reparti1]
+  fetchWithAuth(`/rooms/${encode(roomId)}/admin/members/${encode(userId)}?storico=${storico ? 'true' : 'false'}`, token, { method: 'DELETE' });
+
+export const moveEmployeeToDepartment = async (fromRoomId, toRoomId, userId, storico, token) =>  // [palacan-sposta1]
+  fetchWithAuth(`/rooms/admin/employees/${encode(userId)}/move`, token, {
+    method: 'POST',
+    body: JSON.stringify({ from_room_id: fromRoomId, to_room_id: toRoomId, storico: Boolean(storico) }),
+  });
+
 export const getWorkspaceEmployees = async (token) =>
   fetchWithAuth('/auth/admin/employees', token, { method: 'GET' });
 

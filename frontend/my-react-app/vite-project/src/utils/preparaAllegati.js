@@ -1,0 +1,100 @@
+// src/utils/preparaAllegati.js  [palacan-allegati1]
+//
+// Dal file scelto a quello da mandare: limiti, foto rimpicciolite e senza metadati (posizione, telefono, data), piccola
+// anteprima sfocata che viaggia nel messaggio. Tutto sul dispositivo.
+import { limitiFile } from './limitiFile';  // [palacan-limiti2] i numeri li decide il proprietario dal pannello
+import { MAX_VOCI, genereDi, nomePulito, tipoPulito } from './allegatiMessaggio';
+
+export const MB = 1024 * 1024;
+/** [palacan-limiti1] tutti i file di un invio insieme */
+export const totaleMassimo = (azienda) => limitiFile()[azienda ? 'azienda' : 'free'].invio * MB;
+/** Quanto pesera': una foto viene ridotta, quasi mai supera i 3 MB (il conto vero si rifa' prima di mandare). */
+export const pesoStimato = (f, comeFile = false) => (!comeFile && genereDi(f.type) === 'immagine' ? Math.min(f.size, 3 * MB) : f.size);
+const LATO = 2048;
+const LATO_MINI = 28;
+
+export const limiteByte = (tipo, azienda) => limitiFile()[azienda ? 'azienda' : 'free'][genereDi(tipo) === 'video' ? 'video' : 'file'] * MB;
+
+/** { buoni, scartati: [{ nome, motivo: 'grande'|'vuoto'|'troppi'|'insieme', limiteMb }] } */
+export function scegli(files, { azienda = false, gia = 0, giaByte = 0 } = {}) {
+  let peso = giaByte;
+  const buoni = [];
+  const scartati = [];
+  for (const f of files) {
+    const limite = limiteByte(f.type, azienda);
+    if (!f.size) scartati.push({ nome: nomePulito(f.name), motivo: 'vuoto' });
+    else if (f.size > limite) scartati.push({ nome: nomePulito(f.name), motivo: 'grande', limiteMb: limite / MB });
+    else if (gia + buoni.length >= MAX_VOCI) scartati.push({ nome: nomePulito(f.name), motivo: 'troppi' });
+    else if (peso + pesoStimato(f) > totaleMassimo(azienda)) scartati.push({ nome: nomePulito(f.name), motivo: 'insieme', limiteMb: totaleMassimo(azienda) / MB });  // [palacan-limiti1]
+    else {
+      buoni.push(f);
+      peso += pesoStimato(f);
+    }
+  }
+  return { buoni, scartati };
+}
+
+export function dentro(larga, alta, lato) {
+  const k = Math.min(1, lato / Math.max(larga, alta));
+  return { larga: Math.max(1, Math.round(larga * k)), alta: Math.max(1, Math.round(alta * k)) };
+}
+
+function disegna(sorgente, larga, alta) {
+  const tela = document.createElement('canvas');
+  tela.width = larga;
+  tela.height = alta;
+  const c = tela.getContext('2d');
+  c.fillStyle = '#fff';  // JPEG non ha la trasparenza: senza, diventerebbe nera
+  c.fillRect(0, 0, larga, alta);
+  c.drawImage(sorgente, 0, 0, larga, alta);
+  return tela;
+}
+const inBlob = (tela, qualita) => new Promise((ok, ko) => tela.toBlob((b) => (b ? ok(b) : ko(new Error('immagine non disegnabile'))), 'image/jpeg', qualita));
+const miniDi = (sorgente, larga, alta) => {
+  const m = dentro(larga, alta, LATO_MINI);
+  return disegna(sorgente, m.larga, m.alta).toDataURL('image/jpeg', 0.5).split(',')[1];
+};
+
+async function foto(file) {
+  const immagine = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  try {
+    const { width, height } = immagine;
+    const base = { larga: width, alta: height, mini: miniDi(immagine, width, height) };
+    if (tipoPulito(file.type) === 'image/gif') return { blob: file, ...base };  // resta animata; le GIF non hanno la posizione
+    const d = dentro(width, height, LATO);
+    return { blob: await inBlob(disegna(immagine, d.larga, d.alta), 0.82), ...base, ...d, nome: nomePulito(file.name).replace(/\.[^.]+$/, '') + '.jpg' };
+  } finally {
+    immagine.close?.();
+  }
+}
+
+async function filmato(file) {
+  const url = URL.createObjectURL(file);
+  const v = document.createElement('video');
+  try {
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; setTimeout(ko, 8000); v.src = url; });
+    const { videoWidth: larga, videoHeight: alta, duration } = v;
+    return { blob: file, larga, alta, mini: miniDi(v, larga, alta), secondi: Number.isFinite(duration) ? duration : undefined };
+  } finally {
+    v.removeAttribute('src');
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** { blob, nome, tipo, larga, alta, mini, secondi }. "comeFile": si manda com'e', byte per byte. */
+export async function prepara(file, { comeFile = false } = {}) {
+  const semplice = { blob: file, nome: nomePulito(file.name), tipo: comeFile ? 'application/octet-stream' : tipoPulito(file.type) };
+  const genere = genereDi(file.type);
+  if (comeFile || genere === 'file' || genere === 'audio') return semplice;
+  try {
+    const fatto = genere === 'immagine' ? await foto(file) : await filmato(file);
+    return { ...semplice, ...fatto, tipo: genere === 'immagine' ? tipoPulito(fatto.blob.type) : semplice.tipo };
+  } catch (_) {
+    // il browser non la sa aprire: una foto non parte mai di nascosto con la posizione dentro, la persona sceglie "come file"
+    if (genere === 'immagine') throw new Error('foto_non_leggibile');
+    return semplice;
+  }
+}

@@ -13,6 +13,10 @@
 // (cifraSegnale, da App.jsx; utils/segnaliChiamata.js): il server non vede SDP, impronte DTLS, indirizzi ne' il tipo
 // di chiamata, e non puo' sostituirli. Senza cifratura non parte niente. Rifiuto e fine restano senza dati.
 //
+// [palacan-vocevideo1] Voce e video hanno anche la NOSTRA cifratura, sopra quella del browser: chiave nuova per ogni chiamata, scambiata
+// nell'invito e nella risposta cifrati (ML-KEM-768, utils/chiaveChiamata.js) e applicata a ogni pezzo in un worker
+// (utils/cifraFotogrammi.js). Se uno dei due dispositivi non sa farlo resta quella del browser, e la schermata lo dice.
+//
 // [palacan-chiamate1] Chiamate affidabili come in Signal/WhatsApp:
 //   - stati: idle | calling (squilla dall'altra parte) | ringing (squilla qui) | connecting | connected | reconnecting;
 //     "connected" solo quando audio e video passano davvero (prima: appena si toccava "rispondi");
@@ -40,6 +44,9 @@ export function chiamataAttiva() {
   return statoChiamataCorrente !== 'idle';
 }
 import { chiaveRecapitoDi } from './utils/recapito';  // [palacan-chiamate2]
+import { concludi, invitoValido, nuovoInvito, rispondi } from './utils/chiaveChiamata';  // [palacan-vocevideo1]
+import { PROTEZIONE, creaMediaProtetta, formatoCifrabile, saCifrare } from './utils/mediaProtetta';
+import { creaVista, descrizioneBuona, limitaInvio, preferisciVoceSicura, sorvegliaVideo } from './utils/qualitaChiamata';  // [palacan-qualita1]
 
 export const TEMPO_SQUILLO_MS = 45 * 1000;          // chi chiama: poi "nessuna risposta"
 export const TEMPO_SQUILLO_ARRIVO_MS = 60 * 1000;   // chi riceve: rete di sicurezza se il "fine" non arriva
@@ -59,35 +66,20 @@ export const vincoliVideo = (verso = 'user') => ({
 });
 
 // [palacan-errori1] video piu' fluido e nitido: H264 per primo (codifica hardware su iPhone e su molti telefoni),
-// traccia segnata "movimento" (in caso di poca banda si abbassa la definizione, non i fotogrammi), banda fino a
-// 1,5 Mbit/s e 30 fotogrammi. Ogni passo e' facoltativo: se il browser non lo sa fare, si va avanti come prima.
+// traccia segnata "movimento" (in caso di poca banda si abbassa la definizione, non i fotogrammi). Quanta banda usare
+// lo decide utils/qualitaChiamata.js. Ogni passo e' facoltativo: se il browser non lo sa fare, si va avanti come prima.
 export function preferisciH264(pc) {
   try {
     const capacita = typeof RTCRtpSender !== 'undefined' && RTCRtpSender.getCapabilities ? RTCRtpSender.getCapabilities('video') : null;
     if (!capacita || typeof pc.getTransceivers !== 'function') return;
     const h264 = capacita.codecs.filter((c) => /h264/i.test(c.mimeType));
-    if (!h264.length) return;
-    const ordine = [...h264, ...capacita.codecs.filter((c) => !/h264/i.test(c.mimeType))];
+    if (!h264.length && !saCifrare()) return;
+    const ordine = [...h264, ...capacita.codecs.filter((c) => !/h264/i.test(c.mimeType) && (!saCifrare() || formatoCifrabile(c.mimeType)))];  // [palacan-vocevideo1]
     for (const tr of pc.getTransceivers()) {
       const video = (tr.sender && tr.sender.track && tr.sender.track.kind === 'video') || (tr.receiver && tr.receiver.track && tr.receiver.track.kind === 'video');
       if (video && typeof tr.setCodecPreferences === 'function') tr.setCodecPreferences(ordine);
     }
   } catch (_) { /* il browser sceglie da solo */ }
-}
-
-export async function limitaVideo(pc) {
-  if (!pc || typeof pc.getSenders !== 'function') return;
-  for (const mittente of pc.getSenders()) {
-    if (!mittente.track || mittente.track.kind !== 'video' || typeof mittente.getParameters !== 'function') continue;
-    try {
-      const p = mittente.getParameters();
-      if (!p.encodings || !p.encodings.length) p.encodings = [{}];
-      p.encodings[0].maxBitrate = 1500000;
-      p.encodings[0].maxFramerate = 30;
-      p.degradationPreference = 'maintain-framerate';
-      await mittente.setParameters(p);
-    } catch (_) { /* valori del browser */ }
-  }
 }
 
 // Solo server TURN di Palacans: con iceTransportPolicy 'relay' uno STUN da solo non basta mai a collegarsi.
@@ -143,6 +135,13 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
   const remoteDescriptionSetRef = useRef(false);
   const iceServersRef = useRef(null);
   const iceServersPresiRef = useRef(0);  // [palacan-turn1] quando sono arrivate le credenziali TURN
+  const fermaSorvegliaRef = useRef(null);  // [palacan-qualita1]
+  const vistaRef = useRef(null);           // [palacan-qualita1] "sto guardando / non sto guardando"
+  const guardoRef = useRef(true);
+  const prontiRef = useRef(null);          // [palacan-qualita1] preparati mentre squilla: { pc, media } (promesse)
+  const mediaRef = useRef(null);          // [palacan-vocevideo1] la nostra cifratura di voce e video per questa chiamata
+  const invitoMediaRef = useRef(null);    // chi chiama: il segreto usa e getta, fino alla risposta
+  const [protezione, setProtezione] = useState(null);  // null finche' non si sa, poi 'forte' o 'base'
   const timerSquilloRef = useRef(null);
   const timerCollegamentoRef = useRef(null);
   const timerRipresaRef = useRef(null);
@@ -205,7 +204,17 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     }
   };
 
+  const buttaPronti = () => {  // [palacan-qualita1] rifiutata, finita o mai usati
+    const p = prontiRef.current;
+    prontiRef.current = null;
+    p?.pc.then((c) => c?.close()).catch(() => {});
+    p?.media.then((m) => m?.chiudi()).catch(() => {});
+  };
+
   const cleanup = useCallback(() => {
+    buttaPronti();
+    vistaRef.current = null;
+    guardoRef.current = true;
     fermaTimer();
     if (pcRef.current) {
       /* ── fix secondo doppione nel registro chiamate: chiudere la
@@ -224,6 +233,13 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     }
     pendingIceCandidatesRef.current = [];
     pendingRoomRef.current = null;
+    fermaSorvegliaRef.current?.();  // [palacan-qualita1]
+    fermaSorvegliaRef.current = null;
+    mediaRef.current?.chiudi();  // [palacan-vocevideo1] le chiavi spariscono con la chiamata
+    mediaRef.current = null;
+    invitoMediaRef.current = null;
+    setProtezione(null);
+    iceServersRef.current = null;  // [palacan-inoltro1] credenziale nuova per ogni chiamata: due chiamate non si collegano tra loro
     remoteDescriptionSetRef.current = false;
     riavvioInCorsoRef.current = false;  // [palacan-riconn1]
     candidatiInUscitaRef.current = [];
@@ -305,11 +321,13 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
 
   const createPeerConnection = useCallback(async () => {
     const iceServers = await ensureIceServers();
+    const pronto = await prontiRef.current?.pc;  // [palacan-qualita1]
+    if (prontiRef.current) prontiRef.current.pc = Promise.resolve(null);
     /* FIX (privacy): iceTransportPolicy: 'relay' forza OGNI candidato ICE
        a passare dal server TURN, mai una connessione diretta P2P - senza
        questo, WebRTC di default preferisce la connessione diretta, che
        rivela l'indirizzo IP reale di entrambi i partecipanti l'uno all'altro. */
-    const pc = new RTCPeerConnection({ iceServers, iceTransportPolicy: 'relay' });
+    const pc = pronto || new RTCPeerConnection({ iceServers, iceTransportPolicy: 'relay' });
 
     pc.onicecandidate = (event) => {
       if (event.candidate && roomIdRef.current && targetUserIdRef.current) {
@@ -325,6 +343,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     };
 
     pc.ontrack = (event) => {
+      mediaRef.current?.arrivo(event.receiver);  // [palacan-vocevideo1] prima di mostrare o far sentire qualcosa
       setRemoteStream(event.streams[0]);
     };
 
@@ -370,6 +389,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
       if (pcRef.current !== pc) return;
       if (stato === 'connected') {
         segnaCollegata();
+        if (isVideoCallRef.current && !fermaSorvegliaRef.current) fermaSorvegliaRef.current = sorvegliaVideo(pc);  // [palacan-qualita1]
       } else if (stato === 'disconnected') {
         // [palacan-chiamate1] spesso e' solo un attimo (cambio di rete, ascensore): si aspetta prima di chiudere
         if (!callConnectedAtRef.current) return;
@@ -434,7 +454,8 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
         /* [palacan-ios1] la chiamata arrivava all'altro dopo qualche secondo: microfono, server TURN e cifratura
            (condivisione della chiave della chat) andavano uno dopo l'altro. Ora partono insieme. */
         if (preparaCifraturaRef.current) Promise.resolve().then(() => preparaCifraturaRef.current(roomId)).catch(() => {});
-        const [esitoMicrofono, esitoCollegamento] = await Promise.allSettled([prendiMicrofonoEVideo(isVideo), createPeerConnection()]);
+        const [esitoMicrofono, esitoCollegamento, esitoMedia] = await Promise.allSettled([prendiMicrofonoEVideo(isVideo), createPeerConnection(), saCifrare() ? creaMediaProtetta() : null]);
+        if (esitoMicrofono.status === 'rejected' || esitoCollegamento.status === 'rejected') esitoMedia.value?.chiudi();  // [palacan-vocevideo1]
         if (esitoMicrofono.status === 'rejected') throw esitoMicrofono.reason;
         if (esitoCollegamento.status === 'rejected') throw esitoCollegamento.reason;
         const stream = esitoMicrofono.value;
@@ -443,13 +464,24 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
           if (track.kind === 'video') { try { track.contentHint = 'motion'; } catch (_) { /* facoltativo */ } }  // [palacan-errori1]
           pc.addTrack(track, stream);
         });
+        const protetta = esitoMedia.value || null;  // [palacan-vocevideo1] null: questo browser non sa farlo
+        if (pcRef.current !== pc) { protetta?.chiudi(); return; }  // chiusa nel frattempo
+        if (protetta) {
+          invitoMediaRef.current = nuovoInvito(ioRef.current?.username);
+          mediaRef.current = protetta;
+          protetta.invii(pc);
+        }
+        const media = invitoMediaRef.current ? { media: invitoMediaRef.current.invito } : {};
         preferisciH264(pc);  // [palacan-errori1]
+        preferisciVoceSicura(pc);  // [palacan-qualita1]
+
+        if (isVideo) { vistaRef.current = creaVista(pc); vistaRef.current.apri(); vistaRef.current.guarda(guardoRef.current); }  // [palacan-qualita1]
 
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        limitaVideo(pc).catch(() => {});  // [palacan-errori1]
+        limitaInvio(pc).catch(() => {});  // [palacan-qualita1]
 
-        const inviteResult = await inviaCifrato(roomId, targetUserId, 'invite', { sdp: offer, video: isVideo }, ...conRecapito());  // [palacan-l4e] [palacan-chiamate2]
+        const inviteResult = await inviaCifrato(roomId, targetUserId, 'invite', { sdp: offer, video: isVideo, ...media }, ...conRecapito());  // [palacan-l4e] [palacan-chiamate2]
 
         if (pcRef.current !== pc) return; // chiusa nel frattempo
         /* [palacan-chiamate2] il backend restituisce `delivered`: false se l'altro non ha l'app collegata. Prima si
@@ -462,7 +494,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
             timerInvitoRef.current = null;
             if (consegnato || callStateRef.current !== 'calling' || pcRef.current !== pc) return;
             try {
-              const r = await inviaCifrato(roomId, targetUserId, 'invite', { sdp: pc.localDescription || offer, video: isVideo }, ...conRecapito());
+              const r = await inviaCifrato(roomId, targetUserId, 'invite', { sdp: pc.localDescription || offer, video: isVideo, ...media }, ...conRecapito());
               if (r && r.delivered !== false) consegnato = true;
             } catch (_) { /* si riprova al giro dopo */ }
             if (!consegnato && callStateRef.current === 'calling' && pcRef.current === pc) ripeti();
@@ -494,7 +526,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     try {
       segnalaErrore(null);
       fermaTimer();
-      const { roomId, fromUserId, offer, isVideo } = chiamata;
+      const { roomId, fromUserId, offer, isVideo, media } = chiamata;
       roomIdRef.current = roomId;
       targetUserIdRef.current = fromUserId;
       isVideoCallRef.current = !!isVideo;
@@ -503,8 +535,14 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
       setCallState('connecting');
       avvisaAltriDispositivi(roomId);
 
+      const prendiMedia = async () => {  // [palacan-qualita1] quella preparata mentre squillava, oppure una nuova
+        const pronta = await prontiRef.current?.media;
+        if (prontiRef.current) prontiRef.current.media = Promise.resolve(null);
+        return pronta || creaMediaProtetta();
+      };
       // [palacan-ios1] microfono e collegamento insieme: la risposta parte prima e chi chiama smette prima di squillare
-      const [esitoMicrofono, esitoCollegamento] = await Promise.allSettled([prendiMicrofonoEVideo(!!isVideo), createPeerConnection()]);
+      const [esitoMicrofono, esitoCollegamento, esitoMedia] = await Promise.allSettled([prendiMicrofonoEVideo(!!isVideo), createPeerConnection(), saCifrare() && invitoValido(media) ? prendiMedia() : null]);
+      if (esitoMicrofono.status === 'rejected' || esitoCollegamento.status === 'rejected') esitoMedia.value?.chiudi();  // [palacan-vocevideo1]
       if (esitoMicrofono.status === 'rejected') throw esitoMicrofono.reason;
       if (esitoCollegamento.status === 'rejected') throw esitoCollegamento.reason;
       const stream = esitoMicrofono.value;
@@ -514,7 +552,20 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
         pc.addTrack(track, stream);
       });
 
-      await pc.setRemoteDescription(new RTCSessionDescription(offer));
+      let risposta = {};
+      const protetta = esitoMedia.value || null;  // [palacan-vocevideo1]
+      if (protetta) {
+        const fatto = pcRef.current === pc ? await rispondi({ invito: media, stanza: roomId, io: ioRef.current?.username }) : null;
+        if (pcRef.current !== pc) { protetta.chiudi(); return; }  // chiusa nel frattempo
+        mediaRef.current = protetta;
+        protetta.attiva(fatto.chiavi);
+        protetta.invii(pc);
+        risposta = { media: fatto.risposta };
+      }
+      setProtezione(mediaRef.current ? PROTEZIONE.forte : PROTEZIONE.base);
+
+      if (isVideo) { vistaRef.current = creaVista(pc); vistaRef.current.aspetta(); vistaRef.current.guarda(guardoRef.current); }  // [palacan-qualita1]
+      await pc.setRemoteDescription(new RTCSessionDescription(descrizioneBuona(offer)));
       remoteDescriptionSetRef.current = true;
 
       for (const candidate of pendingIceCandidatesRef.current) {
@@ -523,11 +574,12 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
       pendingIceCandidatesRef.current = [];
 
       preferisciH264(pc);  // [palacan-errori1]
+      preferisciVoceSicura(pc);  // [palacan-qualita1]
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
-      limitaVideo(pc).catch(() => {});  // [palacan-errori1]
+      limitaInvio(pc).catch(() => {});  // [palacan-qualita1]
 
-      await inviaCifrato(roomId, fromUserId, 'answer', { sdp: answer });  // [palacan-l4e]
+      await inviaCifrato(roomId, fromUserId, 'answer', { sdp: answer, ...risposta });  // [palacan-l4e]
       setIncomingCall(null);
       // [palacan-chiamate1] "connesso" arriva da onconnectionstatechange, quando la voce passa davvero
       if (pc.connectionState === 'connected') segnaCollegata();
@@ -551,6 +603,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     if (!chiamata) return;
     const { roomId, fromUserId, isVideo } = chiamata;
     fermaTimer();
+    buttaPronti();  // [palacan-qualita1]
     setIncomingCall(null);
     setCallState('idle');
     avvisaAltriDispositivi(roomId);
@@ -648,7 +701,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     if (signal_type === 'invite') {
       // stessa chiamata gia' in squillo (invito ripetuto): si aggiorna e basta
       if (stato === 'ringing' && inArrivo && stessaStanza(inArrivo.roomId, room_id)) {
-        setIncomingCall({ ...inArrivo, offer: data?.sdp, isVideo: !!data?.video });
+        setIncomingCall({ ...inArrivo, offer: data?.sdp, isVideo: !!data?.video, media: data?.media });
         return;
       }
       if (stato !== 'idle') {
@@ -677,10 +730,16 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
         fromUsername: from_username,
         offer: data?.sdp,
         isVideo: !!data?.video,
+        media: data?.media,  // [palacan-vocevideo1]
       });
       setCallState('ringing');
       // [palacan-ios1] mentre squilla si preparano server TURN e cifratura della risposta: "rispondi" parte subito
-      ensureIceServers().catch(() => {});
+      // [palacan-qualita1] e anche il posto sul nostro ponte e la cifratura di voce e video: a "rispondi" manca solo il microfono.
+      // Il ponte e' lo stesso della chiamata (relay obbligatorio): chi chiama non vede niente finche' non si risponde.
+      prontiRef.current = {
+        pc: ensureIceServers().then((iceServers) => new RTCPeerConnection({ iceServers, iceTransportPolicy: 'relay', iceCandidatePoolSize: 1 })).catch(() => null),
+        media: (saCifrare() && invitoValido(data?.media) ? creaMediaProtetta() : Promise.resolve(null)).catch(() => null),
+      };
       if (preparaCifraturaRef.current) Promise.resolve().then(() => preparaCifraturaRef.current(room_id)).catch(() => {});
       // rete di sicurezza: se il "fine" di chi chiama non arriva, si smette di squillare e resta "persa"
       if (timerSquilloRef.current) clearTimeout(timerSquilloRef.current);
@@ -712,7 +771,21 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
       avviaTimerCollegamento();
       (async () => {
         try {
-          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          if (mediaRef.current) {  // [palacan-vocevideo1]
+            if (data.media) {
+              // una risposta con una chiave sbagliata chiude la chiamata: mai tornare di nascosto alla sola cifratura del browser
+              const chiavi = await concludi({ nostro: invitoMediaRef.current, risposta: data.media, stanza: room_id });
+              if (pcRef.current !== pc) return;
+              mediaRef.current.attiva(chiavi);
+              setProtezione(PROTEZIONE.forte);
+            } else {
+              mediaRef.current.lasciaPassare();
+              mediaRef.current = { ...mediaRef.current, arrivo: () => {} };
+              setProtezione(PROTEZIONE.base);
+            }
+            invitoMediaRef.current = null;
+          } else setProtezione(PROTEZIONE.base);
+          await pc.setRemoteDescription(new RTCSessionDescription(descrizioneBuona(data.sdp)));
           remoteDescriptionSetRef.current = true;
           for (const candidate of pendingIceCandidatesRef.current) {
             try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (_) {}
@@ -722,6 +795,8 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
         } catch (e) {
           /* ── se l'elaborazione della risposta fallisce si pulisce tutto: mai uno stato bloccato. */
           console.error('Errore impostazione risposta remota:', e);
+          const altro = targetUserIdRef.current;  // [palacan-vocevideo1] l'altro non resta su "collegamento" fino allo scadere del tempo
+          if (altro) apiService.signalCall(room_id, altro, 'end', null, authToken).catch(() => {});
           chiudiPerErrore('connessione', 'missed');
         }
       })();
@@ -734,7 +809,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
       if (!pc || sonoChiamanteRef.current || !callConnectedAtRef.current) return;
       (async () => {
         try {
-          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          await pc.setRemoteDescription(new RTCSessionDescription(descrizioneBuona(data.sdp)));
           const risposta = await pc.createAnswer();
           await pc.setLocalDescription(risposta);
           await inviaCifrato(room_id, targetUserIdRef.current, 'sdp_answer', { sdp: risposta });
@@ -750,7 +825,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
       if (!pc || !sonoChiamanteRef.current || pc.signalingState !== 'have-local-offer') return;
       (async () => {
         try {
-          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          await pc.setRemoteDescription(new RTCSessionDescription(descrizioneBuona(data.sdp)));
           const inAttesa = pendingIceCandidatesRef.current;
           pendingIceCandidatesRef.current = [];
           for (const c of inAttesa) {
@@ -801,6 +876,9 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callSignalEvent]);
 
+  // [palacan-qualita1] la schermata dice se il video dell'altro si sta guardando (non ridotta a barra, finestra visibile)
+  const guardaVideo = useCallback((v) => { guardoRef.current = Boolean(v); vistaRef.current?.guarda(v); }, []);
+
   // niente timer lasciati accesi se il componente si smonta
   useEffect(() => () => fermaTimer(), []);
 
@@ -818,6 +896,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     canSwitchCamera,
     connectedAt,
     peerName,
+    protezione,  // [palacan-vocevideo1]
     impostaContatto,
     startCall,
     acceptCall,
@@ -826,5 +905,6 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     toggleMute,
     toggleCamera,
     switchCamera,
+    guardaVideo,  // [palacan-qualita1]
   };
 }

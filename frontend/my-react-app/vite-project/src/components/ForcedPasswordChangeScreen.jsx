@@ -13,6 +13,8 @@ import CampoSegreto from './CampoSegreto';  // [palacan-o1segreti] password, pas
 import PasswordRequirementsChecklist, { isPasswordValid } from './PasswordRequirementsChecklist.jsx';
 import { testoAccesso, misureNome } from './testiAccessoAzienda';
 import { stileColore, useColoreAzienda } from '../utils/coloreAzienda';  // [palacan-colore1]
+import ConsensoRegistrazione from './ConsensoRegistrazione';  // [palacan-consenso3]
+import { CONSENSO_VUOTO, consensoCompleto } from './testiConsenso';
 import './accessoAzienda.css';
 
 export default function ForcedPasswordChangeScreen({ apiService, token, username, nome, nomeAzienda, passwordAttuale = '', onSuccess, onLogout }) {
@@ -27,6 +29,8 @@ export default function ForcedPasswordChangeScreen({ apiService, token, username
   const [conferma, setConferma] = useState('');
   const [errore, setErrore] = useState('');
   const [invio, setInvio] = useState(false);
+  const [consenso, setConsenso] = useState(CONSENSO_VUOTO);  // [palacan-consenso3] i Termini per le aziende li accetta ogni persona
+  const [consensoManca, setConsensoManca] = useState(false);
 
   const attuale = chiedi ? scritta : nota;
   const uguale = attuale.length > 0 && attuale === nuova;
@@ -37,6 +41,7 @@ export default function ForcedPasswordChangeScreen({ apiService, token, username
   const invia = async (e) => {
     e.preventDefault();
     if (!pronta) return;
+    if (!consensoCompleto(consenso, true)) { setConsensoManca(true); return; }
     setInvio(true);
     setErrore('');
     try {
@@ -82,6 +87,7 @@ export default function ForcedPasswordChangeScreen({ apiService, token, username
           <div className="az-regole">
             <PasswordRequirementsChecklist password={nuova} confirmPassword={conferma.length > 0 ? conferma : null} />
           </div>
+          <ConsensoRegistrazione azienda dipendente valore={consenso} onCambia={setConsenso} manca={consensoManca} disabled={invio} />
           {uguale && <p role="alert" className="az-errore">{x.uguale}</p>}
           {errore && <p role="alert" className="az-errore">{errore}</p>}
           <div className="az-azioni">

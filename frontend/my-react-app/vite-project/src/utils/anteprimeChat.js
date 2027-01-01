@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { leggiDato, salvaDato } from './cronologiaLocale';
 import { utenteCorrenteNomi } from './nomiStanze';
 import { scadutiDi } from './scadenzaMessaggi';
+import { EVENTO_APERTE, EVENTO_CHIUSE, apriMappa, sigillaMappa } from './sigilloStanze';  // [palacan-reparti1]
 
 export const VOCE_ANTEPRIME = 'anteprime_chat';
 export const EVENTO_ANTEPRIME = 'palacan:anteprime-chat';
@@ -24,6 +25,7 @@ let utente = null;
 let anteprime = {};
 let caricamento = null;
 let attesa = null;
+let chiusi = {};  // [palacan-reparti1] chat aziendali che ora non si aprono: restano salvate cosi' come sono
 
 const idChat = (v) => String(v ?? '').trim();
 
@@ -35,7 +37,9 @@ function salva() {
   if (!utente) return;
   const perChi = utente;
   clearTimeout(attesa);
-  attesa = setTimeout(() => { salvaDato(perChi, VOCE_ANTEPRIME, { ...anteprime }).catch(() => {}); }, 400);
+  attesa = setTimeout(() => {
+    sigillaMappa(perChi, { ...anteprime }, (id) => id, chiusi).then((m) => salvaDato(perChi, VOCE_ANTEPRIME, m)).catch(() => {});  // [palacan-reparti1]
+  }, 400);
 }
 
 export async function prontoAnteprime() {
@@ -45,13 +49,27 @@ export async function prontoAnteprime() {
     utente = io;
     anteprime = {};
     caricamento = (async () => {
-      const salvate = await leggiDato(io, VOCE_ANTEPRIME).catch(() => null);
-      if (salvate && typeof salvate === 'object' && !Array.isArray(salvate)) anteprime = { ...salvate, ...anteprime };
+      const salvate = await apriMappa(await leggiDato(io, VOCE_ANTEPRIME).catch(() => null));  // [palacan-reparti1]
+      chiusi = salvate.chiusi;
+      anteprime = { ...salvate.mappa, ...anteprime };
       avvisa();
     })();
   }
   await caricamento;
   return utente === io;
+}
+
+// [palacan-reparti1] le chat aziendali si sono aperte (si rileggono) o chiuse (via dalla memoria e dallo schermo)
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener(EVENTO_APERTE, () => { if (utente) { utente = null; prontoAnteprime().catch(() => {}); } });
+  window.addEventListener(EVENTO_CHIUSE, () => { clearTimeout(attesa); utente = null; anteprime = {}; avvisa(); });
+}
+
+/** [palacan-reparti1] Tolti da quella chat: via anche la copia chiusa. */
+export function dimenticaAnteprimaChiusa(roomId) {
+  const id = idChat(roomId).toLowerCase();
+  if (chiusi[id]) { delete chiusi[id]; salva(); }
+  dimenticaAnteprima(roomId);
 }
 
 /** Testo da mostrare per un messaggio (una riga, al massimo MAX_TESTO caratteri), o null. */

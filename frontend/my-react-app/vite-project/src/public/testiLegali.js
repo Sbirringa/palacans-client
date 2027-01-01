@@ -9,9 +9,11 @@
 // TITOLARE: nome ed email di contatto del titolare del trattamento (GDPR, art. 13). Finche' l'email e' vuota, la
 // pagina Privacy mostra la frase "contactPending" al posto del contatto (tests/privacyTermini.test.jsx).
 import { useTranslation } from 'react-i18next';
+import { AGGIUNTE, aggiungiFile } from './testiLegaliFile';  // [palacan-legali27]
+import { dividiTermini } from './testiTerminiAzienda';  // [palacan-consenso3]
 
 export const TITOLARE = { nome: 'Palacans', email: 'info@palacans.com' };  // [palacan-dic28] casella del progetto, mai un'email personale
-export const DATA_TESTI_LEGALI = '2026-12-29';  // [palacan-testi1] nome utente cifrato, messaggi fino all'eliminazione [palacan-pushprivacy] notifiche push descritte come sono; prima: 2026-12-08 [palacan-testi-autoelim]  // [palacan-testiaz1] era 2026-12-15  // [palacan-guida1] ospiti; era 2026-12-19
+export const DATA_TESTI_LEGALI = '2027-01-01';  // [palacan-legali27] file, reparti, R2; era 2026-12-29  // [palacan-testi1] nome utente cifrato, messaggi fino all'eliminazione [palacan-pushprivacy] notifiche push descritte come sono; prima: 2026-12-08 [palacan-testi-autoelim]  // [palacan-testiaz1] era 2026-12-15  // [palacan-guida1] ospiti; era 2026-12-19
 export const ETA_MINIMA = 16;
 
 const en = {
@@ -624,6 +626,8 @@ for (const [lingua, sezione] of Object.entries(OSPITI_PRIVACY)) {
 }
 
 export const TESTI_LEGALI = { en, it, fr, es, de };
+for (const [lingua, aggiunta] of Object.entries(AGGIUNTE)) aggiungiFile(TESTI_LEGALI[lingua], aggiunta);  // [palacan-legali27]
+dividiTermini(TESTI_LEGALI);  // [palacan-consenso3] personali e aziendali separati
 
 /** Testi legali nella lingua scelta (inglese se la lingua non c'e'). */
 export function useTestiLegali() {

@@ -14,6 +14,7 @@ import { VOCE_NOMI_DISPOSITIVI, unisciNomiDispositivi } from './nomiDispositivi'
 import { unisciRecapitoMio, unisciScartate } from './unioneRecapito';  // [palacan-notifiche8]
 import { VOCE_STATI_GRUPPI, unisciStatiGruppi } from './unioneStatiGruppi';  // [palacan-g6stato]
 import { unisciRichieste } from './unioneRichieste';  // [palacan-propri1]
+import { unisciConsumo, VOCE_CONSUMO } from './consumoFile';  // [palacan-limiti1]
 
 export const VOCI_DATI_PERSONALI = ['elenco_stanze', 'inviti_privati', 'nomi_stanze', 'segreti_stanze', 'specchio_contatti', 'specchio_bloccati', 'specchio_periodi_blocco', 'specchio_liste', 'recapito_mia', 'recapito_contatti', 'rubrica_contatti', 'richieste_contatto', 'blocchi_dispositivo', 'liste_personali', 'stanze_lasciate', 'nomi_dispositivi', 'preferenza_lingua', 'recapito_scartate'];  // [palacan-notifiche8] chiavi di recapito rifiutate dal server  // [palacan-lingua1] lingua dell'account  // [palacan-disp1] nomi dei dispositivi  // [palacan-rifiniture1] chat lasciate  // [palacan-m6e] blocchi sul dispositivo   // [palacan-m6d2] richieste di contatto  // [palacan-m6d1] rubrica sul dispositivo  // [palacan-metadati-a4.3b] anche rubrica, blocchi e liste  // [palacan-metadati-a4.4c]
 
@@ -55,6 +56,8 @@ export async function importaDatiPersonali(username, dati) {
         ? unisciStatiGruppi(dalBackup, locali)
         : voce === 'richieste_contatto'  // [palacan-propri1] una richiesta gestita (accettata o rifiutata) non torna da gestire
         ? unisciRichieste(dalBackup, locali)
+        : voce === VOCE_CONSUMO  // [palacan-limiti1] file mandati nel mese: per ogni dispositivo il numero piu' alto
+        ? unisciConsumo(dalBackup, locali)
         : { ...dalBackup, ...(locali && typeof locali === 'object' ? locali : {}) };
       await salvaDato(username, voce, uniti);
       ripristinate += 1;
@@ -102,6 +105,12 @@ export function riassuntoRipristino(bundle) {
 // [palacan-chiaveaz2] chiave dell'azienda (utils/chiaveAzienda.js): nel backup cifrato con la passphrase, cosi' un nuovo
 // dispositivo dell'amministratore la ritrova. Il server non la vede mai.
 VOCI_DATI_PERSONALI.push('chiave_azienda');
+
+// [palacan-messaggi1] segreto personale per eliminare i propri messaggi da ogni proprio dispositivo (utils/segretoElimina.js)
+VOCI_DATI_PERSONALI.push('segreti_elimina');
+
+// [palacan-limiti1] file mandati nel mese (utils/consumoFile.js)
+VOCI_DATI_PERSONALI.push(VOCE_CONSUMO);
 
 // [palacan-attivita1] gettoni delle attivita' (utils/gettoniAttivita.js): nel backup cifrato con la passphrase, cosi'
 // un nuovo dispositivo puo' ancora modificare le proprie attivita'. Il server non li vede mai (solo le impronte).

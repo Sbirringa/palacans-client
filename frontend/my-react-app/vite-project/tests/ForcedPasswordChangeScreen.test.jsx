@@ -73,6 +73,7 @@ describe('ForcedPasswordChangeScreen — sottomissione', () => {
     fireEvent.change(screen.getByLabelText('Temporary password'), { target: { value: 'TempPass1!' } });
     fireEvent.change(screen.getByLabelText('New password'), { target: { value: PASSWORD_VALIDA } });
     fireEvent.change(screen.getByLabelText('Repeat the new password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.click(document.getElementById('consenso-termini'));  // [palacan-consenso3]
     fireEvent.click(screen.getByRole('button', { name: 'Enter' }));
 
     await waitFor(() => {
@@ -91,6 +92,7 @@ describe('ForcedPasswordChangeScreen — sottomissione', () => {
     fireEvent.change(screen.getByLabelText('Temporary password'), { target: { value: 'TempPass1!' } });
     fireEvent.change(screen.getByLabelText('New password'), { target: { value: PASSWORD_VALIDA } });
     fireEvent.change(screen.getByLabelText('Repeat the new password'), { target: { value: PASSWORD_VALIDA } });
+    fireEvent.click(document.getElementById('consenso-termini'));  // [palacan-consenso3]
     fireEvent.click(screen.getByRole('button', { name: 'Enter' }));
 
     await waitFor(() => {

@@ -888,6 +888,10 @@ html.palacan-app .pa-dialogo-sfondo,
   display: inline-flex; align-items: center; gap: 6px; margin: 0;
   font-size: 12px; letter-spacing: 0.02em; color: rgba(243, 241, 236, 0.62);
 }
+/* [palacan-vocevideo1] due righe se serve, mai sopra i pulsanti */
+.pa-chiamata-cifrata > svg, .pa-chiamata-alto > .pa-chiamata-riduci, .pa-chiamata-alto > .pa-chiamata-spazio { flex: none; }
+.pa-chiamata-alto { gap: 10px; }
+.pa-chiamata-alto .pa-chiamata-cifrata { min-width: 0; max-width: 300px; text-align: center; line-height: 1.35; text-wrap: balance; }
 
 .pa-chiamata-centro { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; position: relative; z-index: 1; }
 .pa-chiamata-avatar {

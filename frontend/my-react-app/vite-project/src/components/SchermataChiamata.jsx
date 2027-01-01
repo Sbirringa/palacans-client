@@ -116,6 +116,16 @@ export default function SchermataChiamata({ callManager }) {
     if (!inCorso) { setRidotta(false); setServeTocco(false); setVivavoce(false); }
   }, [inCorso]);
 
+  // [palacan-qualita1] chiamata ridotta a barra o finestra nascosta: l'altro smette di mandare il video, e riprende al ritorno
+  const { guardaVideo } = cm;
+  useEffect(() => {
+    if (!inCorso || !video || !guardaVideo) return undefined;
+    const di = () => guardaVideo(!ridotta && document.visibilityState === 'visible');
+    di();
+    document.addEventListener('visibilitychange', di);
+    return () => document.removeEventListener('visibilitychange', di);
+  }, [inCorso, video, ridotta, guardaVideo]);
+
   const elementoAttivo = useCallback(
     () => (video ? videoRemotoRef.current : audioRef.current),
     [video]
@@ -267,7 +277,8 @@ export default function SchermataChiamata({ callManager }) {
           <button type="button" className="pa-chiamata-riduci" onClick={() => setRidotta(true)} aria-label={t('dashboard.call_screen.minimize')}>
             <ChevronDown size={22} />
           </button>
-          <p className="pa-chiamata-cifrata"><Lock size={12} /> {t('dashboard.call_screen.encrypted')}</p>
+          {/* [palacan-vocevideo1] detto com'e': la nostra cifratura c'e' solo se la sanno fare tutti e due i dispositivi */}
+          <p className="pa-chiamata-cifrata"><Lock size={12} aria-hidden="true" /> <span>{t(cm.protezione ? `dashboard.call_screen.encrypted_${cm.protezione === 'forte' ? 'strong' : 'base'}` : 'dashboard.call_screen.encrypted')}</span></p>
           <span className="pa-chiamata-spazio" />
         </div>
         {(!video || !remotoPronto) ? (
