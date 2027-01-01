@@ -35,6 +35,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import * as apiService from './apiService';
+import { inizioCattura, staccaAudio, zittisci } from './utils/audioCondiviso';  // [palacan-audio1]
 import i18n from './i18n';
 
 // [palacan-ios1] stato della chiamata leggibile fuori dall'hook: con una chiamata in corso (o che squilla) App non chiude
@@ -195,6 +196,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
   }, [authToken]);
 
   const reportCallEnded = (outcome) => {
+    zittisci();  // [palacan-audio1]
     if (!onCallEndedRef.current || !roomIdRef.current) return;
     const durationSeconds = callConnectedAtRef.current
       ? Math.round((Date.now() - callConnectedAtRef.current) / 1000)
@@ -212,6 +214,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
     }
   };
 
+  const fineCatturaRef = useRef(null);  // [palacan-audio1]
   const buttaPronti = () => {  // [palacan-qualita1] rifiutata, finita o mai usati
     const p = prontiRef.current;
     prontiRef.current = null;
@@ -220,6 +223,8 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
   };
 
   const cleanup = useCallback(() => {
+    staccaAudio();  // [palacan-audio1] per primi i lettori, poi il microfono, poi la connessione: a rovescio l'iPhone restava a ripetere l'ultimo suono
+    localStreamRef.current?.getTracks().forEach((t) => t.stop());
     tentativoRef.current += 1;  // [palacan-chiamate5]
     buttaPronti();
     vistaRef.current = null;
@@ -243,6 +248,8 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
       localStreamRef.current.getTracks().forEach((t) => t.stop());
       localStreamRef.current = null;
     }
+    fineCatturaRef.current?.();  // [palacan-audio1]
+    fineCatturaRef.current = null;
     pendingIceCandidatesRef.current = [];
     pendingRoomRef.current = null;
     fermaSorvegliaRef.current?.();  // [palacan-qualita1]
@@ -439,6 +446,7 @@ export function useCallManager({ authToken, callSignalEvent, onCallEnded, cifraS
 
   const prendiMicrofonoEVideo = useCallback(async (isVideo) => {
     const tentativo = tentativoRef.current;
+    fineCatturaRef.current ||= inizioCattura();  // [palacan-audio1]
     const stream = await navigator.mediaDevices.getUserMedia({ audio: AUDIO, video: isVideo ? vincoliVideo('user') : false });
     if (tentativo !== tentativoRef.current) {  // [palacan-chiamate5] chiusa mentre si chiedeva il permesso: microfono e fotocamera si spengono
       stream.getTracks().forEach((t) => t.stop());

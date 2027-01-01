@@ -12,30 +12,9 @@
 //   usaTitoloLampeggiante(testo | null)           -> scheda in secondo piano: il titolo alterna il testo dato
 import { useEffect } from 'react';
 
-let contesto = null;
-let sbloccoInstallato = false;
+import { installaSbloccoAudio, prendiContesto, tieniSveglio } from './audioCondiviso';  // [palacan-audio1] un motore solo
 
-function prendiContesto() {
-  if (contesto) return contesto;
-  // [palacan-suoni2] [palacan-notifiche9c] prima del primo tocco o tasto sulla pagina il browser non lascia partire l'audio (e scrive l'avviso
-  // "AudioContext was not allowed to start"): l'audio si crea solo dopo il primo gesto, prima si resta in silenzio.
-  if (typeof navigator !== 'undefined' && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
-  const Classe = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-  if (!Classe) return null;
-  try { contesto = new Classe(); } catch (_) { contesto = null; }
-  return contesto;
-}
-
-export function installaSbloccoAudio() {
-  if (sbloccoInstallato || typeof window === 'undefined') return;
-  sbloccoInstallato = true;
-  const sblocca = () => {
-    const c = prendiContesto();
-    if (c && c.state === 'suspended') c.resume().catch(() => {});
-  };
-  window.addEventListener('pointerdown', sblocca, { capture: true, passive: true });
-  window.addEventListener('keydown', sblocca, { capture: true });
-}
+export { installaSbloccoAudio };
 
 // una nota breve con attacco e rilascio morbidi (niente "clic")
 function nota(c, frequenza, inizio, durata, volume) {
@@ -50,13 +29,14 @@ function nota(c, frequenza, inizio, durata, volume) {
   osc.connect(gain).connect(c.destination);
   osc.start(inizio);
   osc.stop(inizio + durata + 0.02);
+  return { osc, gain };
 }
 
 export const SCHEMI = Object.freeze({
   // arrivo: due note su e giu', ogni 2,4 s
-  arrivo: { ogniMs: 2400, suona: (c, t) => { nota(c, 784, t, 0.22, 0.16); nota(c, 1047, t + 0.26, 0.22, 0.16); nota(c, 784, t + 0.6, 0.22, 0.16); nota(c, 1047, t + 0.86, 0.22, 0.16); }, vibra: [400, 200, 400] },
+  arrivo: { ogniMs: 2400, dura: 1.1, suona: (c, t) => [nota(c, 784, t, 0.22, 0.16), nota(c, 1047, t + 0.26, 0.22, 0.16), nota(c, 784, t + 0.6, 0.22, 0.16), nota(c, 1047, t + 0.86, 0.22, 0.16)], vibra: [400, 200, 400] },
   // uscita: tono di attesa europeo (425 Hz, 1 s acceso), basso
-  uscita: { ogniMs: 4000, suona: (c, t) => nota(c, 425, t, 1.0, 0.05), vibra: null },
+  uscita: { ogniMs: 4000, dura: 1, suona: (c, t) => [nota(c, 425, t, 1.0, 0.05)], vibra: null },
 });
 
 export function usaSuoniChiamata(tipo) {
@@ -69,11 +49,12 @@ export function usaSuoniChiamata(tipo) {
         try { navigator.vibrate(schema.vibra); } catch (_) {}
       }
     };
+    let accese = [];
     const giro = () => {
       const c = prendiContesto();
       if (c) {
-        if (c.state === 'suspended') c.resume().catch(() => {});
-        try { schema.suona(c, c.currentTime + 0.05); } catch (_) {}
+        tieniSveglio(c, schema.dura);
+        try { accese = schema.suona(c, c.currentTime + 0.05); } catch (_) {}
       }
       vibra();
     };
@@ -81,6 +62,8 @@ export function usaSuoniChiamata(tipo) {
     const timer = setInterval(giro, schema.ogniMs);
     return () => {
       clearInterval(timer);
+      // [palacan-audio1] risposta o chiusa a meta' di una nota: la nota finisce subito, prima continuava fino a un secondo
+      for (const x of accese) { try { x.gain.disconnect(); x.osc.stop(); } catch (_) { /* gia' finita */ } }
       if (schema.vibra && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         try { navigator.vibrate(0); } catch (_) {}
       }

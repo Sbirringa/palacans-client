@@ -3,6 +3,7 @@
 // Messaggio vocale: al massimo 60 secondi, poi si ferma e parte da solo. Senza riascolto (deciso il 31/12/2026).
 // Annullare non manda niente. Sotto un secondo non parte: e' un tocco per errore.
 import { MAX_AUDIO_S } from './allegatiMessaggio';
+import { inizioCattura } from './audioCondiviso';
 
 const FORMATI = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'];
 export const MINIMO_S = 1;
@@ -12,8 +13,9 @@ export const vocaleDisponibile = () => Boolean(globalThis.MediaRecorder && navig
 /** Avvia la registrazione. secondi(n) ogni decimo; finito({ blob, secondi } | null) una volta sola: null = niente da
  *  mandare. Restituisce { invia, annulla }. Se il microfono e' negato la promessa fallisce. */
 export async function registraVoce({ secondi = () => {}, finito }) {
-  const flusso = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  const spegni = () => flusso.getTracks().forEach((t) => t.stop());  // la spia del microfono non resta mai accesa
+  const fineCattura = inizioCattura();  // [palacan-audio1]
+  const flusso = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).catch((e) => { fineCattura(); throw e; });
+  const spegni = () => { flusso.getTracks().forEach((t) => t.stop()); fineCattura(); };  // la spia del microfono non resta mai accesa
   let registratore;
   try {
     const mimeType = FORMATI.find((f) => MediaRecorder.isTypeSupported?.(f));

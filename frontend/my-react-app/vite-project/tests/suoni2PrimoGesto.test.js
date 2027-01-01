@@ -34,7 +34,7 @@ describe('[palacan-suoni2] audio solo dopo il primo gesto', () => {
   });
 
   it('anche il suono delle chiamate aspetta il primo gesto', async () => {
-    const fonte = (await import('node:fs')).readFileSync((await import('node:path')).resolve(process.cwd(), 'src/utils/suoniChiamata.js'), 'utf8');
+    const fonte = (await import('node:fs')).readFileSync((await import('node:path')).resolve(process.cwd(), 'src/utils/audioCondiviso.js'), 'utf8');  // [palacan-audio1] un motore solo per tutti i suoni
     expect(fonte).toContain('navigator.userActivation && !navigator.userActivation.hasBeenActive');
   });
 });

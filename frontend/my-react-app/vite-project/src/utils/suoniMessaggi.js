@@ -10,6 +10,7 @@
 // iPhone si usa il tocco dell'interruttore nativo (utils/tocco.js), solo subito dopo un gesto; con l'app chiusa servono
 // le notifiche push (passo separato).
 import { useEffect, useRef, useState } from 'react';
+import { installaSbloccoAudio, prendiContesto, tieniSveglio } from './audioCondiviso';  // [palacan-audio1] un motore solo
 import { tocco, toccoDisponibile } from './tocco';
 
 const CHIAVE = 'palacan_suoni_v1';
@@ -49,31 +50,7 @@ export function usaPreferenzeSuoni() {
 
 export const vibrazioneDisponibile = () => toccoDisponibile();
 
-let contesto = null;
-let sbloccoPronto = false;
 let ultimoSuono = 0;
-
-function prendiContesto() {
-  if (contesto) return contesto;
-  // [palacan-suoni2] [palacan-notifiche9c] prima del primo tocco o tasto sulla pagina il browser non lascia partire l'audio (e scrive l'avviso
-  // "AudioContext was not allowed to start"): l'audio si crea solo dopo il primo gesto, prima si resta in silenzio.
-  if (typeof navigator !== 'undefined' && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
-  const Classe = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-  if (!Classe) return null;
-  try { contesto = new Classe(); } catch (_) { contesto = null; }
-  return contesto;
-}
-
-function installaSblocco() {
-  if (sbloccoPronto || typeof window === 'undefined') return;
-  sbloccoPronto = true;
-  const sblocca = () => {
-    const c = prendiContesto();
-    if (c && c.state === 'suspended') c.resume().catch(() => {});
-  };
-  window.addEventListener('pointerdown', sblocca, { capture: true, passive: true });
-  window.addEventListener('keydown', sblocca, { capture: true });
-}
 
 function nota(c, frequenza, inizio, durata, volume) {
   const osc = c.createOscillator();
@@ -102,7 +79,7 @@ export function suonaMessaggio(tipo, { ora = Date.now(), preferenze = leggiPrefe
   if (preferenze.suoni) {
     const c = prendiContesto();
     if (c) {
-      if (c.state === 'suspended') c.resume().catch(() => {});
+      tieniSveglio(c, 0.4);
       try {
         const t0 = c.currentTime + 0.02;
         for (const [f, dopo, durata, volume] of s.note) nota(c, f, t0 + dopo, durata, volume);
@@ -169,11 +146,11 @@ export function usaSuoniMessaggi({ stanze, messaggi, stanzaAperta, io }) {
       io, stanze: elenco, nascosta: typeof document !== 'undefined' && document.visibilityState === 'hidden',
     });
     if (tipo) {
-      installaSblocco();
+      installaSbloccoAudio();
       suonaMessaggio(tipo);
     }
     prima.current = dopo;
   }, [stanze, messaggi, stanzaAperta, io]);
 }
 
-if (typeof window !== 'undefined') installaSblocco();
+if (typeof window !== 'undefined') installaSbloccoAudio();

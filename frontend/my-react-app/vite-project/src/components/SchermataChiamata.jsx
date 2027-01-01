@@ -18,6 +18,7 @@ import {
   Phone, PhoneOff, Mic, MicOff, Video, VideoOff, Volume2, Ear, SwitchCamera, ChevronDown, Lock,
 } from 'lucide-react';
 import { usaSuoniChiamata, usaTitoloLampeggiante } from '../utils/suoniChiamata';
+import { registraLettore } from '../utils/audioCondiviso';  // [palacan-audio1]
 import { diagnostica } from '../utils/diagnostica';  // [palacan-chiamate3]
 
 const IN_CORSO = ['calling', 'connecting', 'connected', 'reconnecting'];
@@ -147,12 +148,13 @@ export default function SchermataChiamata({ callManager }) {
     if (!el) return;
     const flusso = cm.remoteStream || null;
     if (el.srcObject !== flusso) el.srcObject = flusso;
-    if (flusso) avvia(el);
+    if (flusso) { registraLettore(el); avvia(el); }
   }, [cm.remoteStream, stato, ridotta, elementoAttivo, avvia]);
 
   useEffect(() => {
     const el = videoLocaleRef.current;
     if (el && el.srcObject !== (cm.localStream || null)) el.srcObject = cm.localStream || null;
+    if (el && cm.localStream) registraLettore(el);  // [palacan-audio1]
   }, [cm.localStream, stato, ridotta, cm.cameraOff]);
 
   // uscita audio di default: auricolare nelle chiamate vocali, vivavoce nelle videochiamate (dove si puo' scegliere)

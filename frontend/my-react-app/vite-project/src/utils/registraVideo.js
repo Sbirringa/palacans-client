@@ -3,6 +3,7 @@
 // Video girato dentro l'app. I fotogrammi passano da una tela: cosi' il video e' sempre dritto (alcuni iPhone salvano di
 // traverso quello preso direttamente dalla fotocamera) e al massimo 720p. Si ferma da solo alla durata massima, o prima se
 // il file sta per superare il limite di invio (non tutti i telefoni rispettano la qualita' chiesta). Niente esce da qui.
+import { inizioCattura } from './audioCondiviso';
 import { limiteByte } from './preparaAllegati';
 
 /** Durata massima di un video girato dall'app, in secondi. */
@@ -47,9 +48,11 @@ const nomeOra = (d = new Date()) => `Palacans ${d.getFullYear()}-${[d.getMonth()
  *  Se il microfono e' negato la promessa fallisce con "microfono". */
 export async function registraVideo({ video, azienda = false, secondi = () => {}, finito }) {
   let voce;
+  const fineCattura = inizioCattura();  // [palacan-audio1]
   try {
     voce = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch (_) {
+    fineCattura();
     throw new Error('microfono');
   }
   const massimo = MAX_VIDEO_S[azienda ? 'azienda' : 'free'];
@@ -57,7 +60,7 @@ export async function registraVideo({ video, azienda = false, secondi = () => {}
   let flusso = null;
   let registratore;
   let attivo = true;
-  const spegni = () => { attivo = false; [voce, flusso].forEach((f) => f?.getTracks().forEach((t) => t.stop())); };
+  const spegni = () => { attivo = false; [voce, flusso].forEach((f) => f?.getTracks().forEach((t) => t.stop())); fineCattura(); };
   try {
     const tela = document.createElement('canvas');
     const m = misureVideo(video.videoWidth, video.videoHeight);
